@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-12-03
+
+- Ventana **Plan** con las 10 clases.
+- Click en una clase cicla: `- -> Kings -> Might -> Wisdom -> Sanctuary -> -`.
+- `/buffbless plan` abre la ventana; `/buffbless planchat` imprime el plan.
+- Botón **Plan** en la ventana principal.
+- `/buffbless dump` para ver las entradas guardadas.
+
 ## 0.3.1 - 2026-12-03
 
 - Interfaz de comandos en inglés: `kings`, `might`, `wisdom`, `sanctuary`; clases en inglés.

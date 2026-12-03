@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.3.1"
+local ADDON_VERSION = "0.4.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -154,8 +154,8 @@ main:EnableMouse(true)
 main:SetClampedToScreen(true)
 main:Hide()
 
-local function ApplyBackground()
-    main:SetBackdrop({
+local function ApplySolidBackground(frame)
+    frame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
         tile = true,
@@ -163,10 +163,10 @@ local function ApplyBackground()
         edgeSize = 32,
         insets = { left = 11, right = 12, top = 12, bottom = 11 },
     })
-    main:SetBackdropColor(0.025, 0.025, 0.035, 1)
+    frame:SetBackdropColor(0.025, 0.025, 0.035, 1)
 end
 
-ApplyBackground()
+ApplySolidBackground(main)
 
 -- Solo se arrastra desde la barra de título, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
@@ -388,6 +388,141 @@ closeButton:SetScript("OnClick", function()
     main:Hide()
 end)
 
+local PLAN_LABELS = {
+    WARRIOR = "Guerrero",
+    PALADIN = "Paladin",
+    PRIEST = "Sacerdote",
+    DRUID = "Druida",
+    DEATHKNIGHT = "Caballero de la Muerte",
+    HUNTER = "Cazador",
+    MAGE = "Mago",
+    WARLOCK = "Brujo",
+    SHAMAN = "Chaman",
+    ROGUE = "Picaro",
+}
+
+local planFrame = CreateFrame("Frame", "BuffBlessPlanFrame", UIParent)
+planFrame:SetWidth(460)
+planFrame:SetHeight(430)
+planFrame:SetPoint("CENTER", 30, 0)
+planFrame:SetFrameStrata("DIALOG")
+ApplySolidBackground(planFrame)
+planFrame:SetMovable(true)
+planFrame:EnableMouse(true)
+planFrame:SetClampedToScreen(true)
+planFrame:Hide()
+
+local planDrag = CreateFrame("Frame", nil, planFrame)
+planDrag:SetPoint("TOPLEFT", 0, 0)
+planDrag:SetPoint("TOPRIGHT", 0, 0)
+planDrag:SetHeight(34)
+planDrag:SetFrameLevel(planFrame:GetFrameLevel() + 1)
+planDrag:EnableMouse(true)
+planDrag:RegisterForDrag("LeftButton")
+planDrag:SetScript("OnDragStart", function()
+    planFrame:StartMoving()
+end)
+planDrag:SetScript("OnDragStop", function()
+    planFrame:StopMovingOrSizing()
+end)
+planDrag:SetScript("OnMouseUp", function()
+    planFrame:StopMovingOrSizing()
+end)
+planFrame:SetScript("OnHide", function()
+    planFrame:StopMovingOrSizing()
+end)
+
+local planTitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+planTitle:SetPoint("TOP", 0, -14)
+planTitle:SetText("BuffBless - Plan")
+
+local planSubtitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+planSubtitle:SetPoint("TOP", planTitle, "BOTTOM", 0, -6)
+planSubtitle:SetText("Click en una clase para cambiar el buff.")
+
+local planRows = {}
+local UpdatePlanRows
+
+local function CyclePlanBuff(class)
+    local current = BuffBlessDB.assign[class]
+    local nextId
+
+    if not current then
+        nextId = 3
+    elseif current == 3 then
+        nextId = 2
+    elseif current == 2 then
+        nextId = 1
+    elseif current == 1 then
+        nextId = 4
+    else
+        nextId = nil
+    end
+
+    BuffBlessDB.assign[class] = nextId
+    UpdatePlanRows()
+end
+
+for index, class in ipairs(CLASS_ORDER) do
+    local row = CreateFrame("Frame", nil, planFrame)
+    row:SetPoint("TOPLEFT", 16, -54 - (index - 1) * 32)
+    row:SetWidth(428)
+    row:SetHeight(28)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.name:SetPoint("LEFT", 4, 0)
+    row.name:SetText(PLAN_LABELS[class])
+
+    row.button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.button:SetWidth(150)
+    row.button:SetHeight(24)
+    row.button:SetPoint("LEFT", 250, 0)
+    row.button:SetScript("OnClick", function()
+        CyclePlanBuff(class)
+    end)
+
+    planRows[class] = row
+end
+
+UpdatePlanRows = function()
+    for _, class in ipairs(CLASS_ORDER) do
+        local id = BuffBlessDB.assign[class]
+        planRows[class].button:SetText(id and BLESSINGS[id].label or "-")
+    end
+end
+
+planFrame:SetScript("OnShow", function()
+    UpdatePlanRows()
+end)
+
+local planClearButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
+planClearButton:SetWidth(100)
+planClearButton:SetHeight(24)
+planClearButton:SetPoint("BOTTOMLEFT", 16, 12)
+planClearButton:SetText("Limpiar")
+planClearButton:SetScript("OnClick", function()
+    BuffBlessDB.assign = {}
+    UpdatePlanRows()
+end)
+
+local planCloseButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
+planCloseButton:SetWidth(100)
+planCloseButton:SetHeight(24)
+planCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
+planCloseButton:SetText("Cerrar")
+planCloseButton:SetScript("OnClick", function()
+    planFrame:Hide()
+end)
+
+local planButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
+planButton:SetWidth(80)
+planButton:SetHeight(24)
+planButton:SetPoint("BOTTOMLEFT", 228, 12)
+planButton:SetText("Plan")
+planButton:SetScript("OnClick", function()
+    planFrame:Show()
+end)
+
 main:SetScript("OnShow", function()
     Refresh()
 end)
@@ -592,10 +727,13 @@ local function HandleCommand(raw)
     elseif cmd == "normal" then
         HandleNormal(rest)
     elseif cmd == "plan" then
+        planFrame:Show()
+    elseif cmd == "planchat" then
         PrintPlan()
     elseif cmd == "clear" then
         BuffBlessDB.assign = {}
         BuffBlessDB.normal = {}
+        UpdatePlanRows()
         Print("Plan cleared.")
     elseif cmd == "scan" then
         Refresh()
@@ -614,8 +752,16 @@ local function HandleCommand(raw)
         if not found then
             Print("no buffs on player.")
         end
+    elseif cmd == "dump" then
+        local count = 0
+        for class, id in pairs(BuffBlessDB.assign or {}) do
+            Print(string.format("%s = %s", class, tostring(id)))
+            count = count + 1
+        end
+        Print("assign entries: " .. count)
     elseif cmd == "reset" then
         BuffBlessDB = { version = 1, assign = {}, normal = {} }
+        UpdatePlanRows()
         Print("DB reset.")
     elseif cmd == "resetpos" then
         main:ClearAllPoints()
@@ -627,9 +773,11 @@ local function HandleCommand(raw)
         Print("  /buffbless assign <buff> <class>")
         Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless plan")
+        Print("  /buffbless planchat")
         Print("  /buffbless clear")
         Print("  /buffbless scan")
         Print("  /buffbless debug")
+        Print("  /buffbless dump")
         Print("  /buffbless resetpos")
         Print("  /buffbless reset")
         Print("Buffs: kings, might, wisdom, sanctuary")
