@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.13.0"
+local ADDON_VERSION = "0.13.1"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -549,8 +549,8 @@ local pendingInspect = nil
 local lastInspectAt = 0
 
 local function ScanTalents(class)
-    local numTabs = GetNumTalentTabs and GetNumTalentTabs() or 0
-    if numTabs <= 0 then
+    local okTabs, numTabs = pcall(GetNumTalentTabs)
+    if not okTabs or not numTabs or numTabs <= 0 then
         return nil
     end
 
@@ -559,11 +559,13 @@ local function ScanTalents(class)
 
     for tab = 1, numTabs do
         local points = 0
-        local numTalents = GetNumTalents and GetNumTalents(tab) or 0
-        for i = 1, numTalents do
-            local ok, name, icon, tier, column, rank = pcall(GetTalentInfo, tab, i)
-            if ok then
-                points = points + (rank or 0)
+        local okCount, numTalents = pcall(GetNumTalents, tab)
+        if okCount and numTalents then
+            for i = 1, numTalents do
+                local ok, name, icon, tier, column, rank = pcall(GetTalentInfo, tab, i)
+                if ok then
+                    points = points + (rank or 0)
+                end
             end
         end
         if points > bestPoints then
@@ -599,8 +601,8 @@ local function RequestInspect(player)
     end
 
     if player.name == UnitName("player") then
-        local spec = ScanTalents(player.fileName)
-        if spec then
+        local ok, spec = pcall(ScanTalents, player.fileName)
+        if ok and spec then
             specCache[player.name] = {
                 label = spec.label,
                 role = spec.role,
@@ -644,7 +646,7 @@ local function Refresh()
         for id in pairs(buffs) do
             counts[id] = counts[id] + 1
         end
-        RequestInspect(player)
+        pcall(RequestInspect, player)
     end
 
     summary:SetText(string.format(
@@ -727,7 +729,7 @@ local function Refresh()
 end
 
 local inspectEvents = CreateFrame("Frame")
-inspectEvents:RegisterEvent("INSPECT_TALENT_READY")
+pcall(inspectEvents.RegisterEvent, inspectEvents, "INSPECT_TALENT_READY")
 inspectEvents:SetScript("OnEvent", function()
     if not pendingInspect then
         return
@@ -736,8 +738,8 @@ inspectEvents:SetScript("OnEvent", function()
     local inspected = pendingInspect
     pendingInspect = nil
 
-    local spec = ScanTalents(inspected.class)
-    if spec then
+    local ok, spec = pcall(ScanTalents, inspected.class)
+    if ok and spec then
         specCache[inspected.name] = {
             label = spec.label,
             role = spec.role,

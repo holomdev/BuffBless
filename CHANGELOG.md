@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 - 2026-12-03
+
+- Fix de carga: `INSPECT_TALENT_READY` se registra con `pcall`.
+- El escaneo de talentos y la inspección ya no pueden romper la tabla principal.
+- Si el servidor no soporta inspección, el addon carga igual y muestra `-`.
+
 ## 0.13.0 - 2026-12-03
 
 - Detección de **spec por talentos** para la columna de la tabla principal.
