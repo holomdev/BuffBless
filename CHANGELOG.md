@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 - 2026-12-03
+
+- Detección de **spec por talentos** para la columna de la tabla principal.
+- Muestra Retri, Prot, Holy, Feral, Resto, etc. según el árbol con más puntos.
+- Se inspecciona de a un jugador por segundo; el jugador propio se detecta al instante.
+- Offline o fuera de rango queda `-`.
+- `/buffbless specreset` limpia la caché de specs.
+
 ## 0.12.2 - 2026-12-03
 
 - La tabla principal muestra **Rol** al lado del nombre: Tanque, Healer o DPS.

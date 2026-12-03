@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.12.2"
+local ADDON_VERSION = "0.13.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -392,7 +392,7 @@ headerName:SetText("Jugador")
 
 local headerRole = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 headerRole:SetPoint("TOPLEFT", 138, -58)
-headerRole:SetText("Rol")
+headerRole:SetText("Spec")
 
 for index, id in ipairs(BUFF_ORDER) do
     local header = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -491,6 +491,148 @@ local function RoleInfo(role)
     return "-", 0.45, 0.45, 0.45
 end
 
+local SPEC_INFO = {
+    WARRIOR = {
+        [1] = { label = "Arms", role = "DAMAGER" },
+        [2] = { label = "Fury", role = "DAMAGER" },
+        [3] = { label = "Prot", role = "TANK" },
+    },
+    PALADIN = {
+        [1] = { label = "Holy", role = "HEALER" },
+        [2] = { label = "Prot", role = "TANK" },
+        [3] = { label = "Retri", role = "DAMAGER" },
+    },
+    HUNTER = {
+        [1] = { label = "BM", role = "DAMAGER" },
+        [2] = { label = "Marks", role = "DAMAGER" },
+        [3] = { label = "Surv", role = "DAMAGER" },
+    },
+    ROGUE = {
+        [1] = { label = "Assa", role = "DAMAGER" },
+        [2] = { label = "Combat", role = "DAMAGER" },
+        [3] = { label = "Sub", role = "DAMAGER" },
+    },
+    PRIEST = {
+        [1] = { label = "Disc", role = "HEALER" },
+        [2] = { label = "Holy", role = "HEALER" },
+        [3] = { label = "Shadow", role = "DAMAGER" },
+    },
+    DEATHKNIGHT = {
+        [1] = { label = "Blood", role = "TANK" },
+        [2] = { label = "Frost", role = "DAMAGER" },
+        [3] = { label = "Unholy", role = "DAMAGER" },
+    },
+    SHAMAN = {
+        [1] = { label = "Ele", role = "DAMAGER" },
+        [2] = { label = "Enh", role = "DAMAGER" },
+        [3] = { label = "Resto", role = "HEALER" },
+    },
+    MAGE = {
+        [1] = { label = "Arcane", role = "DAMAGER" },
+        [2] = { label = "Fire", role = "DAMAGER" },
+        [3] = { label = "Frost", role = "DAMAGER" },
+    },
+    WARLOCK = {
+        [1] = { label = "Affli", role = "DAMAGER" },
+        [2] = { label = "Demo", role = "DAMAGER" },
+        [3] = { label = "Destro", role = "DAMAGER" },
+    },
+    DRUID = {
+        [1] = { label = "Balance", role = "DAMAGER" },
+        [2] = { label = "Feral", role = "DAMAGER" },
+        [3] = { label = "Resto", role = "HEALER" },
+    },
+}
+
+local specCache = {}
+local pendingInspect = nil
+local lastInspectAt = 0
+
+local function ScanTalents(class)
+    local numTabs = GetNumTalentTabs and GetNumTalentTabs() or 0
+    if numTabs <= 0 then
+        return nil
+    end
+
+    local bestTab = 0
+    local bestPoints = 0
+
+    for tab = 1, numTabs do
+        local points = 0
+        local numTalents = GetNumTalents and GetNumTalents(tab) or 0
+        for i = 1, numTalents do
+            local ok, name, icon, tier, column, rank = pcall(GetTalentInfo, tab, i)
+            if ok then
+                points = points + (rank or 0)
+            end
+        end
+        if points > bestPoints then
+            bestPoints = points
+            bestTab = tab
+        end
+    end
+
+    if bestTab == 0 then
+        return nil
+    end
+
+    local specs = SPEC_INFO[class]
+    return specs and specs[bestTab] or nil
+end
+
+local function RequestInspect(player)
+    if not NotifyInspect or not player or not player.unit or not player.name then
+        return
+    end
+
+    local now = GetTime()
+    local cached = specCache[player.name]
+    if cached then
+        local ttl = cached.failed and 30 or 600
+        if (now - (cached.at or 0)) < ttl then
+            return
+        end
+    end
+
+    if not UnitIsConnected(player.unit) then
+        return
+    end
+
+    if player.name == UnitName("player") then
+        local spec = ScanTalents(player.fileName)
+        if spec then
+            specCache[player.name] = {
+                label = spec.label,
+                role = spec.role,
+                at = GetTime(),
+            }
+        end
+        return
+    end
+
+    if pendingInspect then
+        if (now - pendingInspect.at) > 4 then
+            specCache[pendingInspect.name] = { label = "-", failed = true, at = now }
+            pendingInspect = nil
+        else
+            return
+        end
+    end
+
+    if (now - lastInspectAt) < 1 then
+        return
+    end
+
+    pendingInspect = {
+        unit = player.unit,
+        name = player.name,
+        class = player.fileName,
+        at = now,
+    }
+    lastInspectAt = now
+    pcall(NotifyInspect, player.unit)
+end
+
 local function Refresh()
     local roster = GetRoster()
     local counts = { [1] = 0, [2] = 0, [3] = 0, [4] = 0 }
@@ -502,6 +644,7 @@ local function Refresh()
         for id in pairs(buffs) do
             counts[id] = counts[id] + 1
         end
+        RequestInspect(player)
     end
 
     summary:SetText(string.format(
@@ -534,7 +677,16 @@ local function Refresh()
                 row.name:SetTextColor(ClassColor(player.fileName))
             end
 
-            local roleText, roleR, roleG, roleB = RoleInfo(player.role)
+            local roleText, roleR, roleG, roleB
+            local spec = specCache[player.name]
+            if spec and spec.label and spec.label ~= "-" then
+                roleText = spec.label
+                local _, r, g, b = RoleInfo(spec.role)
+                roleR, roleG, roleB = r, g, b
+            else
+                roleText, roleR, roleG, roleB = RoleInfo(player.role)
+            end
+
             row.role:SetText(roleText)
             if dead or offline then
                 row.role:SetTextColor(0.45, 0.45, 0.45)
@@ -573,6 +725,36 @@ local function Refresh()
         end
     end
 end
+
+local inspectEvents = CreateFrame("Frame")
+inspectEvents:RegisterEvent("INSPECT_TALENT_READY")
+inspectEvents:SetScript("OnEvent", function()
+    if not pendingInspect then
+        return
+    end
+
+    local inspected = pendingInspect
+    pendingInspect = nil
+
+    local spec = ScanTalents(inspected.class)
+    if spec then
+        specCache[inspected.name] = {
+            label = spec.label,
+            role = spec.role,
+            at = GetTime(),
+        }
+    else
+        specCache[inspected.name] = {
+            label = "-",
+            failed = true,
+            at = GetTime(),
+        }
+    end
+
+    if main:IsShown() then
+        Refresh()
+    end
+end)
 
 local refreshButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
 refreshButton:SetWidth(110)
@@ -3029,6 +3211,11 @@ local function HandleCommand(raw)
     elseif cmd == "scan" then
         Refresh()
         Print("scan updated.")
+    elseif cmd == "specreset" then
+        specCache = {}
+        pendingInspect = nil
+        lastInspectAt = 0
+        Print("spec cache reset.")
     elseif cmd == "debug" then
         local found = false
         for i = 1, 40 do
@@ -3079,6 +3266,7 @@ local function HandleCommand(raw)
         Print("  /buffbless missingchat")
         Print("  /buffbless clear")
         Print("  /buffbless scan")
+        Print("  /buffbless specreset")
         Print("  /buffbless debug")
         Print("  /buffbless dump")
         Print("  /buffbless resetpos")
