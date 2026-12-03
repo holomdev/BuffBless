@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.2.3"
+local ADDON_VERSION = "0.2.4"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -14,9 +14,6 @@ local BLESSINGS = {
 
 BuffBlessDB = BuffBlessDB or {}
 BuffBlessDB.version = BuffBlessDB.version or 1
-if BuffBlessDB.solidBackground == nil then
-    BuffBlessDB.solidBackground = true
-end
 
 local spellNameToBuff = {}
 
@@ -139,22 +136,15 @@ main:SetClampedToScreen(true)
 main:Hide()
 
 local function ApplyBackground()
-    local solid = BuffBlessDB.solidBackground ~= false
-
     main:SetBackdrop({
-        bgFile = solid and "Interface\\Buttons\\WHITE8X8" or "Interface\\DialogFrame\\UI-DialogBox-Background",
+        bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
         tile = true,
         tileSize = 32,
         edgeSize = 32,
         insets = { left = 11, right = 12, top = 12, bottom = 11 },
     })
-
-    if solid then
-        main:SetBackdropColor(0.025, 0.025, 0.035, 1)
-    else
-        main:SetBackdropColor(1, 1, 1, 1)
-    end
+    main:SetBackdropColor(0.025, 0.025, 0.035, 1)
 end
 
 ApplyBackground()
@@ -370,25 +360,6 @@ centerButton:SetScript("OnClick", function()
     main:SetPoint("CENTER")
 end)
 
-local backgroundButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-backgroundButton:SetWidth(140)
-backgroundButton:SetHeight(24)
-backgroundButton:SetPoint("BOTTOMLEFT", 228, 12)
-
-local function UpdateBackgroundButton()
-    if backgroundButton then
-        backgroundButton:SetText((BuffBlessDB.solidBackground ~= false) and "Fondo: solido" or "Fondo: translucido")
-    end
-end
-
-backgroundButton:SetScript("OnClick", function()
-    BuffBlessDB.solidBackground = not (BuffBlessDB.solidBackground ~= false)
-    ApplyBackground()
-    UpdateBackgroundButton()
-end)
-
-UpdateBackgroundButton()
-
 local closeButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
 closeButton:SetWidth(100)
 closeButton:SetHeight(24)
@@ -421,8 +392,6 @@ events:RegisterEvent("UNIT_AURA")
 
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
-        ApplyBackground()
-        UpdateBackgroundButton()
         Print("cargado v" .. ADDON_VERSION)
     elseif event == "PLAYER_LOGIN" then
         Print("cargado v" .. ADDON_VERSION .. ". Comando: /buffbless (o /bbl).")
@@ -460,15 +429,8 @@ SlashCmdList["BUFFBLESS"] = function(msg)
             Print("no hay buffs en el jugador.")
         end
     elseif msg == "reset" then
-        BuffBlessDB = { version = 1, solidBackground = true }
-        ApplyBackground()
-        UpdateBackgroundButton()
+        BuffBlessDB = { version = 1 }
         Print("DB reseteada.")
-    elseif msg == "solid" then
-        BuffBlessDB.solidBackground = not (BuffBlessDB.solidBackground ~= false)
-        ApplyBackground()
-        UpdateBackgroundButton()
-        Print("fondo: " .. ((BuffBlessDB.solidBackground ~= false) and "solido" or "translucido"))
     elseif msg == "resetpos" then
         main:ClearAllPoints()
         main:SetPoint("CENTER")
