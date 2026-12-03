@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.14.0"
+local ADDON_VERSION = "0.15.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 28
@@ -306,6 +306,27 @@ local function ScanUnitBuffs(unit)
     return result
 end
 
+local function GetScan(force)
+    local now = GetTime()
+    local cache = BuffBlessScanCache
+    if not force and cache and cache.at and (now - cache.at) < 1 then
+        return cache
+    end
+
+    local roster = GetRoster()
+    local byName = {}
+    for _, player in ipairs(roster) do
+        byName[player.name] = ScanUnitBuffs(player.unit)
+    end
+
+    BuffBlessScanCache = {
+        at = now,
+        roster = roster,
+        byName = byName,
+    }
+    return BuffBlessScanCache
+end
+
 local main = CreateFrame("Frame", "BuffBlessMainFrame", UIParent)
 main:SetWidth(680)
 main:SetHeight(470)
@@ -367,9 +388,25 @@ headerName:SetPoint("TOPLEFT", 16, -58)
 headerName:SetText("Jugador")
 
 for index, id in ipairs(BUFF_ORDER) do
-    local header = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    header:SetPoint("TOPLEFT", 212 + (index - 1) * 80, -58)
-    header:SetText(BLESSINGS[id].short)
+    local buffId = id
+    local header = CreateFrame("Frame", nil, main)
+    header:SetWidth(18)
+    header:SetHeight(18)
+    header:SetPoint("TOPLEFT", 200 + (index - 1) * 80, -58)
+    header:EnableMouse(true)
+
+    header.icon = header:CreateTexture(nil, "ARTWORK")
+    header.icon:SetAllPoints(header)
+    header.icon:SetTexture(BLESSINGS[buffId].icon)
+
+    header:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(BLESSINGS[buffId].label)
+        GameTooltip:Show()
+    end)
+    header:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
 end
 
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
@@ -447,14 +484,13 @@ local function ClassColor(fileName)
     return 1, 1, 1
 end
 
-local function Refresh()
-    local roster = GetRoster()
+local function Refresh(force)
+    local scan = GetScan(force)
+    local roster = scan.roster
     local counts = { [1] = 0, [2] = 0, [3] = 0, [4] = 0 }
-    local buffsByRow = {}
 
-    for i, player in ipairs(roster) do
-        local buffs = ScanUnitBuffs(player.unit)
-        buffsByRow[i] = buffs
+    for _, player in ipairs(roster) do
+        local buffs = scan.byName[player.name] or {}
         for id in pairs(buffs) do
             counts[id] = counts[id] + 1
         end
@@ -472,7 +508,7 @@ local function Refresh()
         local player = roster[i]
 
         if player then
-            local buffs = buffsByRow[i]
+            local buffs = scan.byName[player.name] or {}
             local dead = UnitIsDeadOrGhost(player.unit)
             local offline = not UnitIsConnected(player.unit)
             local suffix = ""
@@ -528,7 +564,7 @@ refreshButton:SetHeight(24)
 refreshButton:SetPoint("BOTTOMLEFT", 16, 12)
 refreshButton:SetText("Actualizar")
 refreshButton:SetScript("OnClick", function()
-    Refresh()
+    Refresh(true)
 end)
 
 local centerButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
@@ -845,7 +881,7 @@ planButton:SetScript("OnClick", function()
 end)
 
 main:SetScript("OnShow", function()
-    Refresh()
+    Refresh(true)
 end)
 
 local elapsedSinceRefresh = 0
@@ -1013,12 +1049,12 @@ end
 
 local function BuildMissing()
     EnsureDB()
-    local roster = GetRoster()
-    local buffsByName = {}
+    local scan = GetScan()
+    local roster = scan.roster
+    local buffsByName = scan.byName
     local playersByClass = {}
 
     for _, player in ipairs(roster) do
-        buffsByName[player.name] = ScanUnitBuffs(player.unit)
         playersByClass[player.fileName] = playersByClass[player.fileName] or {}
         table.insert(playersByClass[player.fileName], player)
     end
@@ -2499,9 +2535,10 @@ local function BuildCasterRows()
     local grouped = {}
     local total = 0
     local selfName = UnitName("player")
+    local scan = GetScan()
 
-    for _, player in ipairs(GetRoster()) do
-        local buffs = ScanUnitBuffs(player.unit)
+    for _, player in ipairs(scan.roster) do
+        local buffs = scan.byName[player.name] or {}
         for id, data in pairs(buffs) do
             local caster = CasterName(data.caster)
             local kind = data.greater and "greater" or "normal"
@@ -2975,7 +3012,7 @@ local function HandleCommand(raw)
         end
         Print("Plan cleared.")
     elseif cmd == "scan" then
-        Refresh()
+        Refresh(true)
         Print("scan updated.")
     elseif cmd == "debug" then
         local found = false

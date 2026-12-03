@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 - 2026-12-03
+
+- Escaneo compartido de 1 segundo entre tabla, HUD, Faltantes, Rebuff y Buffeadores.
+- La cabecera de la tabla usa los **iconos** de los buffs; tooltip con el nombre.
+- Actualizar y `/buffbless scan` fuerzan un escaneo inmediato.
+
 ## 0.14.0 - 2026-12-03
 
 - "Santuario" pasa a **Salvaguardia**, el nombre que usa el juego.
