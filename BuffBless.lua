@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.10.1"
+local ADDON_VERSION = "0.10.2"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -1749,7 +1749,7 @@ end
 
 local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
 hud:SetWidth(280)
-hud:SetHeight(92)
+hud:SetHeight(82)
 hud:SetFrameStrata("MEDIUM")
 ApplySolidBackground(hud)
 hud:SetMovable(true)
@@ -1789,21 +1789,44 @@ hudOpen:SetScript("OnClick", function()
 end)
 
 local hudTitle = hud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-hudTitle:SetPoint("TOPLEFT", 10, -8)
+hudTitle:SetPoint("TOPLEFT", 12, -8)
 hudTitle:SetText("BuffBless")
 
 local hudSummary = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-hudSummary:SetPoint("TOPLEFT", 10, -28)
-hudSummary:SetWidth(260)
+hudSummary:SetPoint("TOPLEFT", 12, -26)
+hudSummary:SetWidth(256)
 hudSummary:SetJustifyH("LEFT")
 hudSummary:SetText("Sin datos")
 
-local hudRebuffButton = CreateFrame("Button", nil, hud, "UIPanelButtonTemplate")
-hudRebuffButton:SetWidth(260)
-hudRebuffButton:SetHeight(22)
-hudRebuffButton:SetPoint("BOTTOMLEFT", 10, 8)
+local hudRebuffButton = CreateFrame("Button", nil, hud)
+hudRebuffButton:SetWidth(256)
+hudRebuffButton:SetHeight(20)
+hudRebuffButton:SetPoint("BOTTOMLEFT", 12, 10)
 hudRebuffButton:SetFrameLevel(hud:GetFrameLevel() + 3)
-hudRebuffButton:SetText("Rebuffear")
+hudRebuffButton:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true,
+    tileSize = 8,
+    edgeSize = 12,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+})
+hudRebuffButton:SetBackdropColor(0.10, 0.10, 0.12, 1)
+hudRebuffButton:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
+
+local hudRebuffLabel = hudRebuffButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+hudRebuffLabel:SetPoint("CENTER")
+hudRebuffLabel:SetText("Rebuffear")
+hudRebuffLabel:SetTextColor(0.95, 0.85, 0.55)
+
+hudRebuffButton:SetScript("OnEnter", function(self)
+    self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    self:SetBackdropColor(0.14, 0.14, 0.16, 1)
+end)
+hudRebuffButton:SetScript("OnLeave", function(self)
+    self:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
+    self:SetBackdropColor(0.10, 0.10, 0.12, 1)
+end)
 hudRebuffButton:SetScript("OnClick", function()
     OpenRebuff()
 end)

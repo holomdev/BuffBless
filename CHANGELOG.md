@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.2 - 2026-12-03
+
+- HUD compacto 280×82, márgenes parejos de 12 px.
+- Botón **Rebuffear** plano (no el botón rojo), 256×20, borde dorado y texto chico.
+- Menos espacio muerto entre el resumen y el botón.
+
 ## 0.10.1 - 2026-12-03
 
 - HUD más ancho y con botón **Rebuffear** de ancho completo.
