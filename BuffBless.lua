@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.10.2"
+local ADDON_VERSION = "0.11.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -23,12 +23,142 @@ local function EnsureDB()
     BuffBlessDB.assign = BuffBlessDB.assign or {}
     BuffBlessDB.normal = BuffBlessDB.normal or {}
     BuffBlessDB.hud = BuffBlessDB.hud or {}
+    BuffBlessDB.others = BuffBlessDB.others or {}
+    BuffBlessDB.syncSeq = BuffBlessDB.syncSeq or 0
     if BuffBlessDB.hud.shown == nil then
         BuffBlessDB.hud.shown = true
     end
 end
 
 EnsureDB()
+
+local CLASS_SET = {}
+for _, class in ipairs(CLASS_ORDER) do
+    CLASS_SET[class] = true
+end
+
+local SYNC_PREFIX = "BuffBless"
+local lastBroadcast = 0
+
+if RegisterAddonMessagePrefix then
+    pcall(RegisterAddonMessagePrefix, SYNC_PREFIX)
+end
+
+local function BroadcastPlan(force)
+    EnsureDB()
+
+    local channel
+    if GetNumRaidMembers() > 0 then
+        channel = "RAID"
+    elseif GetNumPartyMembers() > 0 then
+        channel = "PARTY"
+    end
+
+    if not channel or not SendAddonMessage then
+        return
+    end
+
+    local now = GetTime()
+    if not force and (now - lastBroadcast) < 2 then
+        return
+    end
+    lastBroadcast = now
+
+    local parts = {}
+    for _, class in ipairs(CLASS_ORDER) do
+        local id = BuffBlessDB.assign[class]
+        if id then
+            parts[#parts + 1] = class .. "=" .. id
+        end
+    end
+
+    local normalCount = 0
+    for _ in pairs(BuffBlessDB.normal or {}) do
+        normalCount = normalCount + 1
+    end
+
+    BuffBlessDB.syncSeq = (BuffBlessDB.syncSeq or 0) + 1
+    local message = string.format("v1;%d;%s;%d", BuffBlessDB.syncSeq, table.concat(parts, ","), normalCount)
+    pcall(SendAddonMessage, SYNC_PREFIX, message, channel)
+end
+
+local function HandleSyncMessage(message, sender)
+    EnsureDB()
+    local selfName = UnitName("player")
+    local selfRealm = GetRealmName and GetRealmName() or ""
+    if not sender or sender == selfName or sender == (selfName .. "-" .. selfRealm) then
+        return
+    end
+
+    local version, seq, assignText, normalCount = string.match(message or "", "^(v%d+);(%d+);([^;]*);(%d+)$")
+    if version ~= "v1" then
+        return
+    end
+
+    seq = tonumber(seq)
+    if not seq then
+        return
+    end
+
+    local existing = BuffBlessDB.others[sender]
+    if existing and existing.seq and seq <= existing.seq then
+        return
+    end
+
+    local assign = {}
+    for pair in string.gmatch(assignText, "([^,]+)") do
+        local class, id = string.match(pair, "^(%u+)=(%d+)$")
+        id = tonumber(id)
+        if class and CLASS_SET[class] and id and BLESSINGS[id] then
+            assign[class] = id
+        end
+    end
+
+    normalCount = math.max(0, math.min(40, tonumber(normalCount) or 0))
+
+    BuffBlessDB.others[sender] = {
+        seq = seq,
+        assign = assign,
+        normalCount = normalCount,
+        updated = GetTime(),
+        version = version,
+    }
+end
+
+local function PruneOthers()
+    EnsureDB()
+    local now = GetTime()
+    for name, data in pairs(BuffBlessDB.others) do
+        if not data.updated or (now - data.updated) > 180 then
+            BuffBlessDB.others[name] = nil
+        end
+    end
+end
+
+local syncEvents = CreateFrame("Frame")
+syncEvents:RegisterEvent("CHAT_MSG_ADDON")
+syncEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
+syncEvents:RegisterEvent("RAID_ROSTER_UPDATE")
+syncEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
+syncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
+    if event == "CHAT_MSG_ADDON" then
+        if arg1 == SYNC_PREFIX then
+            HandleSyncMessage(arg2, arg4)
+        end
+    else
+        BroadcastPlan()
+    end
+end)
+
+local syncTicker = CreateFrame("Frame")
+local syncElapsed = 0
+syncTicker:SetScript("OnUpdate", function(_, elapsed)
+    syncElapsed = syncElapsed + elapsed
+    if syncElapsed >= 30 then
+        syncElapsed = 0
+        BroadcastPlan(true)
+    end
+end)
 
 local spellNameToBuff = {}
 
@@ -498,6 +628,7 @@ local function CyclePlanBuff(class)
     end
 
     BuffBlessDB.assign[class] = nextId
+    BroadcastPlan(true)
     UpdatePlanRows()
 end
 
@@ -596,6 +727,7 @@ planClearButton:SetText("Limpiar")
 planClearButton:SetScript("OnClick", function()
     EnsureDB()
     BuffBlessDB.assign = {}
+    BroadcastPlan(true)
     UpdatePlanRows()
 end)
 
@@ -1238,6 +1370,7 @@ local function ToggleNormal(playerName, id)
     else
         BuffBlessDB.normal[playerName] = id
     end
+    BroadcastPlan(true)
     if UpdateNormalsWindow then
         UpdateNormalsWindow()
     end
@@ -1376,6 +1509,7 @@ normalClearButton:SetText("Limpiar")
 normalClearButton:SetScript("OnClick", function()
     EnsureDB()
     BuffBlessDB.normal = {}
+    BroadcastPlan(true)
     UpdateNormalsWindow()
 end)
 
@@ -1895,6 +2029,322 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
     end
 end)
 
+local CLASS_SHORT = {
+    WARRIOR = "Gue",
+    PALADIN = "Pal",
+    PRIEST = "Sac",
+    DRUID = "Dru",
+    DEATHKNIGHT = "DK",
+    HUNTER = "Caz",
+    MAGE = "Mag",
+    WARLOCK = "Bru",
+    SHAMAN = "Cha",
+    ROGUE = "Pic",
+}
+
+local function FormatAssignments(assign)
+    local parts = {}
+    for _, class in ipairs(CLASS_ORDER) do
+        local id = assign and assign[class]
+        if id then
+            parts[#parts + 1] = (CLASS_SHORT[class] or class) .. ":" .. BLESSINGS[id].label
+        end
+    end
+    if #parts == 0 then
+        return "sin superiores"
+    end
+    return table.concat(parts, " · ")
+end
+
+local function BuildPaladinRows()
+    PruneOthers()
+    local rows = {}
+    local selfName = UnitName("player") or "Tú"
+
+    local normalCount = 0
+    for _ in pairs(BuffBlessDB.normal or {}) do
+        normalCount = normalCount + 1
+    end
+
+    rows[#rows + 1] = {
+        name = selfName,
+        assign = BuffBlessDB.assign or {},
+        normalCount = normalCount,
+        updated = GetTime(),
+        isSelf = true,
+    }
+
+    for name, data in pairs(BuffBlessDB.others or {}) do
+        rows[#rows + 1] = {
+            name = name,
+            assign = data.assign or {},
+            normalCount = data.normalCount or 0,
+            updated = data.updated or 0,
+            isSelf = false,
+        }
+    end
+
+    table.sort(rows, function(a, b)
+        if a.isSelf ~= b.isSelf then
+            return a.isSelf
+        end
+        return tostring(a.name) < tostring(b.name)
+    end)
+
+    return rows
+end
+
+local function CountConflicts(rows)
+    local counts = {}
+    for _, row in ipairs(rows) do
+        for class, id in pairs(row.assign or {}) do
+            local key = class .. ":" .. id
+            counts[key] = (counts[key] or 0) + 1
+        end
+    end
+
+    local conflicts = 0
+    for _, count in pairs(counts) do
+        if count > 1 then
+            conflicts = conflicts + 1
+        end
+    end
+    return conflicts
+end
+
+local paladinsFrame = CreateFrame("Frame", "BuffBlessPaladinsFrame", UIParent)
+local restorePlanOnPaladinsClose = false
+local restoreMainOnPaladinsClose = false
+paladinsFrame:SetWidth(520)
+paladinsFrame:SetHeight(420)
+paladinsFrame:SetPoint("CENTER")
+paladinsFrame:SetFrameStrata("DIALOG")
+ApplySolidBackground(paladinsFrame)
+paladinsFrame:SetMovable(true)
+paladinsFrame:EnableMouse(true)
+paladinsFrame:SetClampedToScreen(true)
+paladinsFrame:Hide()
+
+local paladinsDrag = CreateFrame("Frame", nil, paladinsFrame)
+paladinsDrag:SetPoint("TOPLEFT", 0, 0)
+paladinsDrag:SetPoint("TOPRIGHT", 0, 0)
+paladinsDrag:SetHeight(34)
+paladinsDrag:SetFrameLevel(paladinsFrame:GetFrameLevel() + 1)
+paladinsDrag:EnableMouse(true)
+paladinsDrag:RegisterForDrag("LeftButton")
+paladinsDrag:SetScript("OnDragStart", function()
+    paladinsFrame:StartMoving()
+end)
+paladinsDrag:SetScript("OnDragStop", function()
+    paladinsFrame:StopMovingOrSizing()
+end)
+paladinsDrag:SetScript("OnMouseUp", function()
+    paladinsFrame:StopMovingOrSizing()
+end)
+
+paladinsFrame:SetScript("OnHide", function()
+    paladinsFrame:StopMovingOrSizing()
+    if restorePlanOnPaladinsClose then
+        restorePlanOnPaladinsClose = false
+        planFrame:Show()
+    elseif restoreMainOnPaladinsClose then
+        restoreMainOnPaladinsClose = false
+        main:Show()
+    end
+end)
+
+local paladinsTitle = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+paladinsTitle:SetPoint("TOP", 0, -14)
+paladinsTitle:SetText("BuffBless - Paladines")
+
+local paladinsSubtitle = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+paladinsSubtitle:SetPoint("TOP", paladinsTitle, "BOTTOM", 0, -6)
+paladinsSubtitle:SetText("Superiores de cada paladin y cantidad de normales.")
+
+local paladinsSummary = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+paladinsSummary:SetPoint("TOP", paladinsSubtitle, "BOTTOM", 0, -4)
+paladinsSummary:SetText("Sin datos")
+
+local paladinsHeaderName = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+paladinsHeaderName:SetPoint("TOPLEFT", 16, -66)
+paladinsHeaderName:SetText("Paladin")
+
+local paladinsHeaderPlan = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+paladinsHeaderPlan:SetPoint("TOPLEFT", 120, -66)
+paladinsHeaderPlan:SetText("Plan")
+
+local paladinsHeaderNorm = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+paladinsHeaderNorm:SetPoint("TOPLEFT", 380, -66)
+paladinsHeaderNorm:SetText("Norm.")
+
+local paladinsHeaderSeen = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+paladinsHeaderSeen:SetPoint("TOPLEFT", 426, -66)
+paladinsHeaderSeen:SetText("Visto")
+
+local paladinsScroll = CreateFrame("ScrollFrame", nil, paladinsFrame, "UIPanelScrollFrameTemplate")
+paladinsScroll:SetPoint("TOPLEFT", 12, -82)
+paladinsScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+
+local paladinsContent = CreateFrame("Frame", nil, paladinsScroll)
+paladinsContent:SetWidth(460)
+paladinsContent:SetHeight(1)
+paladinsScroll:SetScrollChild(paladinsContent)
+
+local paladinsRows = {}
+for i = 1, 40 do
+    local row = CreateFrame("Frame", nil, paladinsContent)
+    row:SetWidth(460)
+    row:SetHeight(30)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * 30)
+
+    row.bg = row:CreateTexture(nil, "BACKGROUND")
+    row.bg:SetAllPoints(row)
+    row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.name:SetPoint("LEFT", 4, 0)
+    row.name:SetWidth(110)
+    row.name:SetJustifyH("LEFT")
+
+    row.plan = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.plan:SetPoint("LEFT", 120, 0)
+    row.plan:SetWidth(250)
+    row.plan:SetJustifyH("LEFT")
+
+    row.norm = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.norm:SetPoint("LEFT", 380, 0)
+    row.norm:SetWidth(40)
+    row.norm:SetJustifyH("LEFT")
+    row.norm:SetTextColor(0.75, 0.75, 0.75)
+
+    row.seen = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.seen:SetPoint("LEFT", 426, 0)
+    row.seen:SetWidth(30)
+    row.seen:SetJustifyH("LEFT")
+    row.seen:SetTextColor(0.6, 0.6, 0.6)
+
+    paladinsRows[i] = row
+end
+
+local function UpdatePaladinsWindow()
+    local rows = BuildPaladinRows()
+    local conflicts = CountConflicts(rows)
+
+    if #rows == 1 then
+        paladinsSummary:SetText("Solo tú")
+    else
+        local paladinWord = "paladines"
+        local conflictWord = (conflicts == 1) and "conflicto" or "conflictos"
+        paladinsSummary:SetText(string.format("%d %s | %d %s", #rows, paladinWord, conflicts, conflictWord))
+    end
+
+    paladinsContent:SetHeight(math.max(#rows * 30, 30))
+
+    for i = 1, #paladinsRows do
+        local row = paladinsRows[i]
+        local data = rows[i]
+
+        if data then
+            local label = data.isSelf and ("Tú (" .. data.name .. ")") or data.name
+            row.name:SetText(label)
+
+            local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
+            if color then
+                row.name:SetTextColor(color.r, color.g, color.b)
+            else
+                row.name:SetTextColor(0.96, 0.55, 0.73)
+            end
+
+            row.plan:SetText(FormatAssignments(data.assign))
+            row.norm:SetText("N:" .. tostring(data.normalCount))
+
+            local age = math.max(0, GetTime() - (data.updated or GetTime()))
+            if data.isSelf or age < 60 then
+                row.seen:SetText("ahora")
+            elseif age < 180 then
+                row.seen:SetText(string.format("%dm", math.floor(age / 60)))
+            else
+                row.seen:SetText("viejo")
+            end
+
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+end
+
+paladinsFrame:SetScript("OnShow", function()
+    UpdatePaladinsWindow()
+end)
+
+local paladinsElapsed = 0
+paladinsFrame:SetScript("OnUpdate", function(_, elapsed)
+    paladinsElapsed = paladinsElapsed + elapsed
+    if paladinsElapsed >= 1 then
+        paladinsElapsed = 0
+        UpdatePaladinsWindow()
+    end
+end)
+
+local paladinsRefreshButton = CreateFrame("Button", nil, paladinsFrame, "UIPanelButtonTemplate")
+paladinsRefreshButton:SetWidth(110)
+paladinsRefreshButton:SetHeight(24)
+paladinsRefreshButton:SetPoint("BOTTOMLEFT", 16, 12)
+paladinsRefreshButton:SetText("Actualizar")
+paladinsRefreshButton:SetScript("OnClick", function()
+    BroadcastPlan(true)
+    UpdatePaladinsWindow()
+end)
+
+local paladinsCloseButton = CreateFrame("Button", nil, paladinsFrame, "UIPanelButtonTemplate")
+paladinsCloseButton:SetWidth(100)
+paladinsCloseButton:SetHeight(24)
+paladinsCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
+paladinsCloseButton:SetText("Cerrar")
+paladinsCloseButton:SetScript("OnClick", function()
+    paladinsFrame:Hide()
+end)
+
+local function OpenPaladins()
+    if paladinsFrame:IsShown() then
+        return
+    end
+
+    restorePlanOnPaladinsClose = false
+    restoreMainOnPaladinsClose = false
+
+    if planFrame:IsShown() then
+        restorePlanOnPaladinsClose = true
+        restoreMainOnPlanClose = false
+        planFrame:Hide()
+    else
+        restoreMainOnPaladinsClose = true
+        main:Hide()
+    end
+
+    if missingFrame:IsShown() then
+        missingFrame:Hide()
+    end
+    if normalFrame:IsShown() then
+        normalFrame:Hide()
+    end
+    if rebuffFrame:IsShown() then
+        rebuffFrame:Hide()
+    end
+
+    paladinsFrame:Show()
+end
+
+local planPaladinsButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
+planPaladinsButton:SetWidth(110)
+planPaladinsButton:SetHeight(24)
+planPaladinsButton:SetPoint("BOTTOM", 0, 12)
+planPaladinsButton:SetText("Paladines")
+planPaladinsButton:SetScript("OnClick", function()
+    OpenPaladins()
+end)
+
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
     if not first then
@@ -1919,6 +2369,7 @@ local function HandleAssign(rest)
     end
 
     BuffBlessDB.assign[class] = id
+    BroadcastPlan(true)
     Print(string.format("Assigned: %s -> %s (greater).", class, BLESSINGS[id].en))
 end
 
@@ -1945,6 +2396,7 @@ local function HandleNormal(rest)
     end
 
     BuffBlessDB.normal[player.name] = id
+    BroadcastPlan(true)
     Print(string.format("Normal: %s -> %s (10 min).", player.name, BLESSINGS[id].en))
     if normalFrame:IsShown() then
         UpdateNormalsWindow()
@@ -1958,6 +2410,10 @@ local function HandleCommand(raw)
     rest = rest or ""
 
     if cmd == "" then
+        if paladinsFrame:IsShown() then
+            paladinsFrame:Hide()
+            return
+        end
         if rebuffFrame:IsShown() then
             rebuffFrame:Hide()
             return
@@ -1990,12 +2446,24 @@ local function HandleCommand(raw)
             if rebuffFrame:IsShown() then
                 rebuffFrame:Hide()
             end
+            if paladinsFrame:IsShown() then
+                paladinsFrame:Hide()
+            end
             OpenNormals()
+        end
+    elseif cmd == "paladins" then
+        if paladinsFrame:IsShown() then
+            paladinsFrame:Hide()
+        else
+            OpenPaladins()
         end
     elseif cmd == "rebuff" then
         if rebuffFrame:IsShown() then
             rebuffFrame:Hide()
         else
+            if paladinsFrame:IsShown() then
+                paladinsFrame:Hide()
+            end
             OpenRebuff()
         end
     elseif cmd == "hud" then
@@ -2021,6 +2489,9 @@ local function HandleCommand(raw)
             if rebuffFrame:IsShown() then
                 rebuffFrame:Hide()
             end
+            if paladinsFrame:IsShown() then
+                paladinsFrame:Hide()
+            end
             restoreMainOnPlanClose = main:IsShown()
             main:Hide()
             planFrame:Show()
@@ -2037,6 +2508,9 @@ local function HandleCommand(raw)
             if rebuffFrame:IsShown() then
                 rebuffFrame:Hide()
             end
+            if paladinsFrame:IsShown() then
+                paladinsFrame:Hide()
+            end
             OpenMissing()
         end
     elseif cmd == "missingchat" then
@@ -2044,6 +2518,7 @@ local function HandleCommand(raw)
     elseif cmd == "clear" then
         BuffBlessDB.assign = {}
         BuffBlessDB.normal = {}
+        BroadcastPlan(true)
         UpdatePlanRows()
         if normalFrame:IsShown() then
             UpdateNormalsWindow()
@@ -2074,7 +2549,9 @@ local function HandleCommand(raw)
         end
         Print("assign entries: " .. count)
     elseif cmd == "reset" then
-        BuffBlessDB = { version = 1, assign = {}, normal = {} }
+        local oldSeq = BuffBlessDB.syncSeq or 0
+        BuffBlessDB = { version = 1, assign = {}, normal = {}, syncSeq = oldSeq }
+        BroadcastPlan(true)
         UpdatePlanRows()
         if normalFrame:IsShown() then
             UpdateNormalsWindow()
@@ -2090,6 +2567,7 @@ local function HandleCommand(raw)
         Print("  /buffbless assign <buff> <class>")
         Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless normals")
+        Print("  /buffbless paladins")
         Print("  /buffbless hud")
         Print("  /buffbless rebuff")
         Print("  /buffbless plan")

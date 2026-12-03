@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 - 2026-12-03
+
+- Sync de plan entre paladines del grupo/raid por addon messages.
+- Ventana **Paladines**: tu plan y el de los demás, normales, última vez y conflictos.
+- Botón **Paladines** en Plan y comando `/buffbless paladins`.
+- Broadcast al cambiar el plan, al entrar al grupo y cada 30 s.
+- Se ignoran mensajes viejos por secuencia; se limpian a los 3 minutos.
+
 ## 0.10.2 - 2026-12-03
 
 - HUD compacto 280×82, márgenes parejos de 12 px.
