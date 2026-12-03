@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 - 2026-12-03
+
+- Capa de faltantes: compara `assign`/`normal` contra las auras detectadas.
+- Motivos: `dead`, `offline`, `out of range`, `expired`, `lost`, `never`, `not in group`.
+- `/buffbless missing` imprime la lista ordenada por urgencia.
+- Historial `lastSeen` en memoria para distinguir "nunca" de "expiró".
+
 ## 0.4.5 - 2026-12-03
 
 - Al abrir Plan desde la ventana principal, la principal se oculta.
