@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 - 2026-12-03
+
+- La ventana solo se arrastra desde la barra de título, no desde las celdas.
+- `StopMovingOrSizing` al soltar, al hacer mouse up y al ocultar.
+- Botón **Centrar** y `/buffbless resetpos` para recuperar la posición.
+
 ## 0.2.1 - 2026-12-03
 
 - Comando `/buffbless` (y `/bbl`) para evitar la colisión de `/bb` con otros addons.

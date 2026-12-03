@@ -4,7 +4,7 @@ Addon de bendiciones de paladín para **WoW 3.3.5a (WotLK)**. El objetivo es que
 revisar buffs en una raid deje de ser un trabajo mental: quién da qué, quién perdió el buff y
 qué se puede hacer en ese momento.
 
-**Estado:** `0.2.1` (carga, `/buffbless`, tabla de buffs por jugador). El diseño de UX se documentará
+**Estado:** `0.2.2` (carga, `/buffbless`, tabla de buffs por jugador). El diseño de UX se documentará
 en `docs/` en la próxima iteración.
 
 **Repo:** https://github.com/holomdev/BuffBless
@@ -88,9 +88,13 @@ Alternativa: `gh auth setup-git` y reintentar `git push`.
 /buffbless scan     actualiza la tabla
 /buffbless debug    lista los buffs del jugador y si el addon los reconoce
 /buffbless reset    resetea BuffBlessDB
+/buffbless resetpos centra la ventana
 ```
 
 `/bbl` es alias de `/buffbless`.
+
+La ventana se arrastra **solo desde la barra de título**. Si quedó en un lugar raro, usá el botón
+**Centrar** o `/buffbless resetpos`.
 
 Si `/bb` te abre el buscador de mazmorra, es otro addon: BuffBless ya no usa `/bb`.
 

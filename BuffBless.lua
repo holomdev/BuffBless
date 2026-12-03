@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.2.1"
+local ADDON_VERSION = "0.2.2"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -140,11 +140,30 @@ main:SetBackdrop({
 })
 main:SetMovable(true)
 main:EnableMouse(true)
-main:RegisterForDrag("LeftButton")
-main:SetScript("OnDragStart", main.StartMoving)
-main:SetScript("OnDragStop", main.StopMoving)
 main:SetClampedToScreen(true)
 main:Hide()
+
+-- Solo se arrastra desde la barra de título, no desde las celdas.
+local dragBar = CreateFrame("Frame", nil, main)
+dragBar:SetPoint("TOPLEFT", 0, 0)
+dragBar:SetPoint("TOPRIGHT", 0, 0)
+dragBar:SetHeight(34)
+dragBar:SetFrameLevel(main:GetFrameLevel() + 1)
+dragBar:EnableMouse(true)
+dragBar:RegisterForDrag("LeftButton")
+dragBar:SetScript("OnDragStart", function()
+    main:StartMoving()
+end)
+dragBar:SetScript("OnDragStop", function()
+    main:StopMovingOrSizing()
+end)
+dragBar:SetScript("OnMouseUp", function()
+    main:StopMovingOrSizing()
+end)
+
+main:SetScript("OnHide", function()
+    main:StopMovingOrSizing()
+end)
 
 local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 title:SetPoint("TOP", 0, -14)
@@ -325,6 +344,16 @@ refreshButton:SetScript("OnClick", function()
     Refresh()
 end)
 
+local centerButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
+centerButton:SetWidth(90)
+centerButton:SetHeight(24)
+centerButton:SetPoint("BOTTOMLEFT", 132, 12)
+centerButton:SetText("Centrar")
+centerButton:SetScript("OnClick", function()
+    main:ClearAllPoints()
+    main:SetPoint("CENTER")
+end)
+
 local closeButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
 closeButton:SetWidth(100)
 closeButton:SetHeight(24)
@@ -396,6 +425,10 @@ SlashCmdList["BUFFBLESS"] = function(msg)
     elseif msg == "reset" then
         BuffBlessDB = { version = 1 }
         Print("DB reseteada.")
+    elseif msg == "resetpos" then
+        main:ClearAllPoints()
+        main:SetPoint("CENTER")
+        Print("ventana centrada.")
     else
         if main:IsShown() then
             main:Hide()
