@@ -1,0 +1,17 @@
+# WoW runtime
+WTF/
+Logs/
+Cache/
+Screenshots/
+Errors/
+*.zip
+
+# Local
+*.local
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
