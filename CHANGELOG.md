@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 - 2026-12-03
+
+- Plan: fila **Todos** con los 4 iconos; un clic pone ese superior a las 10 clases.
+- Click en el icono ya seleccionado en Todos lo quita de todas.
+- Nueva ventana **Casters**: quién tiene puesto cada buff ahora, sin requerir su addon.
+- Casters separa superiores y normales, y cuenta jugadores por caster.
+- Botón **Casters** en Plan y comando `/buffbless casters`.
+
 ## 0.11.0 - 2026-12-03
 
 - Sync de plan entre paladines del grupo/raid por addon messages.

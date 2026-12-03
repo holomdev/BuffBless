@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.11.0"
+local ADDON_VERSION = "0.12.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -566,7 +566,7 @@ local PLAN_LABELS = {
 local planFrame = CreateFrame("Frame", "BuffBlessPlanFrame", UIParent)
 local restoreMainOnPlanClose = false
 planFrame:SetWidth(460)
-planFrame:SetHeight(500)
+planFrame:SetHeight(540)
 planFrame:SetPoint("CENTER", 30, 0)
 planFrame:SetFrameStrata("DIALOG")
 ApplySolidBackground(planFrame)
@@ -607,6 +607,76 @@ local planSubtitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlig
 planSubtitle:SetPoint("TOP", planTitle, "BOTTOM", 0, -6)
 planSubtitle:SetText("Superior (30 min) para toda la clase. Click para ciclar.")
 
+local function IsAllSet(id)
+    for _, class in ipairs(CLASS_ORDER) do
+        if BuffBlessDB.assign[class] ~= id then
+            return false
+        end
+    end
+    return true
+end
+
+local allSlots = {}
+local SetAllAssignments
+
+local allRow = CreateFrame("Frame", nil, planFrame)
+allRow:SetPoint("TOPLEFT", 16, -54)
+allRow:SetWidth(428)
+allRow:SetHeight(32)
+
+local allLabel = allRow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+allLabel:SetPoint("LEFT", 4, 0)
+allLabel:SetText("Todos:")
+
+for index, id in ipairs(BUFF_ORDER) do
+    local buffId = id
+    local slot = CreateFrame("Button", nil, allRow)
+    slot:SetWidth(32)
+    slot:SetHeight(32)
+    slot:SetPoint("LEFT", 80 + (index - 1) * 40, 0)
+    slot:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    slot:SetBackdropColor(0.055, 0.055, 0.07, 1)
+    slot:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+
+    slot.icon = slot:CreateTexture(nil, "ARTWORK")
+    slot.icon:SetWidth(24)
+    slot.icon:SetHeight(24)
+    slot.icon:SetPoint("CENTER")
+    slot.icon:SetTexture(BLESSINGS[buffId].icon)
+
+    slot:SetScript("OnClick", function()
+        SetAllAssignments(buffId)
+    end)
+
+    slot:SetScript("OnEnter", function(self)
+        EnsureDB()
+        self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(BLESSINGS[buffId].label)
+        GameTooltip:AddLine(IsAllSet(buffId) and "Click para quitar de todas" or "Click para poner a todas")
+        GameTooltip:Show()
+    end)
+
+    slot:SetScript("OnLeave", function(self)
+        EnsureDB()
+        if IsAllSet(buffId) then
+            self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+        else
+            self:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        end
+        GameTooltip:Hide()
+    end)
+
+    allSlots[buffId] = slot
+end
+
 local planRows = {}
 local UpdatePlanRows
 
@@ -635,7 +705,7 @@ end
 for index, class in ipairs(CLASS_ORDER) do
     local classToken = class
     local row = CreateFrame("Frame", nil, planFrame)
-    row:SetPoint("TOPLEFT", 16, -58 - (index - 1) * 38)
+    row:SetPoint("TOPLEFT", 16, -92 - (index - 1) * 38)
     row:SetWidth(428)
     row:SetHeight(36)
 
@@ -713,6 +783,27 @@ UpdatePlanRows = function()
             button:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
         end
     end
+
+    for _, id in ipairs(BUFF_ORDER) do
+        local slot = allSlots[id]
+        local allSet = IsAllSet(id)
+        slot.icon:SetAlpha(allSet and 1 or 0.55)
+        if allSet then
+            slot:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+        else
+            slot:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        end
+    end
+end
+
+SetAllAssignments = function(id)
+    EnsureDB()
+    local allSet = IsAllSet(id)
+    for _, class in ipairs(CLASS_ORDER) do
+        BuffBlessDB.assign[class] = allSet and nil or id
+    end
+    BroadcastPlan(true)
+    UpdatePlanRows()
 end
 
 planFrame:SetScript("OnShow", function()
@@ -720,7 +811,7 @@ planFrame:SetScript("OnShow", function()
 end)
 
 local planClearButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
-planClearButton:SetWidth(100)
+planClearButton:SetWidth(90)
 planClearButton:SetHeight(24)
 planClearButton:SetPoint("BOTTOMLEFT", 16, 12)
 planClearButton:SetText("Limpiar")
@@ -732,7 +823,7 @@ planClearButton:SetScript("OnClick", function()
 end)
 
 local planCloseButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
-planCloseButton:SetWidth(100)
+planCloseButton:SetWidth(90)
 planCloseButton:SetHeight(24)
 planCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
 planCloseButton:SetText("Cerrar")
@@ -1863,9 +1954,14 @@ rebuffCloseButton:SetScript("OnClick", function()
     rebuffFrame:Hide()
 end)
 
+local closeAuxWindows
+
 local function OpenRebuff()
     if rebuffFrame:IsShown() then
         return
+    end
+    if closeAuxWindows then
+        closeAuxWindows()
     end
     if planFrame:IsShown() then
         planFrame:Hide()
@@ -2337,13 +2433,284 @@ local function OpenPaladins()
 end
 
 local planPaladinsButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
-planPaladinsButton:SetWidth(110)
+planPaladinsButton:SetWidth(100)
 planPaladinsButton:SetHeight(24)
-planPaladinsButton:SetPoint("BOTTOM", 0, 12)
+planPaladinsButton:SetPoint("BOTTOMLEFT", 112, 12)
 planPaladinsButton:SetText("Paladines")
 planPaladinsButton:SetScript("OnClick", function()
     OpenPaladins()
 end)
+
+local function BuildCasterRows()
+    local grouped = {}
+    local total = 0
+    local selfName = UnitName("player")
+
+    for _, player in ipairs(GetRoster()) do
+        local buffs = ScanUnitBuffs(player.unit)
+        for id, data in pairs(buffs) do
+            local caster = CasterName(data.caster)
+            local kind = data.greater and "greater" or "normal"
+            local key = caster .. ":" .. id .. ":" .. kind
+            local row = grouped[key]
+
+            if not row then
+                row = {
+                    caster = caster,
+                    buffId = id,
+                    kind = kind,
+                    count = 0,
+                    isSelf = (caster == selfName),
+                }
+                grouped[key] = row
+            end
+
+            row.count = row.count + 1
+            total = total + 1
+        end
+    end
+
+    local rows = {}
+    for _, row in pairs(grouped) do
+        rows[#rows + 1] = row
+    end
+
+    table.sort(rows, function(a, b)
+        if a.isSelf ~= b.isSelf then
+            return a.isSelf
+        end
+        if a.caster ~= b.caster then
+            return tostring(a.caster) < tostring(b.caster)
+        end
+        if (BUFF_INDEX[a.buffId] or 99) ~= (BUFF_INDEX[b.buffId] or 99) then
+            return (BUFF_INDEX[a.buffId] or 99) < (BUFF_INDEX[b.buffId] or 99)
+        end
+        return a.kind < b.kind
+    end)
+
+    return rows, total
+end
+
+local castersFrame = CreateFrame("Frame", "BuffBlessCastersFrame", UIParent)
+local restorePlanOnCastersClose = false
+local restoreMainOnCastersClose = false
+castersFrame:SetWidth(520)
+castersFrame:SetHeight(420)
+castersFrame:SetPoint("CENTER", -20, 0)
+castersFrame:SetFrameStrata("DIALOG")
+ApplySolidBackground(castersFrame)
+castersFrame:SetMovable(true)
+castersFrame:EnableMouse(true)
+castersFrame:SetClampedToScreen(true)
+castersFrame:Hide()
+
+local castersDrag = CreateFrame("Frame", nil, castersFrame)
+castersDrag:SetPoint("TOPLEFT", 0, 0)
+castersDrag:SetPoint("TOPRIGHT", 0, 0)
+castersDrag:SetHeight(34)
+castersDrag:SetFrameLevel(castersFrame:GetFrameLevel() + 1)
+castersDrag:EnableMouse(true)
+castersDrag:RegisterForDrag("LeftButton")
+castersDrag:SetScript("OnDragStart", function()
+    castersFrame:StartMoving()
+end)
+castersDrag:SetScript("OnDragStop", function()
+    castersFrame:StopMovingOrSizing()
+end)
+castersDrag:SetScript("OnMouseUp", function()
+    castersFrame:StopMovingOrSizing()
+end)
+
+castersFrame:SetScript("OnHide", function()
+    castersFrame:StopMovingOrSizing()
+    if restorePlanOnCastersClose then
+        restorePlanOnCastersClose = false
+        planFrame:Show()
+    elseif restoreMainOnCastersClose then
+        restoreMainOnCastersClose = false
+        main:Show()
+    end
+end)
+
+local castersTitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+castersTitle:SetPoint("TOP", 0, -14)
+castersTitle:SetText("BuffBless - Casters")
+
+local castersSubtitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+castersSubtitle:SetPoint("TOP", castersTitle, "BOTTOM", 0, -6)
+castersSubtitle:SetText("Quién tiene puesto cada buff ahora. No requiere su addon.")
+
+local castersSummary = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+castersSummary:SetPoint("TOP", castersSubtitle, "BOTTOM", 0, -4)
+castersSummary:SetText("Sin datos")
+
+local castersHeaderName = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+castersHeaderName:SetPoint("TOPLEFT", 16, -66)
+castersHeaderName:SetText("Paladin")
+
+local castersHeaderBuff = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+castersHeaderBuff:SetPoint("TOPLEFT", 170, -66)
+castersHeaderBuff:SetText("Buff")
+
+local castersHeaderCount = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+castersHeaderCount:SetPoint("TOPLEFT", 360, -66)
+castersHeaderCount:SetText("Jugadores")
+
+local castersScroll = CreateFrame("ScrollFrame", nil, castersFrame, "UIPanelScrollFrameTemplate")
+castersScroll:SetPoint("TOPLEFT", 12, -82)
+castersScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+
+local castersContent = CreateFrame("Frame", nil, castersScroll)
+castersContent:SetWidth(460)
+castersContent:SetHeight(1)
+castersScroll:SetScrollChild(castersContent)
+
+local castersRows = {}
+for i = 1, 40 do
+    local row = CreateFrame("Frame", nil, castersContent)
+    row:SetWidth(460)
+    row:SetHeight(30)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * 30)
+
+    row.bg = row:CreateTexture(nil, "BACKGROUND")
+    row.bg:SetAllPoints(row)
+    row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.name:SetPoint("LEFT", 4, 0)
+    row.name:SetWidth(150)
+    row.name:SetJustifyH("LEFT")
+
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetWidth(18)
+    row.icon:SetHeight(18)
+    row.icon:SetPoint("LEFT", 170, 0)
+
+    row.buff = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.buff:SetPoint("LEFT", 194, 0)
+    row.buff:SetWidth(130)
+    row.buff:SetJustifyH("LEFT")
+
+    row.count = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.count:SetPoint("LEFT", 360, 0)
+    row.count:SetWidth(50)
+    row.count:SetJustifyH("LEFT")
+    row.count:SetTextColor(0.8, 0.8, 0.8)
+
+    castersRows[i] = row
+end
+
+local function UpdateCastersWindow()
+    local rows, total = BuildCasterRows()
+    castersSummary:SetText(string.format("%d casters | %d auras", #rows, total))
+    castersContent:SetHeight(math.max(#rows * 30, 30))
+
+    for i = 1, #castersRows do
+        local row = castersRows[i]
+        local data = rows[i]
+
+        if data then
+            row.name:SetText(data.isSelf and "Tú" or tostring(data.caster))
+
+            local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
+            if color then
+                row.name:SetTextColor(color.r, color.g, color.b)
+            else
+                row.name:SetTextColor(0.96, 0.55, 0.73)
+            end
+
+            row.icon:SetTexture(data.kind == "normal" and BLESSINGS[data.buffId].normalIcon or BLESSINGS[data.buffId].icon)
+            row.buff:SetText(BLESSINGS[data.buffId].label .. (data.kind == "normal" and " (N)" or ""))
+            row.count:SetText(tostring(data.count))
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+end
+
+castersFrame:SetScript("OnShow", function()
+    UpdateCastersWindow()
+end)
+
+local castersElapsed = 0
+castersFrame:SetScript("OnUpdate", function(_, elapsed)
+    castersElapsed = castersElapsed + elapsed
+    if castersElapsed >= 1 then
+        castersElapsed = 0
+        UpdateCastersWindow()
+    end
+end)
+
+local castersRefreshButton = CreateFrame("Button", nil, castersFrame, "UIPanelButtonTemplate")
+castersRefreshButton:SetWidth(110)
+castersRefreshButton:SetHeight(24)
+castersRefreshButton:SetPoint("BOTTOMLEFT", 16, 12)
+castersRefreshButton:SetText("Actualizar")
+castersRefreshButton:SetScript("OnClick", function()
+    UpdateCastersWindow()
+end)
+
+local castersCloseButton = CreateFrame("Button", nil, castersFrame, "UIPanelButtonTemplate")
+castersCloseButton:SetWidth(100)
+castersCloseButton:SetHeight(24)
+castersCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
+castersCloseButton:SetText("Cerrar")
+castersCloseButton:SetScript("OnClick", function()
+    castersFrame:Hide()
+end)
+
+local function OpenCasters()
+    if castersFrame:IsShown() then
+        return
+    end
+
+    restorePlanOnCastersClose = false
+    restoreMainOnCastersClose = false
+
+    if paladinsFrame:IsShown() then
+        paladinsFrame:Hide()
+    end
+
+    if planFrame:IsShown() then
+        restorePlanOnCastersClose = true
+        restoreMainOnPlanClose = false
+        planFrame:Hide()
+    else
+        restoreMainOnCastersClose = true
+        main:Hide()
+    end
+
+    if missingFrame:IsShown() then
+        missingFrame:Hide()
+    end
+    if normalFrame:IsShown() then
+        normalFrame:Hide()
+    end
+    if rebuffFrame:IsShown() then
+        rebuffFrame:Hide()
+    end
+
+    castersFrame:Show()
+end
+
+local planCastersButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
+planCastersButton:SetWidth(90)
+planCastersButton:SetHeight(24)
+planCastersButton:SetPoint("BOTTOMLEFT", 218, 12)
+planCastersButton:SetText("Casters")
+planCastersButton:SetScript("OnClick", function()
+    OpenCasters()
+end)
+
+closeAuxWindows = function()
+    if paladinsFrame:IsShown() then
+        paladinsFrame:Hide()
+    end
+    if castersFrame:IsShown() then
+        castersFrame:Hide()
+    end
+end
 
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
@@ -2410,6 +2777,10 @@ local function HandleCommand(raw)
     rest = rest or ""
 
     if cmd == "" then
+        if castersFrame:IsShown() then
+            castersFrame:Hide()
+            return
+        end
         if paladinsFrame:IsShown() then
             paladinsFrame:Hide()
             return
@@ -2449,13 +2820,28 @@ local function HandleCommand(raw)
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
             end
+            if castersFrame:IsShown() then
+                castersFrame:Hide()
+            end
             OpenNormals()
         end
     elseif cmd == "paladins" then
         if paladinsFrame:IsShown() then
             paladinsFrame:Hide()
         else
+            if castersFrame:IsShown() then
+                castersFrame:Hide()
+            end
             OpenPaladins()
+        end
+    elseif cmd == "casters" then
+        if castersFrame:IsShown() then
+            castersFrame:Hide()
+        else
+            if paladinsFrame:IsShown() then
+                paladinsFrame:Hide()
+            end
+            OpenCasters()
         end
     elseif cmd == "rebuff" then
         if rebuffFrame:IsShown() then
@@ -2463,6 +2849,9 @@ local function HandleCommand(raw)
         else
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
+            end
+            if castersFrame:IsShown() then
+                castersFrame:Hide()
             end
             OpenRebuff()
         end
@@ -2492,6 +2881,9 @@ local function HandleCommand(raw)
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
             end
+            if castersFrame:IsShown() then
+                castersFrame:Hide()
+            end
             restoreMainOnPlanClose = main:IsShown()
             main:Hide()
             planFrame:Show()
@@ -2510,6 +2902,9 @@ local function HandleCommand(raw)
             end
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
+            end
+            if castersFrame:IsShown() then
+                castersFrame:Hide()
             end
             OpenMissing()
         end
@@ -2568,6 +2963,7 @@ local function HandleCommand(raw)
         Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless normals")
         Print("  /buffbless paladins")
+        Print("  /buffbless casters")
         Print("  /buffbless hud")
         Print("  /buffbless rebuff")
         Print("  /buffbless plan")
