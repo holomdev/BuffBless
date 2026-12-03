@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.4.1"
+local ADDON_VERSION = "0.4.2"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -17,10 +17,14 @@ local CLASS_ORDER = {
     "HUNTER", "MAGE", "WARLOCK", "SHAMAN", "ROGUE",
 }
 
-BuffBlessDB = BuffBlessDB or {}
-BuffBlessDB.version = BuffBlessDB.version or 1
-BuffBlessDB.assign = BuffBlessDB.assign or {}
-BuffBlessDB.normal = BuffBlessDB.normal or {}
+local function EnsureDB()
+    BuffBlessDB = BuffBlessDB or {}
+    BuffBlessDB.version = BuffBlessDB.version or 1
+    BuffBlessDB.assign = BuffBlessDB.assign or {}
+    BuffBlessDB.normal = BuffBlessDB.normal or {}
+end
+
+EnsureDB()
 
 local spellNameToBuff = {}
 
@@ -449,6 +453,7 @@ local planRows = {}
 local UpdatePlanRows
 
 local function CyclePlanBuff(class)
+    EnsureDB()
     local current = BuffBlessDB.assign[class]
     local nextId
 
@@ -491,6 +496,7 @@ for index, class in ipairs(CLASS_ORDER) do
 end
 
 UpdatePlanRows = function()
+    EnsureDB()
     for _, class in ipairs(CLASS_ORDER) do
         local id = BuffBlessDB.assign[class]
         planRows[class].button:SetText(id and BLESSINGS[id].label or "-")
@@ -507,6 +513,7 @@ planClearButton:SetHeight(24)
 planClearButton:SetPoint("BOTTOMLEFT", 16, 12)
 planClearButton:SetText("Limpiar")
 planClearButton:SetScript("OnClick", function()
+    EnsureDB()
     BuffBlessDB.assign = {}
     UpdatePlanRows()
 end)
@@ -552,8 +559,10 @@ events:RegisterEvent("UNIT_AURA")
 
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
+        EnsureDB()
         Print("loaded v" .. ADDON_VERSION)
     elseif event == "PLAYER_LOGIN" then
+        EnsureDB()
         Print("loaded v" .. ADDON_VERSION .. ". Command: /buffbless (or /bbl).")
     elseif event == "RAID_ROSTER_UPDATE" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
         if main:IsShown() then
@@ -625,6 +634,7 @@ local function FindPlayer(value)
 end
 
 local function PrintPlan()
+    EnsureDB()
     local assign = BuffBlessDB.assign or {}
     local normal = BuffBlessDB.normal or {}
     local lines = {}
@@ -713,6 +723,7 @@ local function HandleNormal(rest)
 end
 
 local function HandleCommand(raw)
+    EnsureDB()
     local cmd, rest = string.match(raw or "", "^(%S*)%s*(.*)$")
     cmd = NormalizeToken(cmd)
     rest = rest or ""

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 - 2026-12-03
+
+- Fix: `BuffBlessDB.assign` quedaba `nil` con SavedVariables viejas (creadas antes de 0.3.0).
+- `EnsureDB()` se ejecuta al cargar, en `ADDON_LOADED`, en `PLAYER_LOGIN`, en comandos y al abrir Plan.
+
 ## 0.4.1 - 2026-12-03
 
 - Fix: `/buffbless` volvía a no registrarse porque `CLASS_ORDER` se usaba antes de definirse.
