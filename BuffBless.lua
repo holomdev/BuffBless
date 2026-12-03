@@ -377,7 +377,7 @@ backgroundButton:SetPoint("BOTTOMLEFT", 228, 12)
 
 local function UpdateBackgroundButton()
     if backgroundButton then
-        backgroundButton:SetText((BuffBlessDB.solidBackground ~= false) and "Fondo: solido" or "Fondo: claro")
+        backgroundButton:SetText((BuffBlessDB.solidBackground ~= false) and "Fondo: solido" or "Fondo: translucido")
     end
 end
 
@@ -468,7 +468,7 @@ SlashCmdList["BUFFBLESS"] = function(msg)
         BuffBlessDB.solidBackground = not (BuffBlessDB.solidBackground ~= false)
         ApplyBackground()
         UpdateBackgroundButton()
-        Print("fondo: " .. ((BuffBlessDB.solidBackground ~= false) and "solido" or "claro"))
+        Print("fondo: " .. ((BuffBlessDB.solidBackground ~= false) and "solido" or "translucido"))
     elseif msg == "resetpos" then
         main:ClearAllPoints()
         main:SetPoint("CENTER")
