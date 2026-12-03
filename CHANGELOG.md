@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 - 2026-12-03
+
+- HUD simplificado: resumen (`sin buff`, `clases`, `urgentes`) y botón **Rebuffear**.
+- Nueva ventana **Rebuff** agrupada por clase:
+  - superiores: 1 casteo por clase;
+  - normales: 1 casteo por jugador.
+- Botones seguros de casteo fuera de combate; en combate se ocultan.
+- `/buffbless rebuff` abre la ventana.
+
 ## 0.9.0 - 2026-12-03
 
 - HUD compacto siempre visible: faltantes, urgentes y los 3 primeros.

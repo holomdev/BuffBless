@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.9.0"
+local ADDON_VERSION = "0.10.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -1412,9 +1412,344 @@ normalButton:SetScript("OnClick", function()
     OpenNormals()
 end)
 
+local REBUFF_ROW_HEIGHT = 30
+local MAX_REBUFF_ROWS = 60
+
+local CLASS_INDEX = {}
+for index, class in ipairs(CLASS_ORDER) do
+    CLASS_INDEX[class] = index
+end
+
+local BUFF_INDEX = {}
+for index, id in ipairs(BUFF_ORDER) do
+    BUFF_INDEX[id] = index
+end
+
+local function BuildRebuffGroups()
+    local groups = {}
+    local greater = {}
+    local normals = {}
+
+    for _, entry in ipairs(BuildMissing()) do
+        if entry.kind == "greater" and entry.player.fileName then
+            local key = entry.player.fileName .. ":" .. entry.buffId
+            local group = greater[key]
+            if not group then
+                group = {
+                    kind = "greater",
+                    class = entry.player.fileName,
+                    buffId = entry.buffId,
+                    entries = {},
+                    castEntry = nil,
+                }
+                greater[key] = group
+            end
+
+            table.insert(group.entries, entry)
+            if not group.castEntry and entry.code ~= "dead" and entry.code ~= "offline" and entry.code ~= "range" and entry.code ~= "notgroup" then
+                group.castEntry = entry
+            end
+        else
+            table.insert(normals, { kind = "normal", entry = entry })
+        end
+    end
+
+    for _, group in pairs(greater) do
+        table.insert(groups, group)
+    end
+
+    table.sort(groups, function(a, b)
+        local classA = CLASS_INDEX[a.class] or 99
+        local classB = CLASS_INDEX[b.class] or 99
+        if classA ~= classB then
+            return classA < classB
+        end
+        return (BUFF_INDEX[a.buffId] or 99) < (BUFF_INDEX[b.buffId] or 99)
+    end)
+
+    table.sort(normals, function(a, b)
+        return tostring(a.entry.player.name) < tostring(b.entry.player.name)
+    end)
+
+    for _, item in ipairs(normals) do
+        table.insert(groups, item)
+    end
+
+    return groups
+end
+
+local rebuffFrame = CreateFrame("Frame", "BuffBlessRebuffFrame", UIParent)
+local restoreMainOnRebuffClose = false
+rebuffFrame:SetWidth(520)
+rebuffFrame:SetHeight(500)
+rebuffFrame:SetPoint("CENTER", 20, 0)
+rebuffFrame:SetFrameStrata("DIALOG")
+ApplySolidBackground(rebuffFrame)
+rebuffFrame:SetMovable(true)
+rebuffFrame:EnableMouse(true)
+rebuffFrame:SetClampedToScreen(true)
+rebuffFrame:Hide()
+
+local rebuffDrag = CreateFrame("Frame", nil, rebuffFrame)
+rebuffDrag:SetPoint("TOPLEFT", 0, 0)
+rebuffDrag:SetPoint("TOPRIGHT", 0, 0)
+rebuffDrag:SetHeight(34)
+rebuffDrag:SetFrameLevel(rebuffFrame:GetFrameLevel() + 1)
+rebuffDrag:EnableMouse(true)
+rebuffDrag:RegisterForDrag("LeftButton")
+rebuffDrag:SetScript("OnDragStart", function()
+    rebuffFrame:StartMoving()
+end)
+rebuffDrag:SetScript("OnDragStop", function()
+    rebuffFrame:StopMovingOrSizing()
+end)
+rebuffDrag:SetScript("OnMouseUp", function()
+    rebuffFrame:StopMovingOrSizing()
+end)
+
+rebuffFrame:SetScript("OnHide", function()
+    rebuffFrame:StopMovingOrSizing()
+    if restoreMainOnRebuffClose then
+        restoreMainOnRebuffClose = false
+        main:Show()
+    end
+end)
+
+local rebuffTitle = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+rebuffTitle:SetPoint("TOP", 0, -14)
+rebuffTitle:SetText("BuffBless - Rebuff")
+
+local rebuffSubtitle = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+rebuffSubtitle:SetPoint("TOP", rebuffTitle, "BOTTOM", 0, -6)
+rebuffSubtitle:SetText("Superior: 1 casteo por clase. Normal: 1 casteo por jugador.")
+
+local rebuffSummary = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+rebuffSummary:SetPoint("TOP", rebuffSubtitle, "BOTTOM", 0, -4)
+rebuffSummary:SetText("Sin datos")
+
+local rebuffHeaderName = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+rebuffHeaderName:SetPoint("TOPLEFT", 16, -66)
+rebuffHeaderName:SetText("Clase / jugador")
+
+local rebuffHeaderBuff = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+rebuffHeaderBuff:SetPoint("TOPLEFT", 162, -66)
+rebuffHeaderBuff:SetText("Buff")
+
+local rebuffHeaderInfo = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+rebuffHeaderInfo:SetPoint("TOPLEFT", 252, -66)
+rebuffHeaderInfo:SetText("Detalle")
+
+local rebuffHeaderCast = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+rebuffHeaderCast:SetPoint("TOPLEFT", 400, -66)
+rebuffHeaderCast:SetText("Castear")
+
+local rebuffScroll = CreateFrame("ScrollFrame", nil, rebuffFrame, "UIPanelScrollFrameTemplate")
+rebuffScroll:SetPoint("TOPLEFT", 12, -82)
+rebuffScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+
+local rebuffContent = CreateFrame("Frame", nil, rebuffScroll)
+rebuffContent:SetWidth(460)
+rebuffContent:SetHeight(1)
+rebuffScroll:SetScrollChild(rebuffContent)
+
+local rebuffRows = {}
+for i = 1, MAX_REBUFF_ROWS do
+    local row = CreateFrame("Frame", nil, rebuffContent)
+    row:SetWidth(460)
+    row:SetHeight(REBUFF_ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * REBUFF_ROW_HEIGHT)
+
+    row.bg = row:CreateTexture(nil, "BACKGROUND")
+    row.bg:SetAllPoints(row)
+    row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.name:SetPoint("LEFT", 4, 0)
+    row.name:SetWidth(130)
+    row.name:SetJustifyH("LEFT")
+
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetWidth(18)
+    row.icon:SetHeight(18)
+    row.icon:SetPoint("LEFT", 140, 0)
+
+    row.buff = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.buff:SetPoint("LEFT", 162, 0)
+    row.buff:SetWidth(80)
+    row.buff:SetJustifyH("LEFT")
+
+    row.info = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.info:SetPoint("LEFT", 252, 0)
+    row.info:SetWidth(140)
+    row.info:SetJustifyH("LEFT")
+
+    row.cast = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
+    row.cast:SetWidth(22)
+    row.cast:SetHeight(22)
+    row.cast:SetPoint("LEFT", 400, 0)
+    row.cast:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 12,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    row.cast:SetBackdropColor(0.05, 0.05, 0.07, 1)
+    row.cast:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+    row.cast:RegisterForClicks("LeftButtonUp")
+    row.cast:SetAttribute("type", "spell")
+
+    row.cast.icon = row.cast:CreateTexture(nil, "ARTWORK")
+    row.cast.icon:SetWidth(18)
+    row.cast.icon:SetHeight(18)
+    row.cast.icon:SetPoint("CENTER")
+
+    row.cast:SetScript("OnEnter", function(self)
+        if self.spellName then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine("Castear " .. self.spellName)
+            GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
+            GameTooltip:AddLine("Click para buffear", 0.75, 0.75, 0.75)
+            GameTooltip:Show()
+        end
+    end)
+    row.cast:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    row.cast:Hide()
+
+    rebuffRows[i] = row
+end
+
+local function UpdateRebuffWindow()
+    local groups = BuildRebuffGroups()
+    local casts = 0
+
+    for _, group in ipairs(groups) do
+        if group.kind == "greater" then
+            if group.castEntry then
+                casts = casts + 1
+            end
+        elseif group.entry.player.unit and group.entry.code ~= "dead" and group.entry.code ~= "offline" and group.entry.code ~= "range" and group.entry.code ~= "notgroup" then
+            casts = casts + 1
+        end
+    end
+
+    if #groups == 0 then
+        rebuffSummary:SetText("Sin faltantes.")
+    else
+        rebuffSummary:SetText(string.format("%d grupos | %d casteos", #groups, casts))
+    end
+
+    rebuffContent:SetHeight(math.max(#groups * REBUFF_ROW_HEIGHT, REBUFF_ROW_HEIGHT))
+
+    for i = 1, MAX_REBUFF_ROWS do
+        local row = rebuffRows[i]
+        local group = groups[i]
+
+        if group then
+            if group.kind == "greater" then
+                row.name:SetText(string.format("%s (%d)", PLAN_LABELS[group.class] or group.class, #group.entries))
+                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[group.class]
+                if color then
+                    row.name:SetTextColor(color.r, color.g, color.b)
+                else
+                    row.name:SetTextColor(1, 1, 1)
+                end
+
+                row.icon:SetTexture(BLESSINGS[group.buffId].icon)
+                row.buff:SetText(BLESSINGS[group.buffId].label)
+                row.info:SetText(string.format("%d jugador(es)", #group.entries))
+                row.info:SetTextColor(0.8, 0.8, 0.8)
+                UpdateCastButton(row.cast, group.castEntry)
+            else
+                local entry = group.entry
+                row.name:SetText(tostring(entry.player.name or "?"))
+                local color = entry.player.fileName and RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.player.fileName]
+                if color then
+                    row.name:SetTextColor(color.r, color.g, color.b)
+                else
+                    row.name:SetTextColor(0.75, 0.75, 0.75)
+                end
+
+                row.icon:SetTexture(BLESSINGS[entry.buffId].normalIcon)
+                row.buff:SetText(BLESSINGS[entry.buffId].label)
+                row.info:SetText("normal: " .. entry.code)
+                local reasonColor = REASON_COLORS[entry.code] or { 1, 1, 1 }
+                row.info:SetTextColor(reasonColor[1], reasonColor[2], reasonColor[3])
+                UpdateCastButton(row.cast, entry)
+            end
+
+            row:Show()
+        else
+            row.cast:Hide()
+            row:Hide()
+        end
+    end
+end
+
+rebuffFrame:SetScript("OnShow", function()
+    UpdateRebuffWindow()
+end)
+
+local rebuffElapsed = 0
+rebuffFrame:SetScript("OnUpdate", function(_, elapsed)
+    rebuffElapsed = rebuffElapsed + elapsed
+    if rebuffElapsed >= 1 then
+        rebuffElapsed = 0
+        UpdateRebuffWindow()
+    end
+end)
+
+local rebuffCombatEvents = CreateFrame("Frame")
+rebuffCombatEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
+rebuffCombatEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+rebuffCombatEvents:SetScript("OnEvent", function()
+    if rebuffFrame:IsShown() then
+        UpdateRebuffWindow()
+    end
+end)
+
+local rebuffRefreshButton = CreateFrame("Button", nil, rebuffFrame, "UIPanelButtonTemplate")
+rebuffRefreshButton:SetWidth(110)
+rebuffRefreshButton:SetHeight(24)
+rebuffRefreshButton:SetPoint("BOTTOMLEFT", 16, 12)
+rebuffRefreshButton:SetText("Actualizar")
+rebuffRefreshButton:SetScript("OnClick", function()
+    UpdateRebuffWindow()
+end)
+
+local rebuffCloseButton = CreateFrame("Button", nil, rebuffFrame, "UIPanelButtonTemplate")
+rebuffCloseButton:SetWidth(100)
+rebuffCloseButton:SetHeight(24)
+rebuffCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
+rebuffCloseButton:SetText("Cerrar")
+rebuffCloseButton:SetScript("OnClick", function()
+    rebuffFrame:Hide()
+end)
+
+local function OpenRebuff()
+    if rebuffFrame:IsShown() then
+        return
+    end
+    if planFrame:IsShown() then
+        planFrame:Hide()
+    end
+    if missingFrame:IsShown() then
+        missingFrame:Hide()
+    end
+    if normalFrame:IsShown() then
+        normalFrame:Hide()
+    end
+    restoreMainOnRebuffClose = main:IsShown()
+    main:Hide()
+    rebuffFrame:Show()
+end
+
 local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
 hud:SetWidth(260)
-hud:SetHeight(120)
+hud:SetHeight(84)
 hud:SetFrameStrata("MEDIUM")
 ApplySolidBackground(hud)
 hud:SetMovable(true)
@@ -1450,7 +1785,7 @@ hudOpen:SetPoint("TOPLEFT", 0, -24)
 hudOpen:SetPoint("BOTTOMRIGHT", 0, 0)
 hudOpen:SetFrameLevel(hud:GetFrameLevel() + 1)
 hudOpen:SetScript("OnClick", function()
-    OpenMissing()
+    OpenRebuff()
 end)
 
 local hudTitle = hud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -1463,77 +1798,44 @@ hudSummary:SetWidth(240)
 hudSummary:SetJustifyH("LEFT")
 hudSummary:SetText("Sin datos")
 
-local hudRows = {}
-for i = 1, 3 do
-    local row = CreateFrame("Frame", nil, hud)
-    row:SetPoint("TOPLEFT", 8, -40 - (i - 1) * 18)
-    row:SetWidth(244)
-    row:SetHeight(16)
-
-    row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetWidth(14)
-    row.icon:SetHeight(14)
-    row.icon:SetPoint("LEFT", 0, 0)
-
-    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    row.name:SetPoint("LEFT", 18, 0)
-    row.name:SetWidth(82)
-    row.name:SetJustifyH("LEFT")
-
-    row.buff = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    row.buff:SetPoint("LEFT", 104, 0)
-    row.buff:SetWidth(58)
-    row.buff:SetJustifyH("LEFT")
-
-    row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    row.reason:SetPoint("LEFT", 168, 0)
-    row.reason:SetWidth(76)
-    row.reason:SetJustifyH("LEFT")
-
-    hudRows[i] = row
-end
+local hudRebuffButton = CreateFrame("Button", nil, hud, "UIPanelButtonTemplate")
+hudRebuffButton:SetWidth(100)
+hudRebuffButton:SetHeight(20)
+hudRebuffButton:SetPoint("BOTTOMLEFT", 10, 8)
+hudRebuffButton:SetFrameLevel(hud:GetFrameLevel() + 3)
+hudRebuffButton:SetText("Rebuffear")
+hudRebuffButton:SetScript("OnClick", function()
+    OpenRebuff()
+end)
 
 local hudHint = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-hudHint:SetPoint("BOTTOMLEFT", 10, 8)
-hudHint:SetText("Click para abrir Faltantes")
+hudHint:SetPoint("BOTTOMLEFT", 118, 13)
+hudHint:SetText("Click para ver por clase")
 hudHint:SetTextColor(0.55, 0.55, 0.6)
 
 local function UpdateHUD()
     local missing = BuildMissing()
     local urgent = 0
+    local classes = {}
+
     for _, entry in ipairs(missing) do
         if entry.code == "dead" or entry.code == "offline" or entry.code == "range" then
             urgent = urgent + 1
         end
+        if entry.player.fileName then
+            classes[entry.player.fileName] = true
+        end
+    end
+
+    local classCount = 0
+    for _ in pairs(classes) do
+        classCount = classCount + 1
     end
 
     if #missing == 0 then
         hudSummary:SetText("Todo cubierto.")
     else
-        hudSummary:SetText(string.format("%d faltan | %d urgente(s)", #missing, urgent))
-    end
-
-    for i = 1, 3 do
-        local row = hudRows[i]
-        local entry = missing[i]
-        if entry then
-            row.name:SetText(tostring(entry.player.name or "?"))
-            local color = entry.player.fileName and RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.player.fileName]
-            if color then
-                row.name:SetTextColor(color.r, color.g, color.b)
-            else
-                row.name:SetTextColor(0.75, 0.75, 0.75)
-            end
-
-            row.icon:SetTexture((entry.kind == "normal") and BLESSINGS[entry.buffId].normalIcon or BLESSINGS[entry.buffId].icon)
-            row.buff:SetText(BLESSINGS[entry.buffId].label)
-            row.reason:SetText(entry.code)
-            local reasonColor = REASON_COLORS[entry.code] or { 1, 1, 1 }
-            row.reason:SetTextColor(reasonColor[1], reasonColor[2], reasonColor[3])
-            row:Show()
-        else
-            row:Hide()
-        end
+        hudSummary:SetText(string.format("%d sin buff | %d clases | %d urgentes", #missing, classCount, urgent))
     end
 end
 
@@ -1635,6 +1937,10 @@ local function HandleCommand(raw)
     rest = rest or ""
 
     if cmd == "" then
+        if rebuffFrame:IsShown() then
+            rebuffFrame:Hide()
+            return
+        end
         if normalFrame:IsShown() then
             normalFrame:Hide()
             return
@@ -1660,7 +1966,16 @@ local function HandleCommand(raw)
         if normalFrame:IsShown() then
             normalFrame:Hide()
         else
+            if rebuffFrame:IsShown() then
+                rebuffFrame:Hide()
+            end
             OpenNormals()
+        end
+    elseif cmd == "rebuff" then
+        if rebuffFrame:IsShown() then
+            rebuffFrame:Hide()
+        else
+            OpenRebuff()
         end
     elseif cmd == "hud" then
         EnsureDB()
@@ -1682,6 +1997,9 @@ local function HandleCommand(raw)
             if normalFrame:IsShown() then
                 normalFrame:Hide()
             end
+            if rebuffFrame:IsShown() then
+                rebuffFrame:Hide()
+            end
             restoreMainOnPlanClose = main:IsShown()
             main:Hide()
             planFrame:Show()
@@ -1694,6 +2012,9 @@ local function HandleCommand(raw)
         else
             if normalFrame:IsShown() then
                 normalFrame:Hide()
+            end
+            if rebuffFrame:IsShown() then
+                rebuffFrame:Hide()
             end
             OpenMissing()
         end
@@ -1749,6 +2070,7 @@ local function HandleCommand(raw)
         Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless normals")
         Print("  /buffbless hud")
+        Print("  /buffbless rebuff")
         Print("  /buffbless plan")
         Print("  /buffbless planchat")
         Print("  /buffbless missing")

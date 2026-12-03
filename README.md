@@ -4,7 +4,7 @@ Addon de bendiciones de paladín para **WoW 3.3.5a (WotLK)**. El objetivo es que
 revisar buffs en una raid deje de ser un trabajo mental: quién da qué, quién perdió el buff y
 qué se puede hacer en ese momento.
 
-**Estado:** `0.9.0` (detección + plan + faltantes + normales + casteo + HUD). El diseño de UX se documentará
+**Estado:** `0.10.0` (detección + plan + faltantes + normales + casteo + HUD/Rebuff). El diseño de UX se documentará
 en `docs/` en la próxima iteración.
 
 **Repo:** https://github.com/holomdev/BuffBless
@@ -89,6 +89,7 @@ Alternativa: `gh auth setup-git` y reintentar `git push`.
 /buffbless normal <buff> <player>   normal assignment
 /buffbless normals                  open Normals window
 /buffbless hud                      show/hide HUD
+/buffbless rebuff                   open Rebuff by class
 /buffbless plan                     open Plan window
 /buffbless planchat                 print plan in chat
 /buffbless missing                  open Missing window
@@ -167,6 +168,7 @@ BuffBless/
 - [x] Botones para castear desde Faltantes (fuera de combate).
 - [ ] Cola de casteo en combate.
 - [x] HUD de un vistazo.
+- [x] Rebuff agrupado por clase.
 - [ ] Sync entre paladines.
 - [ ] HUD de faltantes.
 - [ ] Asignador simple (presets + excepciones).
