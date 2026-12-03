@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.1 - 2026-12-03
+
+- El total de jugadores se muestra al lado de **Jugador**: `Jugador (2)`.
+- Se quitó del título para no duplicarlo.
+
 ## 0.17.0 - 2026-12-03
 
 - Se eliminó la línea de resumen con pipes.

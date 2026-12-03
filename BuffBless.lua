@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.17.0"
+local ADDON_VERSION = "0.17.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -512,7 +512,8 @@ local function Refresh(force)
         end
     end
 
-    title:SetText(string.format("BuffBless %s  (%d)", ADDON_VERSION, #roster))
+    title:SetText("BuffBless " .. ADDON_VERSION)
+    headerName:SetText(string.format("Jugador (%d)", #roster))
 
     for id, count in pairs(counts) do
         local font = headerCounts[id]
