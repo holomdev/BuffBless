@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.4.0"
+local ADDON_VERSION = "0.4.1"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -10,6 +10,11 @@ local BLESSINGS = {
     [2] = { key = "MIGHT", label = "Poder", short = "Poder", en = "Might", spells = { 19740, 25782 } },
     [3] = { key = "KINGS", label = "Reyes", short = "Reyes", en = "Kings", spells = { 20217, 25898 } },
     [4] = { key = "SANCTUARY", label = "Santuario", short = "Sant.", en = "Sanctuary", spells = { 20911, 25899 } },
+}
+
+local CLASS_ORDER = {
+    "WARRIOR", "PALADIN", "PRIEST", "DRUID", "DEATHKNIGHT",
+    "HUNTER", "MAGE", "WARLOCK", "SHAMAN", "ROGUE",
 }
 
 BuffBlessDB = BuffBlessDB or {}
@@ -464,6 +469,7 @@ local function CyclePlanBuff(class)
 end
 
 for index, class in ipairs(CLASS_ORDER) do
+    local classToken = class
     local row = CreateFrame("Frame", nil, planFrame)
     row:SetPoint("TOPLEFT", 16, -54 - (index - 1) * 32)
     row:SetWidth(428)
@@ -478,7 +484,7 @@ for index, class in ipairs(CLASS_ORDER) do
     row.button:SetHeight(24)
     row.button:SetPoint("LEFT", 250, 0)
     row.button:SetScript("OnClick", function()
-        CyclePlanBuff(class)
+        CyclePlanBuff(classToken)
     end)
 
     planRows[class] = row
@@ -557,11 +563,6 @@ events:SetScript("OnEvent", function(_, event, arg1)
         -- El OnUpdate de 1 s coalesce los cambios; no redibujamos por evento.
     end
 end)
-
-local CLASS_ORDER = {
-    "WARRIOR", "PALADIN", "PRIEST", "DRUID", "DEATHKNIGHT",
-    "HUNTER", "MAGE", "WARLOCK", "SHAMAN", "ROGUE",
-}
 
 local CLASS_ALIASES = {
     warrior = "WARRIOR",

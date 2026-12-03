@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 - 2026-12-03
+
+- Fix: `/buffbless` volvía a no registrarse porque `CLASS_ORDER` se usaba antes de definirse.
+- Fix: cada botón de la ventana Plan captura su propia clase (closure de Lua 5.1).
+
 ## 0.4.0 - 2026-12-03
 
 - Ventana **Plan** con las 10 clases.
