@@ -4,7 +4,7 @@ Addon de bendiciones de paladín para **WoW 3.3.5a (WotLK)**. El objetivo es que
 revisar buffs en una raid deje de ser un trabajo mental: quién da qué, quién perdió el buff y
 qué se puede hacer en ese momento.
 
-**Estado:** `0.2.5` (carga, `/buffbless`, tabla de buffs por jugador). El diseño de UX se documentará
+**Estado:** `0.3.0` (detección + plan local por comandos). El diseño de UX se documentará
 en `docs/` en la próxima iteración.
 
 **Repo:** https://github.com/holomdev/BuffBless
@@ -84,12 +84,20 @@ Alternativa: `gh auth setup-git` y reintentar `git push`.
 ## Uso
 
 ```
-/buffbless          abre/cierra la ventana
-/buffbless scan     actualiza la tabla
-/buffbless debug    lista los buffs del jugador y si el addon los reconoce
-/buffbless reset    resetea BuffBlessDB
-/buffbless resetpos centra la ventana
+/buffbless                          abre/cierra la ventana
+/buffbless assign <buff> <clase>    asigna un superior a una clase
+/buffbless normal <buff> <jugador>  asigna un normal a un jugador
+/buffbless plan                     muestra el plan
+/buffbless clearplan                borra el plan
+/buffbless scan                     actualiza la tabla
+/buffbless debug                    lista los buffs del jugador y si los reconoce
+/buffbless help                     ayuda
+/buffbless resetpos                 centra la ventana
+/buffbless reset                    resetea BuffBlessDB
 ```
+
+Buffs: `reyes`, `poder`, `sabiduria`, `santuario`.
+Clases: `warrior`, `paladin`, `priest`, `druid`, `deathknight`, `hunter`, `mage`, `warlock`, `shaman`, `rogue`.
 
 `/bbl` es alias de `/buffbless`.
 
@@ -117,7 +125,7 @@ revisá que la carpeta se llame `BuffBless` y que el `.toc` esté adentro.
 - Creá una raid de prueba con alts o amigos y verificá `GetNumRaidMembers`,
   `GetRaidRosterInfo` y los nombres.
 - Probá también en grupo y solo: el escaneo debe funcionar en los tres casos.
-- Para la UI de asignación, el próximo paso es el prototipo HTML y después el frame Lua.
+- Para la UI de asignación, el próximo paso es la ventana **Plan**; el modelo local ya funciona por comandos.
 
 ## Estructura
 
@@ -138,7 +146,9 @@ BuffBless/
 - [x] `/buffbless`, `/buffbless scan`, frame básico.
 - [x] Detección de buffs con `UnitBuff` y casteador.
 - [x] Tabla por jugador con tiempo restante y S/N.
-- [ ] Modelo de assignments + normales (por clase/jugador).
+- [x] Modelo local de assignments + normales (comandos).
+- [ ] Ventana **Plan** (11 clases, ciclo de buff).
+- [ ] Lista de faltantes con motivo.
 - [ ] HUD de faltantes.
 - [ ] Asignador simple (presets + excepciones).
 - [ ] Sync `PLPWR`-style con versión y secuencia.

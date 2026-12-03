@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-03
+
+- Modelo local de plan: `BuffBlessDB.assign[clase]` y `BuffBlessDB.normal[jugador]`.
+- Comandos `/buffbless assign`, `/buffbless normal`, `/buffbless plan`, `/buffbless clearplan`, `/buffbless help`.
+- El plan persiste en SavedVariables.
+- Los subcomandos desconocidos ya no abren la ventana; muestran ayuda.
+
 ## 0.2.5 - 2026-12-03
 
 - El tooltip y `/buffbless debug` resuelven el casteador (`player`, `raidN`, `partyN`) al nombre real.
