@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5 - 2026-12-03
+
+- El tooltip y `/buffbless debug` resuelven el casteador (`player`, `raidN`, `partyN`) al nombre real.
+
 ## 0.2.4 - 2026-12-03
 
 - Fondo sólido fijo, sin opción de cambiarlo por ahora.

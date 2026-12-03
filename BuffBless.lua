@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.2.4"
+local ADDON_VERSION = "0.2.5"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -46,6 +46,23 @@ local function FormatTime(expiration)
     local minutes = math.floor(left / 60)
     local seconds = math.floor(left % 60)
     return string.format("%d:%02d", minutes, seconds)
+end
+
+local function CasterName(caster)
+    if not caster or caster == "" then
+        return "desconocido"
+    end
+
+    if caster == "player" then
+        return UnitName("player") or "vos"
+    end
+
+    local name = UnitName(caster)
+    if name then
+        return name
+    end
+
+    return caster
 end
 
 local function GetRoster()
@@ -243,7 +260,7 @@ for i = 1, MAX_ROWS do
             if self.buff then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:AddLine(BLESSINGS[self.id].label)
-                GameTooltip:AddLine("Casteado por: " .. tostring(self.buff.caster or "?"))
+                GameTooltip:AddLine("Casteado por: " .. CasterName(self.buff.caster))
                 GameTooltip:AddLine("Queda: " .. FormatTime(self.buff.expiration))
                 GameTooltip:Show()
             end
@@ -423,7 +440,7 @@ SlashCmdList["BUFFBLESS"] = function(msg)
             end
             found = true
             local mapped = spellNameToBuff[name]
-            Print(string.format("%s | %s | %s", name, tostring(caster or "?"), mapped and ("buff " .. mapped.id) or "SIN MAPEAR"))
+            Print(string.format("%s | %s | %s", name, CasterName(caster), mapped and ("buff " .. mapped.id) or "SIN MAPEAR"))
         end
         if not found then
             Print("no hay buffs en el jugador.")
