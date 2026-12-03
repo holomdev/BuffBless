@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1 - 2026-12-03
+
+- "Casters" pasa a **Buffeadores** en la UI; comando `/buffbless buffers` (alias `casters`).
+- Rebuff indica cuando un grupo no se puede castear:
+  - `único offline`, `único muerto`, `único fuera de rango`;
+  - `todos offline/muertos/fuera de rango`;
+  - o `N sin casteo` si hay algunos bloqueados.
+
 ## 0.12.0 - 2026-12-03
 
 - Plan: fila **Todos** con los 4 iconos; un clic pone ese superior a las 10 clases.

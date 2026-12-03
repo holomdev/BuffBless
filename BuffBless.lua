@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.12.0"
+local ADDON_VERSION = "0.12.1"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -1847,6 +1847,56 @@ for i = 1, MAX_REBUFF_ROWS do
     rebuffRows[i] = row
 end
 
+local function GroupInfo(group)
+    local total = #group.entries
+    local offline, dead, range = 0, 0, 0
+
+    for _, entry in ipairs(group.entries) do
+        if entry.code == "offline" then
+            offline = offline + 1
+        elseif entry.code == "dead" then
+            dead = dead + 1
+        elseif entry.code == "range" then
+            range = range + 1
+        end
+    end
+
+    if group.castEntry then
+        if total == 1 then
+            return "1 jugador"
+        end
+        local blocked = offline + dead + range
+        if blocked > 0 then
+            return string.format("%d jugadores · %d sin casteo", total, blocked)
+        end
+        return string.format("%d jugadores", total)
+    end
+
+    if total == 1 then
+        if offline == 1 then
+            return "único offline"
+        end
+        if dead == 1 then
+            return "único muerto"
+        end
+        if range == 1 then
+            return "único fuera de rango"
+        end
+    end
+
+    if offline == total then
+        return "todos offline"
+    end
+    if dead == total then
+        return "todos muertos"
+    end
+    if range == total then
+        return "todos fuera de rango"
+    end
+
+    return "sin objetivo"
+end
+
 local function UpdateRebuffWindow()
     local groups = BuildRebuffGroups()
     local casts = 0
@@ -1885,8 +1935,12 @@ local function UpdateRebuffWindow()
 
                 row.icon:SetTexture(BLESSINGS[group.buffId].icon)
                 row.buff:SetText(BLESSINGS[group.buffId].label)
-                row.info:SetText(string.format("%d jugador(es)", #group.entries))
-                row.info:SetTextColor(0.8, 0.8, 0.8)
+                row.info:SetText(GroupInfo(group))
+                if group.castEntry then
+                    row.info:SetTextColor(0.8, 0.8, 0.8)
+                else
+                    row.info:SetTextColor(1, 0.45, 0.45)
+                end
                 UpdateCastButton(row.cast, group.castEntry)
             else
                 local entry = group.entry
@@ -2534,7 +2588,7 @@ end)
 
 local castersTitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 castersTitle:SetPoint("TOP", 0, -14)
-castersTitle:SetText("BuffBless - Casters")
+castersTitle:SetText("BuffBless - Buffeadores")
 
 local castersSubtitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 castersSubtitle:SetPoint("TOP", castersTitle, "BOTTOM", 0, -6)
@@ -2546,7 +2600,7 @@ castersSummary:SetText("Sin datos")
 
 local castersHeaderName = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 castersHeaderName:SetPoint("TOPLEFT", 16, -66)
-castersHeaderName:SetText("Paladin")
+castersHeaderName:SetText("Buffeador")
 
 local castersHeaderBuff = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 castersHeaderBuff:SetPoint("TOPLEFT", 170, -66)
@@ -2602,7 +2656,8 @@ end
 
 local function UpdateCastersWindow()
     local rows, total = BuildCasterRows()
-    castersSummary:SetText(string.format("%d casters | %d auras", #rows, total))
+    local word = (#rows == 1) and "buffeador" or "buffeadores"
+    castersSummary:SetText(string.format("%d %s | %d auras", #rows, word, total))
     castersContent:SetHeight(math.max(#rows * 30, 30))
 
     for i = 1, #castersRows do
@@ -2695,10 +2750,10 @@ local function OpenCasters()
 end
 
 local planCastersButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
-planCastersButton:SetWidth(90)
+planCastersButton:SetWidth(100)
 planCastersButton:SetHeight(24)
 planCastersButton:SetPoint("BOTTOMLEFT", 218, 12)
-planCastersButton:SetText("Casters")
+planCastersButton:SetText("Buffeadores")
 planCastersButton:SetScript("OnClick", function()
     OpenCasters()
 end)
@@ -2834,7 +2889,7 @@ local function HandleCommand(raw)
             end
             OpenPaladins()
         end
-    elseif cmd == "casters" then
+    elseif cmd == "buffers" or cmd == "casters" then
         if castersFrame:IsShown() then
             castersFrame:Hide()
         else
@@ -2963,7 +3018,7 @@ local function HandleCommand(raw)
         Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless normals")
         Print("  /buffbless paladins")
-        Print("  /buffbless casters")
+        Print("  /buffbless buffers")
         Print("  /buffbless hud")
         Print("  /buffbless rebuff")
         Print("  /buffbless plan")
