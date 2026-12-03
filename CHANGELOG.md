@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 - 2026-12-03
+
+- HUD más ancho y con botón **Rebuffear** de ancho completo.
+- Se quitó el texto redundante "Click para ver por clase".
+- Resumen con singular/plural: "1 buff faltante | 1 clase | 0 urgentes".
+
 ## 0.10.0 - 2026-12-03
 
 - HUD simplificado: resumen (`sin buff`, `clases`, `urgentes`) y botón **Rebuffear**.

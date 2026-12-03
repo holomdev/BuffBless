@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.10.0"
+local ADDON_VERSION = "0.10.1"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -1748,8 +1748,8 @@ local function OpenRebuff()
 end
 
 local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
-hud:SetWidth(260)
-hud:SetHeight(84)
+hud:SetWidth(280)
+hud:SetHeight(92)
 hud:SetFrameStrata("MEDIUM")
 ApplySolidBackground(hud)
 hud:SetMovable(true)
@@ -1793,25 +1793,20 @@ hudTitle:SetPoint("TOPLEFT", 10, -8)
 hudTitle:SetText("BuffBless")
 
 local hudSummary = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-hudSummary:SetPoint("TOPLEFT", 10, -26)
-hudSummary:SetWidth(240)
+hudSummary:SetPoint("TOPLEFT", 10, -28)
+hudSummary:SetWidth(260)
 hudSummary:SetJustifyH("LEFT")
 hudSummary:SetText("Sin datos")
 
 local hudRebuffButton = CreateFrame("Button", nil, hud, "UIPanelButtonTemplate")
-hudRebuffButton:SetWidth(100)
-hudRebuffButton:SetHeight(20)
+hudRebuffButton:SetWidth(260)
+hudRebuffButton:SetHeight(22)
 hudRebuffButton:SetPoint("BOTTOMLEFT", 10, 8)
 hudRebuffButton:SetFrameLevel(hud:GetFrameLevel() + 3)
 hudRebuffButton:SetText("Rebuffear")
 hudRebuffButton:SetScript("OnClick", function()
     OpenRebuff()
 end)
-
-local hudHint = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-hudHint:SetPoint("BOTTOMLEFT", 118, 13)
-hudHint:SetText("Click para ver por clase")
-hudHint:SetTextColor(0.55, 0.55, 0.6)
 
 local function UpdateHUD()
     local missing = BuildMissing()
@@ -1835,7 +1830,10 @@ local function UpdateHUD()
     if #missing == 0 then
         hudSummary:SetText("Todo cubierto.")
     else
-        hudSummary:SetText(string.format("%d sin buff | %d clases | %d urgentes", #missing, classCount, urgent))
+        local buffWord = (#missing == 1) and "buff faltante" or "buffs faltantes"
+        local classWord = (classCount == 1) and "clase" or "clases"
+        local urgentWord = (urgent == 1) and "urgente" or "urgentes"
+        hudSummary:SetText(string.format("%d %s | %d %s | %d %s", #missing, buffWord, classCount, classWord, urgent, urgentWord))
     end
 end
 
