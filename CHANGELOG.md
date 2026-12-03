@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-03
+
+- Comando `/buffbless` (y `/bbl`) para evitar la colisión de `/bb` con otros addons.
+- Mensaje de carga con el comando correcto.
+- `BuffBlessLoaded` para verificar desde `/run`.
+
 ## 0.2.0 - 2026-12-03
 
 - Detección de las 4 bendiciones con `UnitBuff` y casteador.

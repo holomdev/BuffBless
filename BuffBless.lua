@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.2.0"
+local ADDON_VERSION = "0.2.1"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -359,7 +359,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
         Print("cargado v" .. ADDON_VERSION)
     elseif event == "PLAYER_LOGIN" then
-        Print("listo. /bb para abrir, /bb scan para actualizar, /bb debug para ver tus buffs.")
+        Print("cargado v" .. ADDON_VERSION .. ". Comando: /buffbless (o /bbl).")
     elseif event == "RAID_ROSTER_UPDATE" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
         if main:IsShown() then
             Refresh()
@@ -369,7 +369,8 @@ events:SetScript("OnEvent", function(_, event, arg1)
     end
 end)
 
-SLASH_BUFFBLESS1 = "/bb"
+SLASH_BUFFBLESS1 = "/buffbless"
+SLASH_BUFFBLESS2 = "/bbl"
 SlashCmdList["BUFFBLESS"] = function(msg)
     msg = string.lower(msg or "")
     msg = string.gsub(msg, "^%s+", "")
@@ -403,3 +404,5 @@ SlashCmdList["BUFFBLESS"] = function(msg)
         end
     end
 end
+
+BuffBlessLoaded = true

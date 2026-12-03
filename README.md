@@ -4,7 +4,7 @@ Addon de bendiciones de paladín para **WoW 3.3.5a (WotLK)**. El objetivo es que
 revisar buffs en una raid deje de ser un trabajo mental: quién da qué, quién perdió el buff y
 qué se puede hacer en ese momento.
 
-**Estado:** `0.2.0` (carga, `/bb`, tabla de buffs por jugador). El diseño de UX se documentará
+**Estado:** `0.2.1` (carga, `/buffbless`, tabla de buffs por jugador). El diseño de UX se documentará
 en `docs/` en la próxima iteración.
 
 **Repo:** https://github.com/holomdev/BuffBless
@@ -84,11 +84,15 @@ Alternativa: `gh auth setup-git` y reintentar `git push`.
 ## Uso
 
 ```
-/bb          abre/cierra la ventana
-/bb scan     actualiza la tabla
-/bb debug    lista los buffs del jugador y si el addon los reconoce
-/bb reset    resetea BuffBlessDB
+/buffbless          abre/cierra la ventana
+/buffbless scan     actualiza la tabla
+/buffbless debug    lista los buffs del jugador y si el addon los reconoce
+/buffbless reset    resetea BuffBlessDB
 ```
+
+`/bbl` es alias de `/buffbless`.
+
+Si `/bb` te abre el buscador de mazmorra, es otro addon: BuffBless ya no usa `/bb`.
 
 En la pantalla de personajes, activá **BuffBless** en la lista de addons. Si no aparece,
 revisá que la carpeta se llame `BuffBless` y que el `.toc` esté adentro.
@@ -97,7 +101,7 @@ revisá que la carpeta se llame `BuffBless` y que el `.toc` esté adentro.
 
 1. Editá `BuffBless.lua` (o agregá archivos y sumalos al `.toc`).
 2. En el juego: `/reload`.
-3. Probá `/bb` y `/bb scan`.
+3. Probá `/buffbless` y `/buffbless scan`.
 4. Si hay errores de Lua: `/console scriptErrors 1` y mirá el chat; también podés usar
    `BugSack`/`!BugGrabber` si ya los tenés.
 5. Si tocaste el `.toc` (nuevo archivo, versión, Interface), reiniciá el cliente.
@@ -125,7 +129,7 @@ BuffBless/
 ## Roadmap
 
 - [x] Esqueleto que carga en 3.3.5a.
-- [x] `/bb`, `/bb scan`, frame básico.
+- [x] `/buffbless`, `/buffbless scan`, frame básico.
 - [x] Detección de buffs con `UnitBuff` y casteador.
 - [x] Tabla por jugador con tiempo restante y S/N.
 - [ ] Modelo de assignments + normales (por clase/jugador).
