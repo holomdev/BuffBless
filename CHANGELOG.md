@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 - 2026-12-03
+
+- Ventana **Faltantes** con scroll, resumen y color por motivo.
+- Botón **Faltantes** en la ventana principal.
+- `/buffbless missing` abre la ventana; `/buffbless missingchat` imprime en chat.
+- Refresco automático cada 1 s mientras la ventana está abierta.
+- Plan y Faltantes no se superponen; al cerrar vuelve la principal.
+
 ## 0.5.0 - 2026-12-03
 
 - Capa de faltantes: compara `assign`/`normal` contra las auras detectadas.

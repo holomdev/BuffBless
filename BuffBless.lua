@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.5.0"
+local ADDON_VERSION = "0.6.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -863,6 +863,212 @@ local function PrintMissing()
     end
 end
 
+local MISSING_ROW_HEIGHT = 30
+local MAX_MISSING_ROWS = 40
+
+local REASON_COLORS = {
+    dead = { 1, 0.35, 0.35 },
+    offline = { 0.6, 0.6, 0.6 },
+    range = { 0.45, 0.65, 1 },
+    expired = { 1, 0.75, 0.3 },
+    lost = { 1, 0.6, 0.3 },
+    never = { 0.9, 0.5, 0.3 },
+    notgroup = { 0.7, 0.7, 0.7 },
+}
+
+local missingFrame = CreateFrame("Frame", "BuffBlessMissingFrame", UIParent)
+local restoreMainOnMissingClose = false
+missingFrame:SetWidth(520)
+missingFrame:SetHeight(460)
+missingFrame:SetPoint("CENTER", -30, 0)
+missingFrame:SetFrameStrata("DIALOG")
+ApplySolidBackground(missingFrame)
+missingFrame:SetMovable(true)
+missingFrame:EnableMouse(true)
+missingFrame:SetClampedToScreen(true)
+missingFrame:Hide()
+
+local missingDrag = CreateFrame("Frame", nil, missingFrame)
+missingDrag:SetPoint("TOPLEFT", 0, 0)
+missingDrag:SetPoint("TOPRIGHT", 0, 0)
+missingDrag:SetHeight(34)
+missingDrag:SetFrameLevel(missingFrame:GetFrameLevel() + 1)
+missingDrag:EnableMouse(true)
+missingDrag:RegisterForDrag("LeftButton")
+missingDrag:SetScript("OnDragStart", function()
+    missingFrame:StartMoving()
+end)
+missingDrag:SetScript("OnDragStop", function()
+    missingFrame:StopMovingOrSizing()
+end)
+missingDrag:SetScript("OnMouseUp", function()
+    missingFrame:StopMovingOrSizing()
+end)
+
+missingFrame:SetScript("OnHide", function()
+    missingFrame:StopMovingOrSizing()
+    if restoreMainOnMissingClose then
+        restoreMainOnMissingClose = false
+        main:Show()
+    end
+end)
+
+local missingTitle = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+missingTitle:SetPoint("TOP", 0, -14)
+missingTitle:SetText("BuffBless - Faltantes")
+
+local missingSummary = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+missingSummary:SetPoint("TOP", missingTitle, "BOTTOM", 0, -6)
+missingSummary:SetText("Sin datos")
+
+local missingHeaderName = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+missingHeaderName:SetPoint("TOPLEFT", 16, -58)
+missingHeaderName:SetText("Jugador")
+
+local missingHeaderReason = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+missingHeaderReason:SetPoint("TOPLEFT", 252, -58)
+missingHeaderReason:SetText("Motivo")
+
+local missingScroll = CreateFrame("ScrollFrame", nil, missingFrame, "UIPanelScrollFrameTemplate")
+missingScroll:SetPoint("TOPLEFT", 12, -74)
+missingScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+
+local missingContent = CreateFrame("Frame", nil, missingScroll)
+missingContent:SetWidth(460)
+missingContent:SetHeight(1)
+missingScroll:SetScrollChild(missingContent)
+
+local missingRows = {}
+for i = 1, MAX_MISSING_ROWS do
+    local row = CreateFrame("Frame", nil, missingContent)
+    row:SetWidth(460)
+    row:SetHeight(MISSING_ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * MISSING_ROW_HEIGHT)
+
+    row.bg = row:CreateTexture(nil, "BACKGROUND")
+    row.bg:SetAllPoints(row)
+    row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.name:SetPoint("LEFT", 4, 0)
+    row.name:SetWidth(120)
+    row.name:SetJustifyH("LEFT")
+
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetWidth(18)
+    row.icon:SetHeight(18)
+    row.icon:SetPoint("LEFT", 130, 0)
+
+    row.buff = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.buff:SetPoint("LEFT", 152, 0)
+    row.buff:SetWidth(90)
+    row.buff:SetJustifyH("LEFT")
+
+    row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.reason:SetPoint("LEFT", 252, 0)
+    row.reason:SetWidth(200)
+    row.reason:SetJustifyH("LEFT")
+
+    missingRows[i] = row
+end
+
+local function UpdateMissingWindow()
+    local missing = BuildMissing()
+    local urgent = 0
+    for _, entry in ipairs(missing) do
+        if entry.code == "dead" or entry.code == "offline" or entry.code == "range" then
+            urgent = urgent + 1
+        end
+    end
+
+    if #missing == 0 then
+        missingSummary:SetText("Sin faltantes.")
+    else
+        missingSummary:SetText(string.format("%d faltantes | %d urgente(s)", #missing, urgent))
+    end
+
+    missingContent:SetHeight(math.max(#missing * MISSING_ROW_HEIGHT, MISSING_ROW_HEIGHT))
+
+    for i = 1, MAX_MISSING_ROWS do
+        local row = missingRows[i]
+        local entry = missing[i]
+
+        if entry then
+            row.name:SetText(tostring(entry.player.name or "?"))
+            local className = entry.player.fileName
+            local color = className and RAID_CLASS_COLORS and RAID_CLASS_COLORS[className]
+            if color then
+                row.name:SetTextColor(color.r, color.g, color.b)
+            else
+                row.name:SetTextColor(0.7, 0.7, 0.7)
+            end
+
+            row.icon:SetTexture(BLESSINGS[entry.buffId].icon)
+            row.buff:SetText(BLESSINGS[entry.buffId].label)
+
+            row.reason:SetText(entry.text)
+            local reasonColor = REASON_COLORS[entry.code] or { 1, 1, 1 }
+            row.reason:SetTextColor(reasonColor[1], reasonColor[2], reasonColor[3])
+
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+end
+
+missingFrame:SetScript("OnShow", function()
+    UpdateMissingWindow()
+end)
+
+local missingElapsed = 0
+missingFrame:SetScript("OnUpdate", function(_, elapsed)
+    missingElapsed = missingElapsed + elapsed
+    if missingElapsed >= 1 then
+        missingElapsed = 0
+        UpdateMissingWindow()
+    end
+end)
+
+local missingRefreshButton = CreateFrame("Button", nil, missingFrame, "UIPanelButtonTemplate")
+missingRefreshButton:SetWidth(110)
+missingRefreshButton:SetHeight(24)
+missingRefreshButton:SetPoint("BOTTOMLEFT", 16, 12)
+missingRefreshButton:SetText("Actualizar")
+missingRefreshButton:SetScript("OnClick", function()
+    UpdateMissingWindow()
+end)
+
+local missingCloseButton = CreateFrame("Button", nil, missingFrame, "UIPanelButtonTemplate")
+missingCloseButton:SetWidth(100)
+missingCloseButton:SetHeight(24)
+missingCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
+missingCloseButton:SetText("Cerrar")
+missingCloseButton:SetScript("OnClick", function()
+    missingFrame:Hide()
+end)
+
+local function OpenMissing()
+    if missingFrame:IsShown() then
+        return
+    end
+    if planFrame:IsShown() then
+        planFrame:Hide()
+    end
+    restoreMainOnMissingClose = main:IsShown()
+    main:Hide()
+    missingFrame:Show()
+end
+
+local missingButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
+missingButton:SetWidth(100)
+missingButton:SetHeight(24)
+missingButton:SetPoint("BOTTOMLEFT", 314, 12)
+missingButton:SetText("Faltantes")
+missingButton:SetScript("OnClick", function()
+    OpenMissing()
+end)
+
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
     if not first then
@@ -923,6 +1129,10 @@ local function HandleCommand(raw)
     rest = rest or ""
 
     if cmd == "" then
+        if missingFrame:IsShown() then
+            missingFrame:Hide()
+            return
+        end
         if planFrame:IsShown() then
             planFrame:Hide()
             return
@@ -940,6 +1150,9 @@ local function HandleCommand(raw)
         if planFrame:IsShown() then
             planFrame:Hide()
         else
+            if missingFrame:IsShown() then
+                missingFrame:Hide()
+            end
             restoreMainOnPlanClose = main:IsShown()
             main:Hide()
             planFrame:Show()
@@ -947,6 +1160,12 @@ local function HandleCommand(raw)
     elseif cmd == "planchat" then
         PrintPlan()
     elseif cmd == "missing" then
+        if missingFrame:IsShown() then
+            missingFrame:Hide()
+        else
+            OpenMissing()
+        end
+    elseif cmd == "missingchat" then
         PrintMissing()
     elseif cmd == "clear" then
         BuffBlessDB.assign = {}
@@ -993,6 +1212,7 @@ local function HandleCommand(raw)
         Print("  /buffbless plan")
         Print("  /buffbless planchat")
         Print("  /buffbless missing")
+        Print("  /buffbless missingchat")
         Print("  /buffbless clear")
         Print("  /buffbless scan")
         Print("  /buffbless debug")
