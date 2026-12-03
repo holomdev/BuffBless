@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0 - 2026-12-03
+
+- Se eliminó la línea de resumen con pipes.
+- El total de jugadores va en el título: `BuffBless 0.17.0 (2)`.
+- Cada icono de buff muestra su cantidad al lado.
+- Las pestañas subieron para aprovechar el espacio.
+
 ## 0.16.1 - 2026-12-03
 
 - Las pestañas ahora son un menú real: fondo oscuro, borde y tab activo.

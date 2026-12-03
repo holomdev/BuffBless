@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.16.1"
+local ADDON_VERSION = "0.17.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -388,40 +388,44 @@ local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 title:SetPoint("TOP", 0, -14)
 title:SetText("BuffBless " .. ADDON_VERSION)
 
-local summary = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-summary:SetPoint("TOPLEFT", 16, -36)
-summary:SetWidth(640)
-summary:SetJustifyH("LEFT")
-summary:SetText("Sin datos")
-
 local headerName = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-headerName:SetPoint("TOPLEFT", 16, -78)
+headerName:SetPoint("TOPLEFT", 16, -72)
 headerName:SetText("Jugador")
+
+local headerCounts = {}
 
 for index, id in ipairs(BUFF_ORDER) do
     local buffId = id
     local header = CreateFrame("Frame", nil, main)
     header:SetWidth(18)
     header:SetHeight(18)
-    header:SetPoint("TOPLEFT", 212 + (index - 1) * 90, -76)
+    header:SetPoint("TOPLEFT", 212 + (index - 1) * 90, -70)
     header:EnableMouse(true)
 
     header.icon = header:CreateTexture(nil, "ARTWORK")
     header.icon:SetAllPoints(header)
     header.icon:SetTexture(BLESSINGS[buffId].icon)
 
+    header.count = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    header.count:SetPoint("LEFT", 20, 0)
+    header.count:SetText("0")
+    header.count:SetTextColor(0.8, 0.8, 0.8)
+
     header:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(BLESSINGS[buffId].label)
+        GameTooltip:AddLine(tostring(header.count:GetText()) .. " jugadores", 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)
     header:SetScript("OnLeave", function()
         GameTooltip:Hide()
     end)
+
+    headerCounts[buffId] = header.count
 end
 
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 12, -98)
+scroll:SetPoint("TOPLEFT", 12, -92)
 scroll:SetPoint("BOTTOMRIGHT", -34, 16)
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -508,10 +512,17 @@ local function Refresh(force)
         end
     end
 
-    summary:SetText(string.format(
-        "%d jugadores  |  Reyes %d  |  Poder %d  |  Sabiduria %d  |  Salvaguardia %d",
-        #roster, counts[3], counts[2], counts[1], counts[4]
-    ))
+    title:SetText(string.format("BuffBless %s  (%d)", ADDON_VERSION, #roster))
+
+    for id, count in pairs(counts) do
+        local font = headerCounts[id]
+        font:SetText(tostring(count))
+        if count > 0 then
+            font:SetTextColor(1, 0.82, 0.2)
+        else
+            font:SetTextColor(0.45, 0.45, 0.45)
+        end
+    end
 
     content:SetHeight(math.max(#roster * BuffBlessRowHeight, BuffBlessRowHeight))
 
@@ -2739,7 +2750,7 @@ for _, tab in ipairs(mainTabs) do
     local button = CreateFrame("Button", nil, main)
     button:SetWidth(width)
     button:SetHeight(22)
-    button:SetPoint("TOPLEFT", tabX, -52)
+    button:SetPoint("TOPLEFT", tabX, -46)
     button:SetFrameLevel(main:GetFrameLevel() + 2)
     button:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
