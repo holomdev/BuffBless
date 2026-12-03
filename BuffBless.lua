@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.8.0"
+local ADDON_VERSION = "0.9.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -22,6 +22,10 @@ local function EnsureDB()
     BuffBlessDB.version = BuffBlessDB.version or 1
     BuffBlessDB.assign = BuffBlessDB.assign or {}
     BuffBlessDB.normal = BuffBlessDB.normal or {}
+    BuffBlessDB.hud = BuffBlessDB.hud or {}
+    if BuffBlessDB.hud.shown == nil then
+        BuffBlessDB.hud.shown = true
+    end
 end
 
 EnsureDB()
@@ -1408,6 +1412,166 @@ normalButton:SetScript("OnClick", function()
     OpenNormals()
 end)
 
+local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
+hud:SetWidth(260)
+hud:SetHeight(120)
+hud:SetFrameStrata("MEDIUM")
+ApplySolidBackground(hud)
+hud:SetMovable(true)
+hud:EnableMouse(true)
+hud:SetClampedToScreen(true)
+hud:Hide()
+
+local hudDrag = CreateFrame("Frame", nil, hud)
+hudDrag:SetPoint("TOPLEFT", 0, 0)
+hudDrag:SetPoint("TOPRIGHT", 0, 0)
+hudDrag:SetHeight(24)
+hudDrag:SetFrameLevel(hud:GetFrameLevel() + 2)
+hudDrag:EnableMouse(true)
+hudDrag:RegisterForDrag("LeftButton")
+hudDrag:SetScript("OnDragStart", function()
+    hud:StartMoving()
+end)
+hudDrag:SetScript("OnDragStop", function()
+    hud:StopMovingOrSizing()
+    local point, _, _, x, y = hud:GetPoint(1)
+    if point then
+        BuffBlessDB.hud.point = point
+        BuffBlessDB.hud.x = x
+        BuffBlessDB.hud.y = y
+    end
+end)
+hudDrag:SetScript("OnMouseUp", function()
+    hud:StopMovingOrSizing()
+end)
+
+local hudOpen = CreateFrame("Button", nil, hud)
+hudOpen:SetPoint("TOPLEFT", 0, -24)
+hudOpen:SetPoint("BOTTOMRIGHT", 0, 0)
+hudOpen:SetFrameLevel(hud:GetFrameLevel() + 1)
+hudOpen:SetScript("OnClick", function()
+    OpenMissing()
+end)
+
+local hudTitle = hud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+hudTitle:SetPoint("TOPLEFT", 10, -8)
+hudTitle:SetText("BuffBless")
+
+local hudSummary = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+hudSummary:SetPoint("TOPLEFT", 10, -26)
+hudSummary:SetWidth(240)
+hudSummary:SetJustifyH("LEFT")
+hudSummary:SetText("Sin datos")
+
+local hudRows = {}
+for i = 1, 3 do
+    local row = CreateFrame("Frame", nil, hud)
+    row:SetPoint("TOPLEFT", 8, -40 - (i - 1) * 18)
+    row:SetWidth(244)
+    row:SetHeight(16)
+
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetWidth(14)
+    row.icon:SetHeight(14)
+    row.icon:SetPoint("LEFT", 0, 0)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.name:SetPoint("LEFT", 18, 0)
+    row.name:SetWidth(82)
+    row.name:SetJustifyH("LEFT")
+
+    row.buff = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.buff:SetPoint("LEFT", 104, 0)
+    row.buff:SetWidth(58)
+    row.buff:SetJustifyH("LEFT")
+
+    row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.reason:SetPoint("LEFT", 168, 0)
+    row.reason:SetWidth(76)
+    row.reason:SetJustifyH("LEFT")
+
+    hudRows[i] = row
+end
+
+local hudHint = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+hudHint:SetPoint("BOTTOMLEFT", 10, 8)
+hudHint:SetText("Click para abrir Faltantes")
+hudHint:SetTextColor(0.55, 0.55, 0.6)
+
+local function UpdateHUD()
+    local missing = BuildMissing()
+    local urgent = 0
+    for _, entry in ipairs(missing) do
+        if entry.code == "dead" or entry.code == "offline" or entry.code == "range" then
+            urgent = urgent + 1
+        end
+    end
+
+    if #missing == 0 then
+        hudSummary:SetText("Todo cubierto.")
+    else
+        hudSummary:SetText(string.format("%d faltan | %d urgente(s)", #missing, urgent))
+    end
+
+    for i = 1, 3 do
+        local row = hudRows[i]
+        local entry = missing[i]
+        if entry then
+            row.name:SetText(tostring(entry.player.name or "?"))
+            local color = entry.player.fileName and RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.player.fileName]
+            if color then
+                row.name:SetTextColor(color.r, color.g, color.b)
+            else
+                row.name:SetTextColor(0.75, 0.75, 0.75)
+            end
+
+            row.icon:SetTexture((entry.kind == "normal") and BLESSINGS[entry.buffId].normalIcon or BLESSINGS[entry.buffId].icon)
+            row.buff:SetText(BLESSINGS[entry.buffId].label)
+            row.reason:SetText(entry.code)
+            local reasonColor = REASON_COLORS[entry.code] or { 1, 1, 1 }
+            row.reason:SetTextColor(reasonColor[1], reasonColor[2], reasonColor[3])
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+end
+
+hud:SetScript("OnShow", function()
+    UpdateHUD()
+end)
+
+local hudElapsed = 0
+hud:SetScript("OnUpdate", function(_, elapsed)
+    hudElapsed = hudElapsed + elapsed
+    if hudElapsed >= 1 then
+        hudElapsed = 0
+        UpdateHUD()
+    end
+end)
+
+local function ApplyHudPosition()
+    EnsureDB()
+    local data = BuffBlessDB.hud
+    hud:ClearAllPoints()
+    hud:SetPoint(data.point or "TOPLEFT", UIParent, data.point or "TOPLEFT", data.x or 20, data.y or -200)
+end
+
+local hudEvents = CreateFrame("Frame")
+hudEvents:RegisterEvent("ADDON_LOADED")
+hudEvents:RegisterEvent("PLAYER_LOGIN")
+hudEvents:SetScript("OnEvent", function(_, event, arg1)
+    if (event == "ADDON_LOADED" and arg1 == ADDON_NAME) or event == "PLAYER_LOGIN" then
+        EnsureDB()
+        ApplyHudPosition()
+        if BuffBlessDB.hud.shown ~= false then
+            hud:Show()
+        else
+            hud:Hide()
+        end
+    end
+end)
+
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
     if not first then
@@ -1498,6 +1662,16 @@ local function HandleCommand(raw)
         else
             OpenNormals()
         end
+    elseif cmd == "hud" then
+        EnsureDB()
+        BuffBlessDB.hud.shown = not (BuffBlessDB.hud.shown ~= false)
+        if BuffBlessDB.hud.shown ~= false then
+            hud:Show()
+            Print("HUD on.")
+        else
+            hud:Hide()
+            Print("HUD off.")
+        end
     elseif cmd == "plan" then
         if planFrame:IsShown() then
             planFrame:Hide()
@@ -1574,6 +1748,7 @@ local function HandleCommand(raw)
         Print("  /buffbless assign <buff> <class>")
         Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless normals")
+        Print("  /buffbless hud")
         Print("  /buffbless plan")
         Print("  /buffbless planchat")
         Print("  /buffbless missing")

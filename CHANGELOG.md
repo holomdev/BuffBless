@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 - 2026-12-03
+
+- HUD compacto siempre visible: faltantes, urgentes y los 3 primeros.
+- Click en el HUD abre Faltantes.
+- Arrastrable desde el título; guarda posición.
+- `/buffbless hud` muestra/oculta; el estado persiste.
+
 ## 0.8.0 - 2026-12-03
 
 - Botón de casteo por fila en **Faltantes** (`SecureActionButtonTemplate`).
