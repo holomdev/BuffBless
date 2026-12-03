@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1 - 2026-12-03
+
+- Las pestañas ahora son un menú real: fondo oscuro, borde y tab activo.
+- **Buffs** queda marcado como activo; el resto abre su ventana.
+- Hover dorado en las pestañas.
+
 ## 0.16.0 - 2026-12-03
 
 - Rediseño de la ventana principal:

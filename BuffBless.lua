@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.16.0"
+local ADDON_VERSION = "0.16.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2712,6 +2712,7 @@ end
 AddCloseButton(main)
 
 local mainTabs = {
+    { "Buffs", nil, 60, true },
     {
         "Plan",
         function()
@@ -2721,35 +2722,59 @@ local mainTabs = {
                 planFrame:Show()
             end
         end,
+        60,
     },
-    { "Faltantes", OpenMissing },
-    { "Normales", OpenNormals },
-    { "Paladines", OpenPaladins },
-    { "Buffeadores", OpenCasters },
+    { "Faltantes", OpenMissing, 82 },
+    { "Normales", OpenNormals, 82 },
+    { "Paladines", OpenPaladins, 84 },
+    { "Buffeadores", OpenCasters, 96 },
 }
 
 local tabX = 16
 for _, tab in ipairs(mainTabs) do
     local action = tab[2]
+    local width = tab[3]
+    local active = tab[4]
+
     local button = CreateFrame("Button", nil, main)
-    button:SetWidth(86)
-    button:SetHeight(20)
-    button:SetPoint("TOPLEFT", tabX, -54)
+    button:SetWidth(width)
+    button:SetHeight(22)
+    button:SetPoint("TOPLEFT", tabX, -52)
+    button:SetFrameLevel(main:GetFrameLevel() + 2)
+    button:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 10,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    button:SetBackdropColor(active and 0.11 or 0.06, active and 0.11 or 0.06, active and 0.13 or 0.08, 1)
+    button:SetBackdropBorderColor(active and 0.85 or 0.25, active and 0.65 or 0.25, active and 0.2 or 0.3, 1)
 
     local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    label:SetPoint("LEFT", 0, 0)
+    label:SetPoint("CENTER")
     label:SetText(tab[1])
-    label:SetTextColor(0.9, 0.8, 0.55)
+    label:SetTextColor(active and 1 or 0.78, active and 0.82 or 0.72, active and 0.2 or 0.5)
 
-    button:SetScript("OnClick", action)
+    if action then
+        button:SetScript("OnClick", action)
+    end
+
     button:SetScript("OnEnter", function()
-        label:SetTextColor(1, 0.82, 0.2)
+        if not active then
+            button:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            label:SetTextColor(1, 0.82, 0.2)
+        end
     end)
     button:SetScript("OnLeave", function()
-        label:SetTextColor(0.9, 0.8, 0.55)
+        if not active then
+            button:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
+            label:SetTextColor(0.78, 0.72, 0.5)
+        end
     end)
 
-    tabX = tabX + 88
+    tabX = tabX + width + 3
 end
 
 local function HandleAssign(rest)
