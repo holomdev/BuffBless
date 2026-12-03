@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.4.3"
+local ADDON_VERSION = "0.4.4"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -412,7 +412,7 @@ local PLAN_LABELS = {
 
 local planFrame = CreateFrame("Frame", "BuffBlessPlanFrame", UIParent)
 planFrame:SetWidth(460)
-planFrame:SetHeight(430)
+planFrame:SetHeight(500)
 planFrame:SetPoint("CENTER", 30, 0)
 planFrame:SetFrameStrata("DIALOG")
 ApplySolidBackground(planFrame)
@@ -447,7 +447,7 @@ planTitle:SetText("BuffBless - Plan")
 
 local planSubtitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 planSubtitle:SetPoint("TOP", planTitle, "BOTTOM", 0, -6)
-planSubtitle:SetText("Click en el icono para cambiar el buff.")
+planSubtitle:SetText("Click en el icono: Reyes -> Poder -> Sabiduria -> Santuario.")
 
 local planRows = {}
 local UpdatePlanRows
@@ -476,38 +476,62 @@ end
 for index, class in ipairs(CLASS_ORDER) do
     local classToken = class
     local row = CreateFrame("Frame", nil, planFrame)
-    row:SetPoint("TOPLEFT", 16, -54 - (index - 1) * 32)
+    row:SetPoint("TOPLEFT", 16, -58 - (index - 1) * 38)
     row:SetWidth(428)
-    row:SetHeight(28)
+    row:SetHeight(36)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
     row.name:SetText(PLAN_LABELS[class])
 
-    row.button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-    row.button:SetWidth(48)
-    row.button:SetHeight(24)
-    row.button:SetPoint("LEFT", 300, 0)
+    row.button = CreateFrame("Button", nil, row)
+    row.button:SetWidth(32)
+    row.button:SetHeight(32)
+    row.button:SetPoint("LEFT", 320, 0)
+    row.button:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    row.button:SetBackdropColor(0.055, 0.055, 0.07, 1)
+    row.button:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
 
     row.button.icon = row.button:CreateTexture(nil, "ARTWORK")
-    row.button.icon:SetWidth(20)
-    row.button.icon:SetHeight(20)
+    row.button.icon:SetWidth(24)
+    row.button.icon:SetHeight(24)
     row.button.icon:SetPoint("CENTER")
     row.button.icon:Hide()
+
+    row.button.plus = row.button:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    row.button.plus:SetPoint("CENTER")
+    row.button.plus:SetText("+")
+    row.button.plus:SetTextColor(0.45, 0.45, 0.5)
 
     row.button:SetScript("OnClick", function()
         CyclePlanBuff(classToken)
     end)
 
     row.button:SetScript("OnEnter", function(self)
+        EnsureDB()
         local id = BuffBlessDB.assign[classToken]
+        self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(id and BLESSINGS[id].label or "Sin asignar")
-        GameTooltip:AddLine("Click para cambiar")
+        GameTooltip:AddLine("Click para ciclar")
         GameTooltip:Show()
     end)
 
-    row.button:SetScript("OnLeave", function()
+    row.button:SetScript("OnLeave", function(self)
+        EnsureDB()
+        local id = BuffBlessDB.assign[classToken]
+        if id then
+            self:SetBackdropBorderColor(0.55, 0.5, 0.2, 1)
+        else
+            self:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        end
         GameTooltip:Hide()
     end)
 
@@ -522,10 +546,12 @@ UpdatePlanRows = function()
         if id then
             button.icon:SetTexture(BLESSINGS[id].icon)
             button.icon:Show()
-            button:SetText("")
+            button.plus:Hide()
+            button:SetBackdropBorderColor(0.55, 0.5, 0.2, 1)
         else
             button.icon:Hide()
-            button:SetText("-")
+            button.plus:Show()
+            button:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
         end
     end
 end

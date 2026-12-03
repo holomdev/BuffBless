@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 - 2026-12-03
+
+- Ventana Plan: slots oscuros con borde en vez de botones rojos.
+- Icono de 24 px, "+" cuando está vacío y borde dorado al pasar el mouse.
+- Ventana un poco más alta para las filas nuevas.
+
 ## 0.4.3 - 2026-12-03
 
 - La ventana Plan muestra el **icono** del buff en vez del texto.
