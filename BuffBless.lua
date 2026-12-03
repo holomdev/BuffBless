@@ -1,8 +1,8 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.13.1"
+local ADDON_VERSION = "0.13.2"
 
-local MAX_ROWS = 40
-local ROW_HEIGHT = 28
+BuffBlessMaxRows = 40
+BuffBlessRowHeight = 28
 local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduria, Santuario
 
 local BLESSINGS = {
@@ -38,7 +38,7 @@ for _, class in ipairs(CLASS_ORDER) do
 end
 
 local SYNC_PREFIX = "BuffBless"
-local lastBroadcast = 0
+BuffBlessLastBroadcast = 0
 
 if RegisterAddonMessagePrefix then
     pcall(RegisterAddonMessagePrefix, SYNC_PREFIX)
@@ -59,10 +59,10 @@ local function BroadcastPlan(force)
     end
 
     local now = GetTime()
-    if not force and (now - lastBroadcast) < 2 then
+    if not force and (now - BuffBlessLastBroadcast) < 2 then
         return
     end
-    lastBroadcast = now
+    BuffBlessLastBroadcast = now
 
     local parts = {}
     for _, class in ipairs(CLASS_ORDER) do
@@ -135,12 +135,12 @@ local function PruneOthers()
     end
 end
 
-local syncEvents = CreateFrame("Frame")
-syncEvents:RegisterEvent("CHAT_MSG_ADDON")
-syncEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
-syncEvents:RegisterEvent("RAID_ROSTER_UPDATE")
-syncEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
-syncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
+BuffBlessSyncEvents = CreateFrame("Frame")
+BuffBlessSyncEvents:RegisterEvent("CHAT_MSG_ADDON")
+BuffBlessSyncEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
+BuffBlessSyncEvents:RegisterEvent("RAID_ROSTER_UPDATE")
+BuffBlessSyncEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
+BuffBlessSyncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     if event == "CHAT_MSG_ADDON" then
         if arg1 == SYNC_PREFIX then
             HandleSyncMessage(arg2, arg4)
@@ -150,17 +150,17 @@ syncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     end
 end)
 
-local syncTicker = CreateFrame("Frame")
-local syncElapsed = 0
-syncTicker:SetScript("OnUpdate", function(_, elapsed)
-    syncElapsed = syncElapsed + elapsed
-    if syncElapsed >= 30 then
-        syncElapsed = 0
+BuffBlessSyncTicker = CreateFrame("Frame")
+BuffBlessSyncElapsed = 0
+BuffBlessSyncTicker:SetScript("OnUpdate", function(_, elapsed)
+    BuffBlessSyncElapsed = BuffBlessSyncElapsed + elapsed
+    if BuffBlessSyncElapsed >= 30 then
+        BuffBlessSyncElapsed = 0
         BroadcastPlan(true)
     end
 end)
 
-local spellNameToBuff = {}
+BuffBlessSpellNameToBuff = {}
 
 for id, data in pairs(BLESSINGS) do
     local greaterName, _, greaterIcon = GetSpellInfo(data.spells[2])
@@ -171,7 +171,7 @@ for id, data in pairs(BLESSINGS) do
     for index, spellID in ipairs(data.spells) do
         local name = GetSpellInfo(spellID)
         if name then
-            spellNameToBuff[name] = { id = id, greater = (index == 2) }
+            BuffBlessSpellNameToBuff[name] = { id = id, greater = (index == 2) }
         end
     end
 end
@@ -296,7 +296,7 @@ local function GetRoster()
     return roster
 end
 
-local lastSeen = {}
+BuffBlessLastSeen = {}
 
 local function ScanUnitBuffs(unit)
     local result = {}
@@ -308,7 +308,7 @@ local function ScanUnitBuffs(unit)
             break
         end
 
-        local info = spellNameToBuff[name]
+        local info = BuffBlessSpellNameToBuff[name]
         if info then
             result[info.id] = {
                 greater = info.greater,
@@ -318,7 +318,7 @@ local function ScanUnitBuffs(unit)
                 icon = icon,
             }
             if playerName then
-                lastSeen[playerName .. ":" .. info.id] = {
+                BuffBlessLastSeen[playerName .. ":" .. info.id] = {
                     expiration = expirationTime,
                     caster = unitCaster,
                     at = GetTime(),
@@ -410,11 +410,11 @@ content:SetHeight(1)
 scroll:SetScrollChild(content)
 
 local rows = {}
-for i = 1, MAX_ROWS do
+for i = 1, BuffBlessMaxRows do
     local row = CreateFrame("Frame", nil, content)
     row:SetWidth(620)
-    row:SetHeight(ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
+    row:SetHeight(BuffBlessRowHeight)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * BuffBlessRowHeight)
 
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
@@ -544,9 +544,9 @@ local SPEC_INFO = {
     },
 }
 
-local specCache = {}
-local pendingInspect = nil
-local lastInspectAt = 0
+BuffBlessSpecCache = {}
+BuffBlessPendingInspect = nil
+BuffBlessLastInspectAt = 0
 
 local function ScanTalents(class)
     local okTabs, numTabs = pcall(GetNumTalentTabs)
@@ -588,7 +588,7 @@ local function RequestInspect(player)
     end
 
     local now = GetTime()
-    local cached = specCache[player.name]
+    local cached = BuffBlessSpecCache[player.name]
     if cached then
         local ttl = cached.failed and 30 or 600
         if (now - (cached.at or 0)) < ttl then
@@ -603,7 +603,7 @@ local function RequestInspect(player)
     if player.name == UnitName("player") then
         local ok, spec = pcall(ScanTalents, player.fileName)
         if ok and spec then
-            specCache[player.name] = {
+            BuffBlessSpecCache[player.name] = {
                 label = spec.label,
                 role = spec.role,
                 at = GetTime(),
@@ -612,26 +612,26 @@ local function RequestInspect(player)
         return
     end
 
-    if pendingInspect then
-        if (now - pendingInspect.at) > 4 then
-            specCache[pendingInspect.name] = { label = "-", failed = true, at = now }
-            pendingInspect = nil
+    if BuffBlessPendingInspect then
+        if (now - BuffBlessPendingInspect.at) > 4 then
+            BuffBlessSpecCache[BuffBlessPendingInspect.name] = { label = "-", failed = true, at = now }
+            BuffBlessPendingInspect = nil
         else
             return
         end
     end
 
-    if (now - lastInspectAt) < 1 then
+    if (now - BuffBlessLastInspectAt) < 1 then
         return
     end
 
-    pendingInspect = {
+    BuffBlessPendingInspect = {
         unit = player.unit,
         name = player.name,
         class = player.fileName,
         at = now,
     }
-    lastInspectAt = now
+    BuffBlessLastInspectAt = now
     pcall(NotifyInspect, player.unit)
 end
 
@@ -654,9 +654,9 @@ local function Refresh()
         #roster, counts[3], counts[2], counts[1], counts[4]
     ))
 
-    content:SetHeight(math.max(#roster * ROW_HEIGHT, ROW_HEIGHT))
+    content:SetHeight(math.max(#roster * BuffBlessRowHeight, BuffBlessRowHeight))
 
-    for i = 1, MAX_ROWS do
+    for i = 1, BuffBlessMaxRows do
         local row = rows[i]
         local player = roster[i]
 
@@ -680,7 +680,7 @@ local function Refresh()
             end
 
             local roleText, roleR, roleG, roleB
-            local spec = specCache[player.name]
+            local spec = BuffBlessSpecCache[player.name]
             if spec and spec.label and spec.label ~= "-" then
                 roleText = spec.label
                 local _, r, g, b = RoleInfo(spec.role)
@@ -731,22 +731,22 @@ end
 local inspectEvents = CreateFrame("Frame")
 pcall(inspectEvents.RegisterEvent, inspectEvents, "INSPECT_TALENT_READY")
 inspectEvents:SetScript("OnEvent", function()
-    if not pendingInspect then
+    if not BuffBlessPendingInspect then
         return
     end
 
-    local inspected = pendingInspect
-    pendingInspect = nil
+    local inspected = BuffBlessPendingInspect
+    BuffBlessPendingInspect = nil
 
     local ok, spec = pcall(ScanTalents, inspected.class)
     if ok and spec then
-        specCache[inspected.name] = {
+        BuffBlessSpecCache[inspected.name] = {
             label = spec.label,
             role = spec.role,
             at = GetTime(),
         }
     else
-        specCache[inspected.name] = {
+        BuffBlessSpecCache[inspected.name] = {
             label = "-",
             failed = true,
             at = GetTime(),
@@ -1233,7 +1233,7 @@ local function MissingReason(player, id)
         end
     end
 
-    local seen = lastSeen[player.name .. ":" .. id]
+    local seen = BuffBlessLastSeen[player.name .. ":" .. id]
     if seen then
         if seen.expiration and seen.expiration > 0 then
             local left = seen.expiration - GetTime()
@@ -2855,7 +2855,7 @@ castersContent:SetWidth(460)
 castersContent:SetHeight(1)
 castersScroll:SetScrollChild(castersContent)
 
-local castersRows = {}
+BuffBlessCastersRows = {}
 for i = 1, 40 do
     local row = CreateFrame("Frame", nil, castersContent)
     row:SetWidth(460)
@@ -2887,7 +2887,7 @@ for i = 1, 40 do
     row.count:SetJustifyH("LEFT")
     row.count:SetTextColor(0.8, 0.8, 0.8)
 
-    castersRows[i] = row
+    BuffBlessCastersRows[i] = row
 end
 
 local function UpdateCastersWindow()
@@ -2896,8 +2896,8 @@ local function UpdateCastersWindow()
     castersSummary:SetText(string.format("%d %s | %d auras", #rows, word, total))
     castersContent:SetHeight(math.max(#rows * 30, 30))
 
-    for i = 1, #castersRows do
-        local row = castersRows[i]
+    for i = 1, #BuffBlessCastersRows do
+        local row = BuffBlessCastersRows[i]
         local data = rows[i]
 
         if data then
@@ -2924,30 +2924,30 @@ castersFrame:SetScript("OnShow", function()
     UpdateCastersWindow()
 end)
 
-local castersElapsed = 0
+BuffBlessCastersElapsed = 0
 castersFrame:SetScript("OnUpdate", function(_, elapsed)
-    castersElapsed = castersElapsed + elapsed
-    if castersElapsed >= 1 then
-        castersElapsed = 0
+    BuffBlessCastersElapsed = BuffBlessCastersElapsed + elapsed
+    if BuffBlessCastersElapsed >= 1 then
+        BuffBlessCastersElapsed = 0
         UpdateCastersWindow()
     end
 end)
 
-local castersRefreshButton = CreateFrame("Button", nil, castersFrame, "UIPanelButtonTemplate")
-castersRefreshButton:SetWidth(110)
-castersRefreshButton:SetHeight(24)
-castersRefreshButton:SetPoint("BOTTOMLEFT", 16, 12)
-castersRefreshButton:SetText("Actualizar")
-castersRefreshButton:SetScript("OnClick", function()
+BuffBlessCastersRefreshButton = CreateFrame("Button", nil, castersFrame, "UIPanelButtonTemplate")
+BuffBlessCastersRefreshButton:SetWidth(110)
+BuffBlessCastersRefreshButton:SetHeight(24)
+BuffBlessCastersRefreshButton:SetPoint("BOTTOMLEFT", 16, 12)
+BuffBlessCastersRefreshButton:SetText("Actualizar")
+BuffBlessCastersRefreshButton:SetScript("OnClick", function()
     UpdateCastersWindow()
 end)
 
-local castersCloseButton = CreateFrame("Button", nil, castersFrame, "UIPanelButtonTemplate")
-castersCloseButton:SetWidth(100)
-castersCloseButton:SetHeight(24)
-castersCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
-castersCloseButton:SetText("Cerrar")
-castersCloseButton:SetScript("OnClick", function()
+BuffBlessCastersCloseButton = CreateFrame("Button", nil, castersFrame, "UIPanelButtonTemplate")
+BuffBlessCastersCloseButton:SetWidth(100)
+BuffBlessCastersCloseButton:SetHeight(24)
+BuffBlessCastersCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
+BuffBlessCastersCloseButton:SetText("Cerrar")
+BuffBlessCastersCloseButton:SetScript("OnClick", function()
     castersFrame:Hide()
 end)
 
@@ -2985,12 +2985,12 @@ local function OpenCasters()
     castersFrame:Show()
 end
 
-local planCastersButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
-planCastersButton:SetWidth(100)
-planCastersButton:SetHeight(24)
-planCastersButton:SetPoint("BOTTOMLEFT", 218, 12)
-planCastersButton:SetText("Buffeadores")
-planCastersButton:SetScript("OnClick", function()
+BuffBlessPlanCastersButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
+BuffBlessPlanCastersButton:SetWidth(100)
+BuffBlessPlanCastersButton:SetHeight(24)
+BuffBlessPlanCastersButton:SetPoint("BOTTOMLEFT", 218, 12)
+BuffBlessPlanCastersButton:SetText("Buffeadores")
+BuffBlessPlanCastersButton:SetScript("OnClick", function()
     OpenCasters()
 end)
 
@@ -3214,9 +3214,9 @@ local function HandleCommand(raw)
         Refresh()
         Print("scan updated.")
     elseif cmd == "specreset" then
-        specCache = {}
-        pendingInspect = nil
-        lastInspectAt = 0
+        BuffBlessSpecCache = {}
+        BuffBlessPendingInspect = nil
+        BuffBlessLastInspectAt = 0
         Print("spec cache reset.")
     elseif cmd == "debug" then
         local found = false
@@ -3226,7 +3226,7 @@ local function HandleCommand(raw)
                 break
             end
             found = true
-            local mapped = spellNameToBuff[name]
+            local mapped = BuffBlessSpellNameToBuff[name]
             Print(string.format("%s | %s | %s", name, CasterName(caster), mapped and ("buff " .. mapped.id) or "UNMAPPED"))
         end
         if not found then

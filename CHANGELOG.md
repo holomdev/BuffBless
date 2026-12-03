@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.2 - 2026-12-03
+
+- Fix de carga real: el archivo superaba el límite de **200 variables locales** de Lua 5.1.
+- Se pasaron cachés y frames internos a globales con prefijo `BuffBless`.
+- La detección de spec sigue igual, pero ya no rompe el addon.
+
 ## 0.13.1 - 2026-12-03
 
 - Fix de carga: `INSPECT_TALENT_READY` se registra con `pcall`.
