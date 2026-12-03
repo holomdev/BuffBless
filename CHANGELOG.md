@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 - 2026-12-03
+
+- "Santuario" pasa a **Salvaguardia**, el nombre que usa el juego.
+- Se eliminó la columna **Rol** y toda la detección de talentos/spec.
+- Se eliminó `/buffbless specreset`.
+
 ## 0.13.3 - 2026-12-03
 
 - Se dejó de mostrar la especialización (Affli/Destro/Retri/etc.).

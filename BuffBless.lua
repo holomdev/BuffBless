@@ -1,15 +1,15 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.13.3"
+local ADDON_VERSION = "0.14.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 28
-local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduria, Santuario
+local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduria, Salvaguardia
 
 local BLESSINGS = {
     [1] = { key = "WISDOM", label = "Sabiduria", short = "Sab.", en = "Wisdom", spells = { 19742, 25894 } },
     [2] = { key = "MIGHT", label = "Poder", short = "Poder", en = "Might", spells = { 19740, 25782 } },
     [3] = { key = "KINGS", label = "Reyes", short = "Reyes", en = "Kings", spells = { 20217, 25898 } },
-    [4] = { key = "SANCTUARY", label = "Santuario", short = "Sant.", en = "Sanctuary", spells = { 20911, 25899 } },
+    [4] = { key = "SANCTUARY", label = "Salvaguardia", short = "Salv.", en = "Sanctuary", spells = { 20911, 25899 } },
 }
 
 local CLASS_ORDER = {
@@ -219,18 +219,6 @@ local function CasterName(caster)
     return caster
 end
 
-local function GetUnitRole(unit)
-    if not UnitGroupRolesAssigned then
-        return nil
-    end
-
-    local ok, role = pcall(UnitGroupRolesAssigned, unit)
-    if ok and role and role ~= "NONE" then
-        return role
-    end
-    return nil
-end
-
 local function GetRoster()
     local roster = {}
     local numRaid = GetNumRaidMembers()
@@ -238,16 +226,8 @@ local function GetRoster()
 
     if numRaid > 0 then
         for i = 1, numRaid do
-            local name, _, subgroup, level, class, fileName, zone, online, isDead, raidRole, isML, combatRole = GetRaidRosterInfo(i)
+            local name, _, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(i)
             if name then
-                local unit = "raid" .. i
-                local role = GetUnitRole(unit)
-                if not role and combatRole and combatRole ~= "NONE" then
-                    role = combatRole
-                end
-                if not role and raidRole == "maintank" then
-                    role = "TANK"
-                end
                 roster[#roster + 1] = {
                     name = name,
                     class = class,
@@ -256,8 +236,7 @@ local function GetRoster()
                     level = level,
                     online = online,
                     isDead = isDead,
-                    unit = unit,
-                    role = role,
+                    unit = "raid" .. i,
                 }
             end
         end
@@ -268,7 +247,6 @@ local function GetRoster()
             class = playerClass,
             fileName = playerClass,
             unit = "player",
-            role = GetUnitRole("player"),
         }
 
         for i = 1, numParty do
@@ -279,7 +257,6 @@ local function GetRoster()
                 class = class,
                 fileName = class,
                 unit = unit,
-                role = GetUnitRole(unit),
             }
         end
     else
@@ -289,7 +266,6 @@ local function GetRoster()
             class = class,
             fileName = class,
             unit = "player",
-            role = GetUnitRole("player"),
         }
     end
 
@@ -354,7 +330,7 @@ end
 
 ApplySolidBackground(main)
 
--- Solo se arrastra desde la barra de título, no desde las celdas.
+-- Solo se arrastra desde la barra de tÃ­tulo, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
 dragBar:SetPoint("TOPLEFT", 0, 0)
 dragBar:SetPoint("TOPRIGHT", 0, 0)
@@ -390,10 +366,6 @@ local headerName = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 headerName:SetPoint("TOPLEFT", 16, -58)
 headerName:SetText("Jugador")
 
-local headerRole = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-headerRole:SetPoint("TOPLEFT", 138, -58)
-headerRole:SetText("Rol")
-
 for index, id in ipairs(BUFF_ORDER) do
     local header = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     header:SetPoint("TOPLEFT", 212 + (index - 1) * 80, -58)
@@ -422,13 +394,8 @@ for i = 1, BuffBlessMaxRows do
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
-    row.name:SetWidth(130)
+    row.name:SetWidth(180)
     row.name:SetJustifyH("LEFT")
-
-    row.role = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    row.role:SetPoint("LEFT", 138, 0)
-    row.role:SetWidth(58)
-    row.role:SetJustifyH("LEFT")
 
     row.cells = {}
     for index, id in ipairs(BUFF_ORDER) do
@@ -480,160 +447,6 @@ local function ClassColor(fileName)
     return 1, 1, 1
 end
 
-local function RoleInfo(role)
-    if role == "TANK" then
-        return "Tanque", 0.45, 0.7, 1
-    elseif role == "HEALER" then
-        return "Healer", 0.45, 1, 0.45
-    elseif role == "DAMAGER" or role == "DPS" then
-        return "DPS", 1, 0.5, 0.5
-    end
-    return "-", 0.45, 0.45, 0.45
-end
-
-local SPEC_ROLE = {
-    WARRIOR = {
-        [1] = "DAMAGER",
-        [2] = "DAMAGER",
-        [3] = "TANK",
-    },
-    PALADIN = {
-        [1] = "HEALER",
-        [2] = "TANK",
-        [3] = "DAMAGER",
-    },
-    HUNTER = {
-        [1] = "DAMAGER",
-        [2] = "DAMAGER",
-        [3] = "DAMAGER",
-    },
-    ROGUE = {
-        [1] = "DAMAGER",
-        [2] = "DAMAGER",
-        [3] = "DAMAGER",
-    },
-    PRIEST = {
-        [1] = "HEALER",
-        [2] = "HEALER",
-        [3] = "DAMAGER",
-    },
-    DEATHKNIGHT = {
-        [1] = "TANK",
-        [2] = "DAMAGER",
-        [3] = "DAMAGER",
-    },
-    SHAMAN = {
-        [1] = "DAMAGER",
-        [2] = "DAMAGER",
-        [3] = "HEALER",
-    },
-    MAGE = {
-        [1] = "DAMAGER",
-        [2] = "DAMAGER",
-        [3] = "DAMAGER",
-    },
-    WARLOCK = {
-        [1] = "DAMAGER",
-        [2] = "DAMAGER",
-        [3] = "DAMAGER",
-    },
-    DRUID = {
-        [1] = "DAMAGER",
-        [2] = "DAMAGER",
-        [3] = "HEALER",
-    },
-}
-
-BuffBlessSpecCache = {}
-BuffBlessPendingInspect = nil
-BuffBlessLastInspectAt = 0
-
-local function ScanTalents(class)
-    local okTabs, numTabs = pcall(GetNumTalentTabs)
-    if not okTabs or not numTabs or numTabs <= 0 then
-        return nil
-    end
-
-    local bestTab = 0
-    local bestPoints = 0
-
-    for tab = 1, numTabs do
-        local points = 0
-        local okCount, numTalents = pcall(GetNumTalents, tab)
-        if okCount and numTalents then
-            for i = 1, numTalents do
-                local ok, name, icon, tier, column, rank = pcall(GetTalentInfo, tab, i)
-                if ok then
-                    points = points + (rank or 0)
-                end
-            end
-        end
-        if points > bestPoints then
-            bestPoints = points
-            bestTab = tab
-        end
-    end
-
-    if bestTab == 0 then
-        return nil
-    end
-
-    local roles = SPEC_ROLE[class]
-    return roles and roles[bestTab] or nil
-end
-
-local function RequestInspect(player)
-    if not NotifyInspect or not player or not player.unit or not player.name then
-        return
-    end
-
-    local now = GetTime()
-    local cached = BuffBlessSpecCache[player.name]
-    if cached then
-        local ttl = cached.failed and 30 or 600
-        if (now - (cached.at or 0)) < ttl then
-            return
-        end
-    end
-
-    if not UnitIsConnected(player.unit) then
-        return
-    end
-
-    if player.name == UnitName("player") then
-        local ok, role = pcall(ScanTalents, player.fileName)
-        if ok and role then
-            BuffBlessSpecCache[player.name] = {
-                role = role,
-                at = GetTime(),
-            }
-        end
-        return
-    end
-
-    if BuffBlessPendingInspect then
-        if (now - BuffBlessPendingInspect.at) > 4 then
-            BuffBlessSpecCache[BuffBlessPendingInspect.name] = { failed = true, at = now }
-            BuffBlessPendingInspect = nil
-        else
-            return
-        end
-    end
-
-    if (now - BuffBlessLastInspectAt) < 1 then
-        return
-    end
-
-    BuffBlessPendingInspect = {
-        unit = player.unit,
-        name = player.name,
-        class = player.fileName,
-        at = now,
-    }
-    BuffBlessLastInspectAt = now
-    pcall(NotifyInspect, player.unit)
-end
-
 local function Refresh()
     local roster = GetRoster()
     local counts = { [1] = 0, [2] = 0, [3] = 0, [4] = 0 }
@@ -645,11 +458,10 @@ local function Refresh()
         for id in pairs(buffs) do
             counts[id] = counts[id] + 1
         end
-        pcall(RequestInspect, player)
     end
 
     summary:SetText(string.format(
-        "%d jugadores  |  Reyes %d  |  Poder %d  |  Sabiduria %d  |  Santuario %d",
+        "%d jugadores  |  Reyes %d  |  Poder %d  |  Sabiduria %d  |  Salvaguardia %d",
         #roster, counts[3], counts[2], counts[1], counts[4]
     ))
 
@@ -676,17 +488,6 @@ local function Refresh()
                 row.name:SetTextColor(0.6, 0.6, 0.6)
             else
                 row.name:SetTextColor(ClassColor(player.fileName))
-            end
-
-            local cachedRole = BuffBlessSpecCache[player.name]
-            local role = player.role or (cachedRole and cachedRole.role)
-            local roleText, roleR, roleG, roleB = RoleInfo(role)
-
-            row.role:SetText(roleText)
-            if dead or offline then
-                row.role:SetTextColor(0.45, 0.45, 0.45)
-            else
-                row.role:SetTextColor(roleR, roleG, roleB)
             end
 
             for _, id in ipairs(BUFF_ORDER) do
@@ -720,34 +521,6 @@ local function Refresh()
         end
     end
 end
-
-local inspectEvents = CreateFrame("Frame")
-pcall(inspectEvents.RegisterEvent, inspectEvents, "INSPECT_TALENT_READY")
-inspectEvents:SetScript("OnEvent", function()
-    if not BuffBlessPendingInspect then
-        return
-    end
-
-    local inspected = BuffBlessPendingInspect
-    BuffBlessPendingInspect = nil
-
-    local ok, role = pcall(ScanTalents, inspected.class)
-    if ok and role then
-        BuffBlessSpecCache[inspected.name] = {
-            role = role,
-            at = GetTime(),
-        }
-    else
-        BuffBlessSpecCache[inspected.name] = {
-            failed = true,
-            at = GetTime(),
-        }
-    end
-
-    if main:IsShown() then
-        Refresh()
-    end
-end)
 
 local refreshButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
 refreshButton:SetWidth(110)
@@ -1132,18 +905,18 @@ local function NormalizeToken(value)
     local text = string.lower(value or "")
     text = string.gsub(text, "^%s+", "")
     text = string.gsub(text, "%s+$", "")
-    text = string.gsub(text, "á", "a")
-    text = string.gsub(text, "é", "e")
-    text = string.gsub(text, "í", "i")
-    text = string.gsub(text, "ó", "o")
-    text = string.gsub(text, "ú", "u")
-    text = string.gsub(text, "ñ", "n")
-    text = string.gsub(text, "Á", "a")
-    text = string.gsub(text, "É", "e")
-    text = string.gsub(text, "Í", "i")
-    text = string.gsub(text, "Ó", "o")
-    text = string.gsub(text, "Ú", "u")
-    text = string.gsub(text, "Ñ", "n")
+    text = string.gsub(text, "Ã¡", "a")
+    text = string.gsub(text, "Ã©", "e")
+    text = string.gsub(text, "Ã­", "i")
+    text = string.gsub(text, "Ã³", "o")
+    text = string.gsub(text, "Ãº", "u")
+    text = string.gsub(text, "Ã±", "n")
+    text = string.gsub(text, "Ã", "a")
+    text = string.gsub(text, "Ã‰", "e")
+    text = string.gsub(text, "Ã", "i")
+    text = string.gsub(text, "Ã“", "o")
+    text = string.gsub(text, "Ãš", "u")
+    text = string.gsub(text, "Ã‘", "n")
     return text
 end
 
@@ -1375,7 +1148,7 @@ missingTitle:SetText("BuffBless - Faltantes")
 
 local missingHelp = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 missingHelp:SetPoint("TOP", missingTitle, "BOTTOM", 0, -6)
-missingHelp:SetText("Tu plan contra la realidad: qué falta y por qué.")
+missingHelp:SetText("Tu plan contra la realidad: quÃ© falta y por quÃ©.")
 
 local missingSummary = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 missingSummary:SetPoint("TOP", missingHelp, "BOTTOM", 0, -2)
@@ -1657,7 +1430,7 @@ normalTitle:SetText("BuffBless - Normales")
 
 local normalSubtitle = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 normalSubtitle:SetPoint("TOP", normalTitle, "BOTTOM", 0, -6)
-normalSubtitle:SetText("Normal (10 min) por jugador; útil en clases mixtas. Click para asignar.")
+normalSubtitle:SetText("Normal (10 min) por jugador; Ãºtil en clases mixtas. Click para asignar.")
 
 local normalHeaderName = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 normalHeaderName:SetPoint("TOPLEFT", 16, -58)
@@ -2094,20 +1867,20 @@ local function GroupInfo(group)
         end
         local blocked = offline + dead + range
         if blocked > 0 then
-            return string.format("%d jugadores · %d sin casteo", total, blocked)
+            return string.format("%d jugadores Â· %d sin casteo", total, blocked)
         end
         return string.format("%d jugadores", total)
     end
 
     if total == 1 then
         if offline == 1 then
-            return "único offline"
+            return "Ãºnico offline"
         end
         if dead == 1 then
-            return "único muerto"
+            return "Ãºnico muerto"
         end
         if range == 1 then
-            return "único fuera de rango"
+            return "Ãºnico fuera de rango"
         end
     end
 
@@ -2430,13 +2203,13 @@ local function FormatAssignments(assign)
     if #parts == 0 then
         return "sin superiores"
     end
-    return table.concat(parts, " · ")
+    return table.concat(parts, " Â· ")
 end
 
 local function BuildPaladinRows()
     PruneOthers()
     local rows = {}
-    local selfName = UnitName("player") or "Tú"
+    local selfName = UnitName("player") or "TÃº"
 
     local normalCount = 0
     for _ in pairs(BuffBlessDB.normal or {}) do
@@ -2608,7 +2381,7 @@ local function UpdatePaladinsWindow()
     local conflicts = CountConflicts(rows)
 
     if #rows == 1 then
-        paladinsSummary:SetText("Solo tú")
+        paladinsSummary:SetText("Solo tÃº")
     else
         local paladinWord = "paladines"
         local conflictWord = (conflicts == 1) and "conflicto" or "conflictos"
@@ -2622,7 +2395,7 @@ local function UpdatePaladinsWindow()
         local data = rows[i]
 
         if data then
-            local label = data.isSelf and ("Tú (" .. data.name .. ")") or data.name
+            local label = data.isSelf and ("TÃº (" .. data.name .. ")") or data.name
             row.name:SetText(label)
 
             local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
@@ -2819,7 +2592,7 @@ castersTitle:SetText("BuffBless - Buffeadores")
 
 local castersSubtitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 castersSubtitle:SetPoint("TOP", castersTitle, "BOTTOM", 0, -6)
-castersSubtitle:SetText("Quién tiene puesto cada buff ahora. No requiere su addon.")
+castersSubtitle:SetText("QuiÃ©n tiene puesto cada buff ahora. No requiere su addon.")
 
 local castersSummary = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 castersSummary:SetPoint("TOP", castersSubtitle, "BOTTOM", 0, -4)
@@ -2892,7 +2665,7 @@ local function UpdateCastersWindow()
         local data = rows[i]
 
         if data then
-            row.name:SetText(data.isSelf and "Tú" or tostring(data.caster))
+            row.name:SetText(data.isSelf and "TÃº" or tostring(data.caster))
 
             local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
             if color then
@@ -3204,11 +2977,6 @@ local function HandleCommand(raw)
     elseif cmd == "scan" then
         Refresh()
         Print("scan updated.")
-    elseif cmd == "specreset" then
-        BuffBlessSpecCache = {}
-        BuffBlessPendingInspect = nil
-        BuffBlessLastInspectAt = 0
-        Print("role cache reset.")
     elseif cmd == "debug" then
         local found = false
         for i = 1, 40 do
@@ -3259,7 +3027,6 @@ local function HandleCommand(raw)
         Print("  /buffbless missingchat")
         Print("  /buffbless clear")
         Print("  /buffbless scan")
-        Print("  /buffbless specreset")
         Print("  /buffbless debug")
         Print("  /buffbless dump")
         Print("  /buffbless resetpos")
