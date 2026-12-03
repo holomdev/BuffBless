@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.15.1"
+local ADDON_VERSION = "0.16.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -349,6 +349,17 @@ local function ApplySolidBackground(frame)
     frame:SetBackdropColor(0.025, 0.025, 0.035, 1)
 end
 
+local function AddCloseButton(frame)
+    local button = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    button:SetPoint("TOPRIGHT", -2, -2)
+    button:SetScale(0.8)
+    button:SetFrameLevel(frame:GetFrameLevel() + 3)
+    button:SetScript("OnClick", function()
+        frame:Hide()
+    end)
+    return button
+end
+
 ApplySolidBackground(main)
 
 -- Solo se arrastra desde la barra de tÃ­tulo, no desde las celdas.
@@ -375,7 +386,7 @@ end)
 
 local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 title:SetPoint("TOP", 0, -14)
-title:SetText("BuffBless " .. ADDON_VERSION .. " - Buffs")
+title:SetText("BuffBless " .. ADDON_VERSION)
 
 local summary = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 summary:SetPoint("TOPLEFT", 16, -36)
@@ -384,7 +395,7 @@ summary:SetJustifyH("LEFT")
 summary:SetText("Sin datos")
 
 local headerName = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-headerName:SetPoint("TOPLEFT", 16, -58)
+headerName:SetPoint("TOPLEFT", 16, -78)
 headerName:SetText("Jugador")
 
 for index, id in ipairs(BUFF_ORDER) do
@@ -392,7 +403,7 @@ for index, id in ipairs(BUFF_ORDER) do
     local header = CreateFrame("Frame", nil, main)
     header:SetWidth(18)
     header:SetHeight(18)
-    header:SetPoint("TOPLEFT", 212 + (index - 1) * 80, -56)
+    header:SetPoint("TOPLEFT", 212 + (index - 1) * 90, -76)
     header:EnableMouse(true)
 
     header.icon = header:CreateTexture(nil, "ARTWORK")
@@ -410,8 +421,8 @@ for index, id in ipairs(BUFF_ORDER) do
 end
 
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 12, -80)
-scroll:SetPoint("BOTTOMRIGHT", -34, 44)
+scroll:SetPoint("TOPLEFT", 12, -98)
+scroll:SetPoint("BOTTOMRIGHT", -34, 16)
 
 local content = CreateFrame("Frame", nil, scroll)
 content:SetWidth(620)
@@ -437,9 +448,9 @@ for i = 1, BuffBlessMaxRows do
     row.cells = {}
     for index, id in ipairs(BUFF_ORDER) do
         local cell = CreateFrame("Frame", nil, row)
-        cell:SetWidth(72)
+        cell:SetWidth(86)
         cell:SetHeight(24)
-        cell:SetPoint("LEFT", 200 + (index - 1) * 80, 0)
+        cell:SetPoint("LEFT", 200 + (index - 1) * 90, 0)
         cell.id = id
         cell:EnableMouse(true)
 
@@ -451,11 +462,11 @@ for i = 1, BuffBlessMaxRows do
 
         cell.time = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         cell.time:SetPoint("LEFT", 22, 0)
-        cell.time:SetWidth(30)
+        cell.time:SetWidth(40)
         cell.time:SetText("-")
 
         cell.badge = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        cell.badge:SetPoint("LEFT", 56, 0)
+        cell.badge:SetPoint("LEFT", 66, 0)
         cell.badge:SetText("")
 
         cell:SetScript("OnEnter", function(self)
@@ -559,34 +570,6 @@ local function Refresh(force)
     end
 end
 
-local refreshButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-refreshButton:SetWidth(110)
-refreshButton:SetHeight(24)
-refreshButton:SetPoint("BOTTOMLEFT", 16, 12)
-refreshButton:SetText("Actualizar")
-refreshButton:SetScript("OnClick", function()
-    Refresh(true)
-end)
-
-local centerButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-centerButton:SetWidth(90)
-centerButton:SetHeight(24)
-centerButton:SetPoint("BOTTOMLEFT", 132, 12)
-centerButton:SetText("Centrar")
-centerButton:SetScript("OnClick", function()
-    main:ClearAllPoints()
-    main:SetPoint("CENTER")
-end)
-
-local closeButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-closeButton:SetWidth(100)
-closeButton:SetHeight(24)
-closeButton:SetPoint("BOTTOMRIGHT", -16, 12)
-closeButton:SetText("Cerrar")
-closeButton:SetScript("OnClick", function()
-    main:Hide()
-end)
-
 local PLAN_LABELS = {
     WARRIOR = "Guerrero",
     PALADIN = "Paladin",
@@ -611,6 +594,7 @@ planFrame:SetMovable(true)
 planFrame:EnableMouse(true)
 planFrame:SetClampedToScreen(true)
 planFrame:Hide()
+AddCloseButton(planFrame)
 
 local planDrag = CreateFrame("Frame", nil, planFrame)
 planDrag:SetPoint("TOPLEFT", 0, 0)
@@ -857,28 +841,6 @@ planClearButton:SetScript("OnClick", function()
     BuffBlessDB.assign = {}
     BroadcastPlan(true)
     UpdatePlanRows()
-end)
-
-local planCloseButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
-planCloseButton:SetWidth(90)
-planCloseButton:SetHeight(24)
-planCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
-planCloseButton:SetText("Cerrar")
-planCloseButton:SetScript("OnClick", function()
-    planFrame:Hide()
-end)
-
-local planButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-planButton:SetWidth(80)
-planButton:SetHeight(24)
-planButton:SetPoint("BOTTOMLEFT", 228, 12)
-planButton:SetText("Plan")
-planButton:SetScript("OnClick", function()
-    if not planFrame:IsShown() then
-        restoreMainOnPlanClose = main:IsShown()
-        main:Hide()
-        planFrame:Show()
-    end
 end)
 
 main:SetScript("OnShow", function()
@@ -1153,6 +1115,7 @@ missingFrame:SetMovable(true)
 missingFrame:EnableMouse(true)
 missingFrame:SetClampedToScreen(true)
 missingFrame:Hide()
+AddCloseButton(missingFrame)
 
 local missingDrag = CreateFrame("Frame", nil, missingFrame)
 missingDrag:SetPoint("TOPLEFT", 0, 0)
@@ -1391,15 +1354,6 @@ missingRefreshButton:SetScript("OnClick", function()
     UpdateMissingWindow()
 end)
 
-local missingCloseButton = CreateFrame("Button", nil, missingFrame, "UIPanelButtonTemplate")
-missingCloseButton:SetWidth(100)
-missingCloseButton:SetHeight(24)
-missingCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
-missingCloseButton:SetText("Cerrar")
-missingCloseButton:SetScript("OnClick", function()
-    missingFrame:Hide()
-end)
-
 local function OpenMissing()
     if missingFrame:IsShown() then
         return
@@ -1411,15 +1365,6 @@ local function OpenMissing()
     main:Hide()
     missingFrame:Show()
 end
-
-local missingButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-missingButton:SetWidth(100)
-missingButton:SetHeight(24)
-missingButton:SetPoint("BOTTOMLEFT", 314, 12)
-missingButton:SetText("Faltantes")
-missingButton:SetScript("OnClick", function()
-    OpenMissing()
-end)
 
 local NORMAL_ROW_HEIGHT = 36
 local MAX_NORMAL_ROWS = 40
@@ -1435,6 +1380,7 @@ normalFrame:SetMovable(true)
 normalFrame:EnableMouse(true)
 normalFrame:SetClampedToScreen(true)
 normalFrame:Hide()
+AddCloseButton(normalFrame)
 
 local normalDrag = CreateFrame("Frame", nil, normalFrame)
 normalDrag:SetPoint("TOPLEFT", 0, 0)
@@ -1641,15 +1587,6 @@ normalClearButton:SetScript("OnClick", function()
     UpdateNormalsWindow()
 end)
 
-local normalCloseButton = CreateFrame("Button", nil, normalFrame, "UIPanelButtonTemplate")
-normalCloseButton:SetWidth(100)
-normalCloseButton:SetHeight(24)
-normalCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
-normalCloseButton:SetText("Cerrar")
-normalCloseButton:SetScript("OnClick", function()
-    normalFrame:Hide()
-end)
-
 local function OpenNormals()
     if normalFrame:IsShown() then
         return
@@ -1664,15 +1601,6 @@ local function OpenNormals()
     main:Hide()
     normalFrame:Show()
 end
-
-local normalButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-normalButton:SetWidth(100)
-normalButton:SetHeight(24)
-normalButton:SetPoint("BOTTOMLEFT", 420, 12)
-normalButton:SetText("Normales")
-normalButton:SetScript("OnClick", function()
-    OpenNormals()
-end)
 
 local REBUFF_ROW_HEIGHT = 30
 local MAX_REBUFF_ROWS = 60
@@ -1751,6 +1679,7 @@ rebuffFrame:SetMovable(true)
 rebuffFrame:EnableMouse(true)
 rebuffFrame:SetClampedToScreen(true)
 rebuffFrame:Hide()
+AddCloseButton(rebuffFrame)
 
 local rebuffDrag = CreateFrame("Frame", nil, rebuffFrame)
 rebuffDrag:SetPoint("TOPLEFT", 0, 0)
@@ -2036,15 +1965,6 @@ rebuffRefreshButton:SetScript("OnClick", function()
     UpdateRebuffWindow()
 end)
 
-local rebuffCloseButton = CreateFrame("Button", nil, rebuffFrame, "UIPanelButtonTemplate")
-rebuffCloseButton:SetWidth(100)
-rebuffCloseButton:SetHeight(24)
-rebuffCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
-rebuffCloseButton:SetText("Cerrar")
-rebuffCloseButton:SetScript("OnClick", function()
-    rebuffFrame:Hide()
-end)
-
 local closeAuxWindows
 
 local function OpenRebuff()
@@ -2311,6 +2231,7 @@ paladinsFrame:SetMovable(true)
 paladinsFrame:EnableMouse(true)
 paladinsFrame:SetClampedToScreen(true)
 paladinsFrame:Hide()
+AddCloseButton(paladinsFrame)
 
 local paladinsDrag = CreateFrame("Frame", nil, paladinsFrame)
 paladinsDrag:SetPoint("TOPLEFT", 0, 0)
@@ -2484,15 +2405,6 @@ paladinsRefreshButton:SetScript("OnClick", function()
     UpdatePaladinsWindow()
 end)
 
-local paladinsCloseButton = CreateFrame("Button", nil, paladinsFrame, "UIPanelButtonTemplate")
-paladinsCloseButton:SetWidth(100)
-paladinsCloseButton:SetHeight(24)
-paladinsCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
-paladinsCloseButton:SetText("Cerrar")
-paladinsCloseButton:SetScript("OnClick", function()
-    paladinsFrame:Hide()
-end)
-
 local function OpenPaladins()
     if paladinsFrame:IsShown() then
         return
@@ -2595,6 +2507,7 @@ castersFrame:SetMovable(true)
 castersFrame:EnableMouse(true)
 castersFrame:SetClampedToScreen(true)
 castersFrame:Hide()
+AddCloseButton(castersFrame)
 
 local castersDrag = CreateFrame("Frame", nil, castersFrame)
 castersDrag:SetPoint("TOPLEFT", 0, 0)
@@ -2744,15 +2657,6 @@ BuffBlessCastersRefreshButton:SetScript("OnClick", function()
     UpdateCastersWindow()
 end)
 
-BuffBlessCastersCloseButton = CreateFrame("Button", nil, castersFrame, "UIPanelButtonTemplate")
-BuffBlessCastersCloseButton:SetWidth(100)
-BuffBlessCastersCloseButton:SetHeight(24)
-BuffBlessCastersCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
-BuffBlessCastersCloseButton:SetText("Cerrar")
-BuffBlessCastersCloseButton:SetScript("OnClick", function()
-    castersFrame:Hide()
-end)
-
 local function OpenCasters()
     if castersFrame:IsShown() then
         return
@@ -2803,6 +2707,49 @@ closeAuxWindows = function()
     if castersFrame:IsShown() then
         castersFrame:Hide()
     end
+end
+
+AddCloseButton(main)
+
+local mainTabs = {
+    {
+        "Plan",
+        function()
+            if not planFrame:IsShown() then
+                restoreMainOnPlanClose = main:IsShown()
+                main:Hide()
+                planFrame:Show()
+            end
+        end,
+    },
+    { "Faltantes", OpenMissing },
+    { "Normales", OpenNormals },
+    { "Paladines", OpenPaladins },
+    { "Buffeadores", OpenCasters },
+}
+
+local tabX = 16
+for _, tab in ipairs(mainTabs) do
+    local action = tab[2]
+    local button = CreateFrame("Button", nil, main)
+    button:SetWidth(86)
+    button:SetHeight(20)
+    button:SetPoint("TOPLEFT", tabX, -54)
+
+    local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    label:SetPoint("LEFT", 0, 0)
+    label:SetText(tab[1])
+    label:SetTextColor(0.9, 0.8, 0.55)
+
+    button:SetScript("OnClick", action)
+    button:SetScript("OnEnter", function()
+        label:SetTextColor(1, 0.82, 0.2)
+    end)
+    button:SetScript("OnLeave", function()
+        label:SetTextColor(0.9, 0.8, 0.55)
+    end)
+
+    tabX = tabX + 88
 end
 
 local function HandleAssign(rest)

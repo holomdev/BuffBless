@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0 - 2026-12-03
+
+- Rediseño de la ventana principal:
+  - **X** arriba a la derecha para cerrar;
+  - pestañas arriba: Plan, Faltantes, Normales, Paladines, Buffeadores;
+  - se eliminaron los botones rojos inferiores.
+- Columnas más anchas y tiempo legible (sin “27:...”).
+- Filas de 32 px y tabla que aprovecha todo el alto.
+- Las demás ventanas también tienen X y ya no muestran el botón “Cerrar” inferior.
+
 ## 0.15.1 - 2026-12-03
 
 - Corregida la alineación de los iconos de cabecera con las celdas (offset del scroll).
