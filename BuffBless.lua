@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.12.1"
+local ADDON_VERSION = "0.12.2"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -219,6 +219,18 @@ local function CasterName(caster)
     return caster
 end
 
+local function GetUnitRole(unit)
+    if not UnitGroupRolesAssigned then
+        return nil
+    end
+
+    local ok, role = pcall(UnitGroupRolesAssigned, unit)
+    if ok and role and role ~= "NONE" then
+        return role
+    end
+    return nil
+end
+
 local function GetRoster()
     local roster = {}
     local numRaid = GetNumRaidMembers()
@@ -226,8 +238,16 @@ local function GetRoster()
 
     if numRaid > 0 then
         for i = 1, numRaid do
-            local name, _, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(i)
+            local name, _, subgroup, level, class, fileName, zone, online, isDead, raidRole, isML, combatRole = GetRaidRosterInfo(i)
             if name then
+                local unit = "raid" .. i
+                local role = GetUnitRole(unit)
+                if not role and combatRole and combatRole ~= "NONE" then
+                    role = combatRole
+                end
+                if not role and raidRole == "maintank" then
+                    role = "TANK"
+                end
                 roster[#roster + 1] = {
                     name = name,
                     class = class,
@@ -236,7 +256,8 @@ local function GetRoster()
                     level = level,
                     online = online,
                     isDead = isDead,
-                    unit = "raid" .. i,
+                    unit = unit,
+                    role = role,
                 }
             end
         end
@@ -247,6 +268,7 @@ local function GetRoster()
             class = playerClass,
             fileName = playerClass,
             unit = "player",
+            role = GetUnitRole("player"),
         }
 
         for i = 1, numParty do
@@ -257,6 +279,7 @@ local function GetRoster()
                 class = class,
                 fileName = class,
                 unit = unit,
+                role = GetUnitRole(unit),
             }
         end
     else
@@ -266,6 +289,7 @@ local function GetRoster()
             class = class,
             fileName = class,
             unit = "player",
+            role = GetUnitRole("player"),
         }
     end
 
@@ -366,6 +390,10 @@ local headerName = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 headerName:SetPoint("TOPLEFT", 16, -58)
 headerName:SetText("Jugador")
 
+local headerRole = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+headerRole:SetPoint("TOPLEFT", 138, -58)
+headerRole:SetText("Rol")
+
 for index, id in ipairs(BUFF_ORDER) do
     local header = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     header:SetPoint("TOPLEFT", 212 + (index - 1) * 80, -58)
@@ -394,8 +422,13 @@ for i = 1, MAX_ROWS do
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
-    row.name:SetWidth(180)
+    row.name:SetWidth(130)
     row.name:SetJustifyH("LEFT")
+
+    row.role = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.role:SetPoint("LEFT", 138, 0)
+    row.role:SetWidth(58)
+    row.role:SetJustifyH("LEFT")
 
     row.cells = {}
     for index, id in ipairs(BUFF_ORDER) do
@@ -447,6 +480,17 @@ local function ClassColor(fileName)
     return 1, 1, 1
 end
 
+local function RoleInfo(role)
+    if role == "TANK" then
+        return "Tanque", 0.45, 0.7, 1
+    elseif role == "HEALER" then
+        return "Healer", 0.45, 1, 0.45
+    elseif role == "DAMAGER" or role == "DPS" then
+        return "DPS", 1, 0.5, 0.5
+    end
+    return "-", 0.45, 0.45, 0.45
+end
+
 local function Refresh()
     local roster = GetRoster()
     local counts = { [1] = 0, [2] = 0, [3] = 0, [4] = 0 }
@@ -488,6 +532,14 @@ local function Refresh()
                 row.name:SetTextColor(0.6, 0.6, 0.6)
             else
                 row.name:SetTextColor(ClassColor(player.fileName))
+            end
+
+            local roleText, roleR, roleG, roleB = RoleInfo(player.role)
+            row.role:SetText(roleText)
+            if dead or offline then
+                row.role:SetTextColor(0.45, 0.45, 0.45)
+            else
+                row.role:SetTextColor(roleR, roleG, roleB)
             end
 
             for _, id in ipairs(BUFF_ORDER) do

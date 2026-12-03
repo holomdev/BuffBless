@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.2 - 2026-12-03
+
+- La tabla principal muestra **Rol** al lado del nombre: Tanque, Healer o DPS.
+- Se usa `UnitGroupRolesAssigned`; si el jugador no tiene rol asignado, muestra `-`.
+- No muestra especialización: un retri aparece como DPS, no como "Retri".
+
 ## 0.12.1 - 2026-12-03
 
 - "Casters" pasa a **Buffeadores** en la UI; comando `/buffbless buffers` (alias `casters`).
