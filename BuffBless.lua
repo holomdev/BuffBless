@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.4.4"
+local ADDON_VERSION = "0.4.5"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -411,6 +411,7 @@ local PLAN_LABELS = {
 }
 
 local planFrame = CreateFrame("Frame", "BuffBlessPlanFrame", UIParent)
+local restoreMainOnPlanClose = false
 planFrame:SetWidth(460)
 planFrame:SetHeight(500)
 planFrame:SetPoint("CENTER", 30, 0)
@@ -439,6 +440,10 @@ planDrag:SetScript("OnMouseUp", function()
 end)
 planFrame:SetScript("OnHide", function()
     planFrame:StopMovingOrSizing()
+    if restoreMainOnPlanClose then
+        restoreMainOnPlanClose = false
+        main:Show()
+    end
 end)
 
 local planTitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -586,7 +591,11 @@ planButton:SetHeight(24)
 planButton:SetPoint("BOTTOMLEFT", 228, 12)
 planButton:SetText("Plan")
 planButton:SetScript("OnClick", function()
-    planFrame:Show()
+    if not planFrame:IsShown() then
+        restoreMainOnPlanClose = main:IsShown()
+        main:Hide()
+        planFrame:Show()
+    end
 end)
 
 main:SetScript("OnShow", function()
@@ -782,6 +791,10 @@ local function HandleCommand(raw)
     rest = rest or ""
 
     if cmd == "" then
+        if planFrame:IsShown() then
+            planFrame:Hide()
+            return
+        end
         if main:IsShown() then
             main:Hide()
         else
@@ -792,7 +805,13 @@ local function HandleCommand(raw)
     elseif cmd == "normal" then
         HandleNormal(rest)
     elseif cmd == "plan" then
-        planFrame:Show()
+        if planFrame:IsShown() then
+            planFrame:Hide()
+        else
+            restoreMainOnPlanClose = main:IsShown()
+            main:Hide()
+            planFrame:Show()
+        end
     elseif cmd == "planchat" then
         PrintPlan()
     elseif cmd == "clear" then

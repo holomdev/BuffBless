@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5 - 2026-12-03
+
+- Al abrir Plan desde la ventana principal, la principal se oculta.
+- Al cerrar Plan, vuelve la ventana principal.
+- `/buffbless plan` funciona como toggle y tampoco deja ventanas superpuestas.
+
 ## 0.4.4 - 2026-12-03
 
 - Ventana Plan: slots oscuros con borde en vez de botones rojos.
