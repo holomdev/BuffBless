@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 - 2026-12-03
+
+- Ventana **Normales**: lista de jugadores con 4 iconos por jugador.
+- Click en un icono asigna el normal; click en el seleccionado lo quita.
+- Botón **Normales** en la ventana principal y comando `/buffbless normals`.
+- Refresco automático cada 1 s mientras está abierta.
+- Plan, Faltantes y Normales no se superponen.
+
 ## 0.6.0 - 2026-12-03
 
 - Ventana **Faltantes** con scroll, resumen y color por motivo.

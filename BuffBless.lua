@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.6.0"
+local ADDON_VERSION = "0.7.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -1069,6 +1069,256 @@ missingButton:SetScript("OnClick", function()
     OpenMissing()
 end)
 
+local NORMAL_ROW_HEIGHT = 36
+local MAX_NORMAL_ROWS = 40
+
+local normalFrame = CreateFrame("Frame", "BuffBlessNormalFrame", UIParent)
+local restoreMainOnNormalClose = false
+normalFrame:SetWidth(520)
+normalFrame:SetHeight(500)
+normalFrame:SetPoint("CENTER")
+normalFrame:SetFrameStrata("DIALOG")
+ApplySolidBackground(normalFrame)
+normalFrame:SetMovable(true)
+normalFrame:EnableMouse(true)
+normalFrame:SetClampedToScreen(true)
+normalFrame:Hide()
+
+local normalDrag = CreateFrame("Frame", nil, normalFrame)
+normalDrag:SetPoint("TOPLEFT", 0, 0)
+normalDrag:SetPoint("TOPRIGHT", 0, 0)
+normalDrag:SetHeight(34)
+normalDrag:SetFrameLevel(normalFrame:GetFrameLevel() + 1)
+normalDrag:EnableMouse(true)
+normalDrag:RegisterForDrag("LeftButton")
+normalDrag:SetScript("OnDragStart", function()
+    normalFrame:StartMoving()
+end)
+normalDrag:SetScript("OnDragStop", function()
+    normalFrame:StopMovingOrSizing()
+end)
+normalDrag:SetScript("OnMouseUp", function()
+    normalFrame:StopMovingOrSizing()
+end)
+
+normalFrame:SetScript("OnHide", function()
+    normalFrame:StopMovingOrSizing()
+    if restoreMainOnNormalClose then
+        restoreMainOnNormalClose = false
+        main:Show()
+    end
+end)
+
+local normalTitle = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+normalTitle:SetPoint("TOP", 0, -14)
+normalTitle:SetText("BuffBless - Normales")
+
+local normalSubtitle = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+normalSubtitle:SetPoint("TOP", normalTitle, "BOTTOM", 0, -6)
+normalSubtitle:SetText("Click en un icono para asignar el normal a ese jugador.")
+
+local normalHeaderName = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+normalHeaderName:SetPoint("TOPLEFT", 16, -58)
+normalHeaderName:SetText("Jugador")
+
+for index, id in ipairs(BUFF_ORDER) do
+    local header = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    header:SetPoint("TOPLEFT", 140 + (index - 1) * 40, -58)
+    header:SetText(BLESSINGS[id].short)
+end
+
+local normalScroll = CreateFrame("ScrollFrame", nil, normalFrame, "UIPanelScrollFrameTemplate")
+normalScroll:SetPoint("TOPLEFT", 12, -74)
+normalScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+
+local normalContent = CreateFrame("Frame", nil, normalScroll)
+normalContent:SetWidth(460)
+normalContent:SetHeight(1)
+normalScroll:SetScrollChild(normalContent)
+
+local normalRows = {}
+local UpdateNormalsWindow
+
+local function ToggleNormal(playerName, id)
+    EnsureDB()
+    if BuffBlessDB.normal[playerName] == id then
+        BuffBlessDB.normal[playerName] = nil
+    else
+        BuffBlessDB.normal[playerName] = id
+    end
+    if UpdateNormalsWindow then
+        UpdateNormalsWindow()
+    end
+end
+
+for i = 1, MAX_NORMAL_ROWS do
+    local row = CreateFrame("Frame", nil, normalContent)
+    row:SetWidth(460)
+    row:SetHeight(NORMAL_ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * NORMAL_ROW_HEIGHT)
+
+    row.bg = row:CreateTexture(nil, "BACKGROUND")
+    row.bg:SetAllPoints(row)
+    row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.name:SetPoint("LEFT", 4, 0)
+    row.name:SetWidth(120)
+    row.name:SetJustifyH("LEFT")
+
+    row.slots = {}
+    for index, id in ipairs(BUFF_ORDER) do
+        local buffId = id
+        local slot = CreateFrame("Button", nil, row)
+        slot:SetWidth(30)
+        slot:SetHeight(30)
+        slot:SetPoint("LEFT", 140 + (index - 1) * 40, 0)
+        slot:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true,
+            tileSize = 8,
+            edgeSize = 12,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        })
+        slot:SetBackdropColor(0.05, 0.05, 0.07, 1)
+        slot:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+
+        slot.icon = slot:CreateTexture(nil, "ARTWORK")
+        slot.icon:SetWidth(22)
+        slot.icon:SetHeight(22)
+        slot.icon:SetPoint("CENTER")
+        slot.icon:SetTexture(BLESSINGS[buffId].icon)
+
+        slot:SetScript("OnClick", function()
+            if row.playerName then
+                ToggleNormal(row.playerName, buffId)
+            end
+        end)
+
+        slot:SetScript("OnEnter", function(self)
+            EnsureDB()
+            local selected = row.playerName and BuffBlessDB.normal[row.playerName] == buffId
+            self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(BLESSINGS[buffId].label)
+            GameTooltip:AddLine(selected and "Click para quitar" or "Click para asignar")
+            GameTooltip:Show()
+        end)
+
+        slot:SetScript("OnLeave", function(self)
+            EnsureDB()
+            local selected = row.playerName and BuffBlessDB.normal[row.playerName] == buffId
+            if selected then
+                self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            else
+                self:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+            end
+            GameTooltip:Hide()
+        end)
+
+        row.slots[buffId] = slot
+    end
+
+    normalRows[i] = row
+end
+
+UpdateNormalsWindow = function()
+    EnsureDB()
+    local roster = GetRoster()
+    normalContent:SetHeight(math.max(#roster * NORMAL_ROW_HEIGHT, NORMAL_ROW_HEIGHT))
+
+    for i = 1, MAX_NORMAL_ROWS do
+        local row = normalRows[i]
+        local player = roster[i]
+
+        if player then
+            row.playerName = player.name
+            row.name:SetText(player.name)
+
+            local color = player.fileName and RAID_CLASS_COLORS and RAID_CLASS_COLORS[player.fileName]
+            if color then
+                row.name:SetTextColor(color.r, color.g, color.b)
+            else
+                row.name:SetTextColor(1, 1, 1)
+            end
+
+            for _, id in ipairs(BUFF_ORDER) do
+                local slot = row.slots[id]
+                local selected = BuffBlessDB.normal[player.name] == id
+                slot.icon:SetAlpha(selected and 1 or 0.35)
+                if selected then
+                    slot:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+                else
+                    slot:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+                end
+            end
+
+            row:Show()
+        else
+            row.playerName = nil
+            row:Hide()
+        end
+    end
+end
+
+normalFrame:SetScript("OnShow", function()
+    UpdateNormalsWindow()
+end)
+
+local normalElapsed = 0
+normalFrame:SetScript("OnUpdate", function(_, elapsed)
+    normalElapsed = normalElapsed + elapsed
+    if normalElapsed >= 1 then
+        normalElapsed = 0
+        UpdateNormalsWindow()
+    end
+end)
+
+local normalClearButton = CreateFrame("Button", nil, normalFrame, "UIPanelButtonTemplate")
+normalClearButton:SetWidth(100)
+normalClearButton:SetHeight(24)
+normalClearButton:SetPoint("BOTTOMLEFT", 16, 12)
+normalClearButton:SetText("Limpiar")
+normalClearButton:SetScript("OnClick", function()
+    EnsureDB()
+    BuffBlessDB.normal = {}
+    UpdateNormalsWindow()
+end)
+
+local normalCloseButton = CreateFrame("Button", nil, normalFrame, "UIPanelButtonTemplate")
+normalCloseButton:SetWidth(100)
+normalCloseButton:SetHeight(24)
+normalCloseButton:SetPoint("BOTTOMRIGHT", -16, 12)
+normalCloseButton:SetText("Cerrar")
+normalCloseButton:SetScript("OnClick", function()
+    normalFrame:Hide()
+end)
+
+local function OpenNormals()
+    if normalFrame:IsShown() then
+        return
+    end
+    if planFrame:IsShown() then
+        planFrame:Hide()
+    end
+    if missingFrame:IsShown() then
+        missingFrame:Hide()
+    end
+    restoreMainOnNormalClose = main:IsShown()
+    main:Hide()
+    normalFrame:Show()
+end
+
+local normalButton = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
+normalButton:SetWidth(100)
+normalButton:SetHeight(24)
+normalButton:SetPoint("BOTTOMLEFT", 420, 12)
+normalButton:SetText("Normales")
+normalButton:SetScript("OnClick", function()
+    OpenNormals()
+end)
+
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
     if not first then
@@ -1120,6 +1370,9 @@ local function HandleNormal(rest)
 
     BuffBlessDB.normal[player.name] = id
     Print(string.format("Normal: %s -> %s (10 min).", player.name, BLESSINGS[id].en))
+    if normalFrame:IsShown() then
+        UpdateNormalsWindow()
+    end
 end
 
 local function HandleCommand(raw)
@@ -1129,6 +1382,10 @@ local function HandleCommand(raw)
     rest = rest or ""
 
     if cmd == "" then
+        if normalFrame:IsShown() then
+            normalFrame:Hide()
+            return
+        end
         if missingFrame:IsShown() then
             missingFrame:Hide()
             return
@@ -1146,12 +1403,21 @@ local function HandleCommand(raw)
         HandleAssign(rest)
     elseif cmd == "normal" then
         HandleNormal(rest)
+    elseif cmd == "normals" then
+        if normalFrame:IsShown() then
+            normalFrame:Hide()
+        else
+            OpenNormals()
+        end
     elseif cmd == "plan" then
         if planFrame:IsShown() then
             planFrame:Hide()
         else
             if missingFrame:IsShown() then
                 missingFrame:Hide()
+            end
+            if normalFrame:IsShown() then
+                normalFrame:Hide()
             end
             restoreMainOnPlanClose = main:IsShown()
             main:Hide()
@@ -1163,6 +1429,9 @@ local function HandleCommand(raw)
         if missingFrame:IsShown() then
             missingFrame:Hide()
         else
+            if normalFrame:IsShown() then
+                normalFrame:Hide()
+            end
             OpenMissing()
         end
     elseif cmd == "missingchat" then
@@ -1171,6 +1440,9 @@ local function HandleCommand(raw)
         BuffBlessDB.assign = {}
         BuffBlessDB.normal = {}
         UpdatePlanRows()
+        if normalFrame:IsShown() then
+            UpdateNormalsWindow()
+        end
         Print("Plan cleared.")
     elseif cmd == "scan" then
         Refresh()
@@ -1199,6 +1471,9 @@ local function HandleCommand(raw)
     elseif cmd == "reset" then
         BuffBlessDB = { version = 1, assign = {}, normal = {} }
         UpdatePlanRows()
+        if normalFrame:IsShown() then
+            UpdateNormalsWindow()
+        end
         Print("DB reset.")
     elseif cmd == "resetpos" then
         main:ClearAllPoints()
@@ -1209,6 +1484,7 @@ local function HandleCommand(raw)
         Print("  /buffbless                      open/close")
         Print("  /buffbless assign <buff> <class>")
         Print("  /buffbless normal <buff> <player>")
+        Print("  /buffbless normals")
         Print("  /buffbless plan")
         Print("  /buffbless planchat")
         Print("  /buffbless missing")
