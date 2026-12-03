@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 - 2026-12-03
+
+- Botón de casteo por fila en **Faltantes** (`SecureActionButtonTemplate`).
+- Castea el superior o el normal según corresponda, fuera de combate.
+- En combate los botones se ocultan para no castear con datos viejos.
+- Se ocultan para muerto/offline/fuera de rango/not in group.
+- Eventos `PLAYER_REGEN_DISABLED`/`ENABLED` actualizan la ventana.
+
 ## 0.7.1 - 2026-12-03
 
 - La ventana Normales usa los iconos de las bendiciones **normales** (10 min).

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.7.1"
+local ADDON_VERSION = "0.8.0"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -935,6 +935,10 @@ local missingHeaderReason = missingFrame:CreateFontString(nil, "OVERLAY", "GameF
 missingHeaderReason:SetPoint("TOPLEFT", 252, -66)
 missingHeaderReason:SetText("Motivo")
 
+local missingHeaderCast = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+missingHeaderCast:SetPoint("TOPLEFT", 400, -66)
+missingHeaderCast:SetText("Castear")
+
 local missingScroll = CreateFrame("ScrollFrame", nil, missingFrame, "UIPanelScrollFrameTemplate")
 missingScroll:SetPoint("TOPLEFT", 12, -82)
 missingScroll:SetPoint("BOTTOMRIGHT", -34, 44)
@@ -972,10 +976,77 @@ for i = 1, MAX_MISSING_ROWS do
 
     row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.reason:SetPoint("LEFT", 252, 0)
-    row.reason:SetWidth(200)
+    row.reason:SetWidth(140)
     row.reason:SetJustifyH("LEFT")
 
+    row.cast = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
+    row.cast:SetWidth(22)
+    row.cast:SetHeight(22)
+    row.cast:SetPoint("LEFT", 400, 0)
+    row.cast:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 12,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    row.cast:SetBackdropColor(0.05, 0.05, 0.07, 1)
+    row.cast:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+    row.cast:RegisterForClicks("LeftButtonUp")
+    row.cast:SetAttribute("type", "spell")
+
+    row.cast.icon = row.cast:CreateTexture(nil, "ARTWORK")
+    row.cast.icon:SetWidth(18)
+    row.cast.icon:SetHeight(18)
+    row.cast.icon:SetPoint("CENTER")
+
+    row.cast:SetScript("OnEnter", function(self)
+        if self.spellName then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine("Castear " .. self.spellName)
+            GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
+            GameTooltip:AddLine("Click para buffear", 0.75, 0.75, 0.75)
+            GameTooltip:Show()
+        end
+    end)
+    row.cast:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    row.cast:Hide()
+
     missingRows[i] = row
+end
+
+local function UpdateCastButton(cast, entry)
+    if InCombatLockdown() or not entry or not entry.player.unit then
+        cast:Hide()
+        return
+    end
+
+    if entry.code == "dead" or entry.code == "offline" or entry.code == "range" or entry.code == "notgroup" then
+        cast:Hide()
+        return
+    end
+
+    local id = entry.buffId
+    local spellID = (entry.kind == "normal") and BLESSINGS[id].spells[1] or BLESSINGS[id].spells[2]
+    local spellName = GetSpellInfo(spellID)
+    if not spellName then
+        cast:Hide()
+        return
+    end
+    if IsSpellKnown and not IsSpellKnown(spellID) then
+        cast:Hide()
+        return
+    end
+
+    cast:SetAttribute("spell", spellName)
+    cast:SetAttribute("unit", entry.player.unit)
+    cast.spellName = spellName
+    cast.unitName = entry.player.name
+    cast.icon:SetTexture((entry.kind == "normal") and BLESSINGS[id].normalIcon or BLESSINGS[id].icon)
+    cast:Show()
 end
 
 local function UpdateMissingWindow()
@@ -1016,8 +1087,10 @@ local function UpdateMissingWindow()
             local reasonColor = REASON_COLORS[entry.code] or { 1, 1, 1 }
             row.reason:SetTextColor(reasonColor[1], reasonColor[2], reasonColor[3])
 
+            UpdateCastButton(row.cast, entry)
             row:Show()
         else
+            row.cast:Hide()
             row:Hide()
         end
     end
@@ -1032,6 +1105,15 @@ missingFrame:SetScript("OnUpdate", function(_, elapsed)
     missingElapsed = missingElapsed + elapsed
     if missingElapsed >= 1 then
         missingElapsed = 0
+        UpdateMissingWindow()
+    end
+end)
+
+local combatEvents = CreateFrame("Frame")
+combatEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
+combatEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+combatEvents:SetScript("OnEvent", function()
+    if missingFrame:IsShown() then
         UpdateMissingWindow()
     end
 end)
