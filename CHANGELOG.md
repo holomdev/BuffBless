@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 - 2026-12-03
+
+- Interfaz de comandos en inglés: `kings`, `might`, `wisdom`, `sanctuary`; clases en inglés.
+- Se quitaron los alias en español.
+- `clearplan` pasa a `clear`; la salida del plan usa nombres en inglés.
+
 ## 0.3.0 - 2026-12-03
 
 - Modelo local de plan: `BuffBlessDB.assign[clase]` y `BuffBlessDB.normal[jugador]`.

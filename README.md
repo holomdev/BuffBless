@@ -4,7 +4,7 @@ Addon de bendiciones de paladín para **WoW 3.3.5a (WotLK)**. El objetivo es que
 revisar buffs en una raid deje de ser un trabajo mental: quién da qué, quién perdió el buff y
 qué se puede hacer en ese momento.
 
-**Estado:** `0.3.0` (detección + plan local por comandos). El diseño de UX se documentará
+**Estado:** `0.3.1` (detección + plan local por comandos en inglés). El diseño de UX se documentará
 en `docs/` en la próxima iteración.
 
 **Repo:** https://github.com/holomdev/BuffBless
@@ -84,20 +84,27 @@ Alternativa: `gh auth setup-git` y reintentar `git push`.
 ## Uso
 
 ```
-/buffbless                          abre/cierra la ventana
-/buffbless assign <buff> <clase>    asigna un superior a una clase
-/buffbless normal <buff> <jugador>  asigna un normal a un jugador
-/buffbless plan                     muestra el plan
-/buffbless clearplan                borra el plan
-/buffbless scan                     actualiza la tabla
-/buffbless debug                    lista los buffs del jugador y si los reconoce
-/buffbless help                     ayuda
-/buffbless resetpos                 centra la ventana
-/buffbless reset                    resetea BuffBlessDB
+/buffbless                          open/close
+/buffbless assign <buff> <class>    greater assignment
+/buffbless normal <buff> <player>   normal assignment
+/buffbless plan                     show plan
+/buffbless clear                    clear plan
+/buffbless scan                     refresh table
+/buffbless debug                    list player buffs and mapping
+/buffbless help                     help
+/buffbless resetpos                 center window
+/buffbless reset                    reset BuffBlessDB
 ```
 
-Buffs: `reyes`, `poder`, `sabiduria`, `santuario`.
-Clases: `warrior`, `paladin`, `priest`, `druid`, `deathknight`, `hunter`, `mage`, `warlock`, `shaman`, `rogue`.
+Buffs: `kings`, `might`, `wisdom`, `sanctuary`.
+Classes: `warrior`, `paladin`, `priest`, `druid`, `deathknight`, `hunter`, `mage`, `warlock`, `shaman`, `rogue`.
+
+Examples:
+
+```
+/buffbless assign kings warrior
+/buffbless normal wisdom Thalos
+```
 
 `/bbl` es alias de `/buffbless`.
 

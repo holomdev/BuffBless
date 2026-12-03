@@ -1,15 +1,15 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.3.0"
+local ADDON_VERSION = "0.3.1"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
 local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduria, Santuario
 
 local BLESSINGS = {
-    [1] = { key = "WISDOM", label = "Sabiduria", short = "Sab.", spells = { 19742, 25894 } },
-    [2] = { key = "MIGHT", label = "Poder", short = "Poder", spells = { 19740, 25782 } },
-    [3] = { key = "KINGS", label = "Reyes", short = "Reyes", spells = { 20217, 25898 } },
-    [4] = { key = "SANCTUARY", label = "Santuario", short = "Sant.", spells = { 20911, 25899 } },
+    [1] = { key = "WISDOM", label = "Sabiduria", short = "Sab.", en = "Wisdom", spells = { 19742, 25894 } },
+    [2] = { key = "MIGHT", label = "Poder", short = "Poder", en = "Might", spells = { 19740, 25782 } },
+    [3] = { key = "KINGS", label = "Reyes", short = "Reyes", en = "Kings", spells = { 20217, 25898 } },
+    [4] = { key = "SANCTUARY", label = "Santuario", short = "Sant.", en = "Sanctuary", spells = { 20911, 25899 } },
 }
 
 BuffBlessDB = BuffBlessDB or {}
@@ -411,9 +411,9 @@ events:RegisterEvent("UNIT_AURA")
 
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
-        Print("cargado v" .. ADDON_VERSION)
+        Print("loaded v" .. ADDON_VERSION)
     elseif event == "PLAYER_LOGIN" then
-        Print("cargado v" .. ADDON_VERSION .. ". Comando: /buffbless (o /bbl).")
+        Print("loaded v" .. ADDON_VERSION .. ". Command: /buffbless (or /bbl).")
     elseif event == "RAID_ROSTER_UPDATE" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
         if main:IsShown() then
             Refresh()
@@ -428,37 +428,24 @@ local CLASS_ORDER = {
     "HUNTER", "MAGE", "WARLOCK", "SHAMAN", "ROGUE",
 }
 
-local CLASS_LABELS = {
-    WARRIOR = "Guerrero",
-    PALADIN = "Paladin",
-    PRIEST = "Sacerdote",
-    DRUID = "Druida",
-    DEATHKNIGHT = "Caballero de la Muerte",
-    HUNTER = "Cazador",
-    MAGE = "Mago",
-    WARLOCK = "Brujo",
-    SHAMAN = "Chaman",
-    ROGUE = "Picaro",
-}
-
 local CLASS_ALIASES = {
-    warrior = "WARRIOR", guerrero = "WARRIOR",
+    warrior = "WARRIOR",
     paladin = "PALADIN",
-    priest = "PRIEST", sacerdote = "PRIEST",
-    druid = "DRUID", druida = "DRUID",
-    deathknight = "DEATHKNIGHT", dk = "DEATHKNIGHT", caballero = "DEATHKNIGHT",
-    hunter = "HUNTER", cazador = "HUNTER",
-    mage = "MAGE", mago = "MAGE",
-    warlock = "WARLOCK", brujo = "WARLOCK",
-    shaman = "SHAMAN", chaman = "SHAMAN",
-    rogue = "ROGUE", picaro = "ROGUE",
+    priest = "PRIEST",
+    druid = "DRUID",
+    deathknight = "DEATHKNIGHT", dk = "DEATHKNIGHT",
+    hunter = "HUNTER",
+    mage = "MAGE",
+    warlock = "WARLOCK",
+    shaman = "SHAMAN",
+    rogue = "ROGUE",
 }
 
 local BUFF_ALIASES = {
-    reyes = 3, rey = 3, kings = 3,
-    poder = 2, might = 2,
-    sabiduria = 1, wisdom = 1, sab = 1,
-    santuario = 4, sanctuary = 4, santo = 4,
+    kings = 3, king = 3,
+    might = 2,
+    wisdom = 1,
+    sanctuary = 4, sanc = 4,
 }
 
 local function NormalizeToken(value)
@@ -509,19 +496,19 @@ local function PrintPlan()
     for _, class in ipairs(CLASS_ORDER) do
         local id = assign[class]
         if id then
-            lines[#lines + 1] = string.format("  %s: %s (S)", CLASS_LABELS[class], BLESSINGS[id].label)
+            lines[#lines + 1] = string.format("  %s: %s (G)", class, BLESSINGS[id].en)
         end
     end
 
     local normals = {}
     for player, id in pairs(normal) do
-        normals[#normals + 1] = string.format("  %s: %s (N)", player, BLESSINGS[id].label)
+        normals[#normals + 1] = string.format("  %s: %s (N)", player, BLESSINGS[id].en)
     end
     table.sort(normals)
 
-    Print("Plan (solo tuyo):")
+    Print("Plan:")
     if #lines == 0 and #normals == 0 then
-        Print("  (vacio) Usa /buffbless assign reyes warrior")
+        Print("  (empty) Use /buffbless assign kings warrior")
         return
     end
 
@@ -529,7 +516,7 @@ local function PrintPlan()
         Print(line)
     end
     if #normals > 0 then
-        Print("Normales:")
+        Print("Normals:")
         for _, line in ipairs(normals) do
             Print(line)
         end
@@ -539,7 +526,7 @@ end
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
     if not first then
-        Print("uso: /buffbless assign <buff> <clase>")
+        Print("usage: /buffbless assign <buff> <class>")
         return
     end
 
@@ -551,28 +538,28 @@ local function HandleAssign(rest)
     end
 
     if not id then
-        Print("buff invalido. Usa: reyes, poder, sabiduria, santuario.")
+        Print("invalid buff. Use: kings, might, wisdom, sanctuary.")
         return
     end
     if not class then
-        Print("clase invalida. Usa: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue.")
+        Print("invalid class. Use: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue.")
         return
     end
 
     BuffBlessDB.assign[class] = id
-    Print(string.format("Asignado: %s -> %s (superior).", CLASS_LABELS[class], BLESSINGS[id].label))
+    Print(string.format("Assigned: %s -> %s (greater).", class, BLESSINGS[id].en))
 end
 
 local function HandleNormal(rest)
     local buffToken, playerName = string.match(rest or "", "^(%S+)%s+(.+)$")
     if not buffToken or not playerName then
-        Print("uso: /buffbless normal <buff> <jugador>")
+        Print("usage: /buffbless normal <buff> <player>")
         return
     end
 
     local id = ResolveBuff(buffToken)
     if not id then
-        Print("buff invalido. Usa: reyes, poder, sabiduria, santuario.")
+        Print("invalid buff. Use: kings, might, wisdom, sanctuary.")
         return
     end
 
@@ -581,12 +568,12 @@ local function HandleNormal(rest)
 
     local player = FindPlayer(playerName)
     if not player then
-        Print("no encuentro a '" .. playerName .. "' en el grupo/raid.")
+        Print("player '" .. playerName .. "' not found in party/raid.")
         return
     end
 
     BuffBlessDB.normal[player.name] = id
-    Print(string.format("Normal: %s -> %s (10 min).", player.name, BLESSINGS[id].label))
+    Print(string.format("Normal: %s -> %s (10 min).", player.name, BLESSINGS[id].en))
 end
 
 local function HandleCommand(raw)
@@ -606,13 +593,13 @@ local function HandleCommand(raw)
         HandleNormal(rest)
     elseif cmd == "plan" then
         PrintPlan()
-    elseif cmd == "clearplan" then
+    elseif cmd == "clear" then
         BuffBlessDB.assign = {}
         BuffBlessDB.normal = {}
-        Print("Plan limpiado.")
+        Print("Plan cleared.")
     elseif cmd == "scan" then
         Refresh()
-        Print("escaneo actualizado.")
+        Print("scan updated.")
     elseif cmd == "debug" then
         local found = false
         for i = 1, 40 do
@@ -622,33 +609,33 @@ local function HandleCommand(raw)
             end
             found = true
             local mapped = spellNameToBuff[name]
-            Print(string.format("%s | %s | %s", name, CasterName(caster), mapped and ("buff " .. mapped.id) or "SIN MAPEAR"))
+            Print(string.format("%s | %s | %s", name, CasterName(caster), mapped and ("buff " .. mapped.id) or "UNMAPPED"))
         end
         if not found then
-            Print("no hay buffs en el jugador.")
+            Print("no buffs on player.")
         end
     elseif cmd == "reset" then
         BuffBlessDB = { version = 1, assign = {}, normal = {} }
-        Print("DB reseteada.")
+        Print("DB reset.")
     elseif cmd == "resetpos" then
         main:ClearAllPoints()
         main:SetPoint("CENTER")
-        Print("ventana centrada.")
+        Print("window centered.")
     elseif cmd == "help" then
-        Print("Comandos:")
-        Print("  /buffbless                      abrir/cerrar")
-        Print("  /buffbless assign <buff> <clase>")
-        Print("  /buffbless normal <buff> <jugador>")
+        Print("Commands:")
+        Print("  /buffbless                      open/close")
+        Print("  /buffbless assign <buff> <class>")
+        Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless plan")
-        Print("  /buffbless clearplan")
+        Print("  /buffbless clear")
         Print("  /buffbless scan")
         Print("  /buffbless debug")
         Print("  /buffbless resetpos")
         Print("  /buffbless reset")
-        Print("Buffs: reyes, poder, sabiduria, santuario")
-        Print("Clases: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue")
+        Print("Buffs: kings, might, wisdom, sanctuary")
+        Print("Classes: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue")
     else
-        Print("comando no reconocido. Usa /buffbless help.")
+        Print("unknown command. Use /buffbless help.")
     end
 end
 
