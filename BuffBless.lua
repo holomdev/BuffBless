@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.4.2"
+local ADDON_VERSION = "0.4.3"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -447,7 +447,7 @@ planTitle:SetText("BuffBless - Plan")
 
 local planSubtitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 planSubtitle:SetPoint("TOP", planTitle, "BOTTOM", 0, -6)
-planSubtitle:SetText("Click en una clase para cambiar el buff.")
+planSubtitle:SetText("Click en el icono para cambiar el buff.")
 
 local planRows = {}
 local UpdatePlanRows
@@ -485,11 +485,30 @@ for index, class in ipairs(CLASS_ORDER) do
     row.name:SetText(PLAN_LABELS[class])
 
     row.button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-    row.button:SetWidth(150)
+    row.button:SetWidth(48)
     row.button:SetHeight(24)
-    row.button:SetPoint("LEFT", 250, 0)
+    row.button:SetPoint("LEFT", 300, 0)
+
+    row.button.icon = row.button:CreateTexture(nil, "ARTWORK")
+    row.button.icon:SetWidth(20)
+    row.button.icon:SetHeight(20)
+    row.button.icon:SetPoint("CENTER")
+    row.button.icon:Hide()
+
     row.button:SetScript("OnClick", function()
         CyclePlanBuff(classToken)
+    end)
+
+    row.button:SetScript("OnEnter", function(self)
+        local id = BuffBlessDB.assign[classToken]
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(id and BLESSINGS[id].label or "Sin asignar")
+        GameTooltip:AddLine("Click para cambiar")
+        GameTooltip:Show()
+    end)
+
+    row.button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
     end)
 
     planRows[class] = row
@@ -499,7 +518,15 @@ UpdatePlanRows = function()
     EnsureDB()
     for _, class in ipairs(CLASS_ORDER) do
         local id = BuffBlessDB.assign[class]
-        planRows[class].button:SetText(id and BLESSINGS[id].label or "-")
+        local button = planRows[class].button
+        if id then
+            button.icon:SetTexture(BLESSINGS[id].icon)
+            button.icon:Show()
+            button:SetText("")
+        else
+            button.icon:Hide()
+            button:SetText("-")
+        end
     end
 end
 

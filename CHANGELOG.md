@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 - 2026-12-03
+
+- La ventana Plan muestra el **icono** del buff en vez del texto.
+- Tooltip del icono con el nombre y "Click para cambiar".
+
 ## 0.4.2 - 2026-12-03
 
 - Fix: `BuffBlessDB.assign` quedaba `nil` con SavedVariables viejas (creadas antes de 0.3.0).
