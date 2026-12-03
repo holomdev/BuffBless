@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.3 - 2026-12-03
+
+- Se dejó de mostrar la especialización (Affli/Destro/Retri/etc.).
+- La columna **Rol** ahora muestra solo **Tanque / Healer / DPS**, inferido del árbol de talentos.
+- Un brujo aflicción ya no puede aparecer como Destro: todos los brujos son DPS.
+- Si el servidor entrega un rol de grupo, ese rol tiene prioridad sobre los talentos.
+
 ## 0.13.2 - 2026-12-03
 
 - Fix de carga real: el archivo superaba el límite de **200 variables locales** de Lua 5.1.

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.13.2"
+local ADDON_VERSION = "0.13.3"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 28
@@ -392,7 +392,7 @@ headerName:SetText("Jugador")
 
 local headerRole = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 headerRole:SetPoint("TOPLEFT", 138, -58)
-headerRole:SetText("Spec")
+headerRole:SetText("Rol")
 
 for index, id in ipairs(BUFF_ORDER) do
     local header = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -491,56 +491,56 @@ local function RoleInfo(role)
     return "-", 0.45, 0.45, 0.45
 end
 
-local SPEC_INFO = {
+local SPEC_ROLE = {
     WARRIOR = {
-        [1] = { label = "Arms", role = "DAMAGER" },
-        [2] = { label = "Fury", role = "DAMAGER" },
-        [3] = { label = "Prot", role = "TANK" },
+        [1] = "DAMAGER",
+        [2] = "DAMAGER",
+        [3] = "TANK",
     },
     PALADIN = {
-        [1] = { label = "Holy", role = "HEALER" },
-        [2] = { label = "Prot", role = "TANK" },
-        [3] = { label = "Retri", role = "DAMAGER" },
+        [1] = "HEALER",
+        [2] = "TANK",
+        [3] = "DAMAGER",
     },
     HUNTER = {
-        [1] = { label = "BM", role = "DAMAGER" },
-        [2] = { label = "Marks", role = "DAMAGER" },
-        [3] = { label = "Surv", role = "DAMAGER" },
+        [1] = "DAMAGER",
+        [2] = "DAMAGER",
+        [3] = "DAMAGER",
     },
     ROGUE = {
-        [1] = { label = "Assa", role = "DAMAGER" },
-        [2] = { label = "Combat", role = "DAMAGER" },
-        [3] = { label = "Sub", role = "DAMAGER" },
+        [1] = "DAMAGER",
+        [2] = "DAMAGER",
+        [3] = "DAMAGER",
     },
     PRIEST = {
-        [1] = { label = "Disc", role = "HEALER" },
-        [2] = { label = "Holy", role = "HEALER" },
-        [3] = { label = "Shadow", role = "DAMAGER" },
+        [1] = "HEALER",
+        [2] = "HEALER",
+        [3] = "DAMAGER",
     },
     DEATHKNIGHT = {
-        [1] = { label = "Blood", role = "TANK" },
-        [2] = { label = "Frost", role = "DAMAGER" },
-        [3] = { label = "Unholy", role = "DAMAGER" },
+        [1] = "TANK",
+        [2] = "DAMAGER",
+        [3] = "DAMAGER",
     },
     SHAMAN = {
-        [1] = { label = "Ele", role = "DAMAGER" },
-        [2] = { label = "Enh", role = "DAMAGER" },
-        [3] = { label = "Resto", role = "HEALER" },
+        [1] = "DAMAGER",
+        [2] = "DAMAGER",
+        [3] = "HEALER",
     },
     MAGE = {
-        [1] = { label = "Arcane", role = "DAMAGER" },
-        [2] = { label = "Fire", role = "DAMAGER" },
-        [3] = { label = "Frost", role = "DAMAGER" },
+        [1] = "DAMAGER",
+        [2] = "DAMAGER",
+        [3] = "DAMAGER",
     },
     WARLOCK = {
-        [1] = { label = "Affli", role = "DAMAGER" },
-        [2] = { label = "Demo", role = "DAMAGER" },
-        [3] = { label = "Destro", role = "DAMAGER" },
+        [1] = "DAMAGER",
+        [2] = "DAMAGER",
+        [3] = "DAMAGER",
     },
     DRUID = {
-        [1] = { label = "Balance", role = "DAMAGER" },
-        [2] = { label = "Feral", role = "DAMAGER" },
-        [3] = { label = "Resto", role = "HEALER" },
+        [1] = "DAMAGER",
+        [2] = "DAMAGER",
+        [3] = "HEALER",
     },
 }
 
@@ -578,8 +578,8 @@ local function ScanTalents(class)
         return nil
     end
 
-    local specs = SPEC_INFO[class]
-    return specs and specs[bestTab] or nil
+    local roles = SPEC_ROLE[class]
+    return roles and roles[bestTab] or nil
 end
 
 local function RequestInspect(player)
@@ -601,11 +601,10 @@ local function RequestInspect(player)
     end
 
     if player.name == UnitName("player") then
-        local ok, spec = pcall(ScanTalents, player.fileName)
-        if ok and spec then
+        local ok, role = pcall(ScanTalents, player.fileName)
+        if ok and role then
             BuffBlessSpecCache[player.name] = {
-                label = spec.label,
-                role = spec.role,
+                role = role,
                 at = GetTime(),
             }
         end
@@ -614,7 +613,7 @@ local function RequestInspect(player)
 
     if BuffBlessPendingInspect then
         if (now - BuffBlessPendingInspect.at) > 4 then
-            BuffBlessSpecCache[BuffBlessPendingInspect.name] = { label = "-", failed = true, at = now }
+            BuffBlessSpecCache[BuffBlessPendingInspect.name] = { failed = true, at = now }
             BuffBlessPendingInspect = nil
         else
             return
@@ -679,15 +678,9 @@ local function Refresh()
                 row.name:SetTextColor(ClassColor(player.fileName))
             end
 
-            local roleText, roleR, roleG, roleB
-            local spec = BuffBlessSpecCache[player.name]
-            if spec and spec.label and spec.label ~= "-" then
-                roleText = spec.label
-                local _, r, g, b = RoleInfo(spec.role)
-                roleR, roleG, roleB = r, g, b
-            else
-                roleText, roleR, roleG, roleB = RoleInfo(player.role)
-            end
+            local cachedRole = BuffBlessSpecCache[player.name]
+            local role = player.role or (cachedRole and cachedRole.role)
+            local roleText, roleR, roleG, roleB = RoleInfo(role)
 
             row.role:SetText(roleText)
             if dead or offline then
@@ -738,16 +731,14 @@ inspectEvents:SetScript("OnEvent", function()
     local inspected = BuffBlessPendingInspect
     BuffBlessPendingInspect = nil
 
-    local ok, spec = pcall(ScanTalents, inspected.class)
-    if ok and spec then
+    local ok, role = pcall(ScanTalents, inspected.class)
+    if ok and role then
         BuffBlessSpecCache[inspected.name] = {
-            label = spec.label,
-            role = spec.role,
+            role = role,
             at = GetTime(),
         }
     else
         BuffBlessSpecCache[inspected.name] = {
-            label = "-",
             failed = true,
             at = GetTime(),
         }
@@ -3217,7 +3208,7 @@ local function HandleCommand(raw)
         BuffBlessSpecCache = {}
         BuffBlessPendingInspect = nil
         BuffBlessLastInspectAt = 0
-        Print("spec cache reset.")
+        Print("role cache reset.")
     elseif cmd == "debug" then
         local found = false
         for i = 1, 40 do
