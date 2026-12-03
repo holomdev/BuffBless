@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1 - 2026-12-03
+
+- Corregida la alineación de los iconos de cabecera con las celdas (offset del scroll).
+- Filas más altas (32 px) para separar nombre, tiempo y badge.
+- Tiempo y S/N con más separación.
+
 ## 0.15.0 - 2026-12-03
 
 - Escaneo compartido de 1 segundo entre tabla, HUD, Faltantes, Rebuff y Buffeadores.

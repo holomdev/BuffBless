@@ -1,8 +1,8 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.15.0"
+local ADDON_VERSION = "0.15.1"
 
 BuffBlessMaxRows = 40
-BuffBlessRowHeight = 28
+BuffBlessRowHeight = 32
 local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduria, Salvaguardia
 
 local BLESSINGS = {
@@ -392,7 +392,7 @@ for index, id in ipairs(BUFF_ORDER) do
     local header = CreateFrame("Frame", nil, main)
     header:SetWidth(18)
     header:SetHeight(18)
-    header:SetPoint("TOPLEFT", 200 + (index - 1) * 80, -58)
+    header:SetPoint("TOPLEFT", 212 + (index - 1) * 80, -56)
     header:EnableMouse(true)
 
     header.icon = header:CreateTexture(nil, "ARTWORK")
@@ -410,7 +410,7 @@ for index, id in ipairs(BUFF_ORDER) do
 end
 
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 12, -74)
+scroll:SetPoint("TOPLEFT", 12, -80)
 scroll:SetPoint("BOTTOMRIGHT", -34, 44)
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -451,10 +451,11 @@ for i = 1, BuffBlessMaxRows do
 
         cell.time = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         cell.time:SetPoint("LEFT", 22, 0)
+        cell.time:SetWidth(30)
         cell.time:SetText("-")
 
         cell.badge = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        cell.badge:SetPoint("LEFT", 54, 0)
+        cell.badge:SetPoint("LEFT", 56, 0)
         cell.badge:SetText("")
 
         cell:SetScript("OnEnter", function(self)
