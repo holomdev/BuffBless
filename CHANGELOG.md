@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 - 2026-12-03
+
+- La ventana Normales usa los iconos de las bendiciones **normales** (10 min).
+- Faltantes distingue normales con icono normal y etiqueta `(N)`.
+- Textos de propósito en Plan, Normales y Faltantes.
+
 ## 0.7.0 - 2026-12-03
 
 - Ventana **Normales**: lista de jugadores con 4 iconos por jugador.

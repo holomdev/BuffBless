@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.7.0"
+local ADDON_VERSION = "0.7.1"
 
 local MAX_ROWS = 40
 local ROW_HEIGHT = 28
@@ -30,7 +30,9 @@ local spellNameToBuff = {}
 
 for id, data in pairs(BLESSINGS) do
     local greaterName, _, greaterIcon = GetSpellInfo(data.spells[2])
+    local normalName, _, normalIcon = GetSpellInfo(data.spells[1])
     data.icon = greaterIcon or "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings"
+    data.normalIcon = normalIcon or data.icon
 
     for index, spellID in ipairs(data.spells) do
         local name = GetSpellInfo(spellID)
@@ -469,7 +471,7 @@ planTitle:SetText("BuffBless - Plan")
 
 local planSubtitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 planSubtitle:SetPoint("TOP", planTitle, "BOTTOM", 0, -6)
-planSubtitle:SetText("Click en el icono: Reyes -> Poder -> Sabiduria -> Santuario.")
+planSubtitle:SetText("Superior (30 min) para toda la clase. Click para ciclar.")
 
 local planRows = {}
 local UpdatePlanRows
@@ -917,20 +919,24 @@ local missingTitle = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNorm
 missingTitle:SetPoint("TOP", 0, -14)
 missingTitle:SetText("BuffBless - Faltantes")
 
+local missingHelp = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+missingHelp:SetPoint("TOP", missingTitle, "BOTTOM", 0, -6)
+missingHelp:SetText("Tu plan contra la realidad: qué falta y por qué.")
+
 local missingSummary = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-missingSummary:SetPoint("TOP", missingTitle, "BOTTOM", 0, -6)
+missingSummary:SetPoint("TOP", missingHelp, "BOTTOM", 0, -2)
 missingSummary:SetText("Sin datos")
 
 local missingHeaderName = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-missingHeaderName:SetPoint("TOPLEFT", 16, -58)
+missingHeaderName:SetPoint("TOPLEFT", 16, -66)
 missingHeaderName:SetText("Jugador")
 
 local missingHeaderReason = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-missingHeaderReason:SetPoint("TOPLEFT", 252, -58)
+missingHeaderReason:SetPoint("TOPLEFT", 252, -66)
 missingHeaderReason:SetText("Motivo")
 
 local missingScroll = CreateFrame("ScrollFrame", nil, missingFrame, "UIPanelScrollFrameTemplate")
-missingScroll:SetPoint("TOPLEFT", 12, -74)
+missingScroll:SetPoint("TOPLEFT", 12, -82)
 missingScroll:SetPoint("BOTTOMRIGHT", -34, 44)
 
 local missingContent = CreateFrame("Frame", nil, missingScroll)
@@ -1003,8 +1009,8 @@ local function UpdateMissingWindow()
                 row.name:SetTextColor(0.7, 0.7, 0.7)
             end
 
-            row.icon:SetTexture(BLESSINGS[entry.buffId].icon)
-            row.buff:SetText(BLESSINGS[entry.buffId].label)
+            row.icon:SetTexture(entry.kind == "normal" and BLESSINGS[entry.buffId].normalIcon or BLESSINGS[entry.buffId].icon)
+            row.buff:SetText(BLESSINGS[entry.buffId].label .. (entry.kind == "normal" and " (N)" or ""))
 
             row.reason:SetText(entry.text)
             local reasonColor = REASON_COLORS[entry.code] or { 1, 1, 1 }
@@ -1115,7 +1121,7 @@ normalTitle:SetText("BuffBless - Normales")
 
 local normalSubtitle = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 normalSubtitle:SetPoint("TOP", normalTitle, "BOTTOM", 0, -6)
-normalSubtitle:SetText("Click en un icono para asignar el normal a ese jugador.")
+normalSubtitle:SetText("Normal (10 min) por jugador; útil en clases mixtas. Click para asignar.")
 
 local normalHeaderName = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 normalHeaderName:SetPoint("TOPLEFT", 16, -58)
@@ -1188,7 +1194,7 @@ for i = 1, MAX_NORMAL_ROWS do
         slot.icon:SetWidth(22)
         slot.icon:SetHeight(22)
         slot.icon:SetPoint("CENTER")
-        slot.icon:SetTexture(BLESSINGS[buffId].icon)
+        slot.icon:SetTexture(BLESSINGS[buffId].normalIcon)
 
         slot:SetScript("OnClick", function()
             if row.playerName then
@@ -1201,7 +1207,8 @@ for i = 1, MAX_NORMAL_ROWS do
             local selected = row.playerName and BuffBlessDB.normal[row.playerName] == buffId
             self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(BLESSINGS[buffId].label)
+            GameTooltip:AddLine("Normal: " .. BLESSINGS[buffId].label)
+            GameTooltip:AddLine("10 min", 0.75, 0.75, 0.75)
             GameTooltip:AddLine(selected and "Click para quitar" or "Click para asignar")
             GameTooltip:Show()
         end)
