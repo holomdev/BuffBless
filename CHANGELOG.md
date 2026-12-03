@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 - 2026-12-03
+
+- Fondo sólido por defecto (sin transparencia).
+- Botón **Fondo** y `/buffbless solid` para alternar sólido/claro.
+- La preferencia se guarda en `BuffBlessDB.solidBackground`.
+
 ## 0.2.2 - 2026-12-03
 
 - La ventana solo se arrastra desde la barra de título, no desde las celdas.
