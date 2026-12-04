@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.2 - 2026-12-03
+
+- `UnitInRange` vuelve a ser la fuente principal, como en Grid2.
+- `IsSpellInRange` solo se usa si `UnitInRange` no devuelve dato.
+- Nuevo `/buffbless range` para ver qué responde el servidor por jugador.
+
 ## 0.22.1 - 2026-12-03
 
 - Corregida la detección de rango:

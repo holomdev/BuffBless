@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.22.1"
+local ADDON_VERSION = "0.22.2"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -1053,21 +1053,17 @@ end
 local REASON_ORDER = { dead = 1, offline = 2, range = 3, expired = 4, lost = 5, never = 6, notgroup = 7 }
 
 local function IsOutOfRange(player, id)
-    local spellName = GetSpellInfo(id)
-    if spellName and IsSpellInRange then
-        local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
-        if ok then
-            if inRange == 0 then
-                return true
-            elseif inRange == 1 then
-                return false
-            end
+    if UnitInRange then
+        local ok, inRange = pcall(UnitInRange, player.unit)
+        if ok and inRange ~= nil then
+            return inRange == false
         end
     end
 
-    if UnitInRange then
-        local ok, inRange = pcall(UnitInRange, player.unit)
-        if ok and inRange == false then
+    local spellName = GetSpellInfo(id)
+    if spellName and IsSpellInRange then
+        local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
+        if ok and inRange == 0 then
             return true
         end
     end
@@ -3046,6 +3042,19 @@ local function HandleCommand(raw)
     elseif cmd == "scan" then
         Refresh(true)
         Print("scan updated.")
+    elseif cmd == "range" then
+        local spellName = GetSpellInfo(20217)
+        for _, player in ipairs(GetRoster()) do
+            local ok, inRange, checked = pcall(UnitInRange, player.unit)
+            local okSpell, spellRange = pcall(IsSpellInRange, spellName, player.unit)
+            Print(string.format(
+                "%s: UnitInRange=%s checked=%s spell=%s",
+                player.name,
+                tostring(ok and inRange or "error"),
+                tostring(checked),
+                tostring(okSpell and spellRange or "error")
+            ))
+        end
     elseif cmd == "debug" then
         local found = false
         for i = 1, 40 do
@@ -3096,6 +3105,7 @@ local function HandleCommand(raw)
         Print("  /buffbless missingchat")
         Print("  /buffbless clear")
         Print("  /buffbless scan")
+        Print("  /buffbless range")
         Print("  /buffbless debug")
         Print("  /buffbless dump")
         Print("  /buffbless resetpos")
