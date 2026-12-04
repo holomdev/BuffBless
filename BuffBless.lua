@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.17.1"
+local ADDON_VERSION = "0.18.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -329,7 +329,7 @@ end
 
 local main = CreateFrame("Frame", "BuffBlessMainFrame", UIParent)
 main:SetWidth(680)
-main:SetHeight(470)
+main:SetHeight(520)
 main:SetPoint("CENTER")
 main:SetFrameStrata("DIALOG")
 main:SetMovable(true)
@@ -357,7 +357,16 @@ local function AddCloseButton(frame)
     button:SetScript("OnClick", function()
         frame:Hide()
     end)
+    frame.closeButton = button
     return button
+end
+
+local function ShowFrame(frame, shown)
+    if shown then
+        frame:Show()
+    else
+        frame:Hide()
+    end
 end
 
 ApplySolidBackground(main)
@@ -393,6 +402,7 @@ headerName:SetPoint("TOPLEFT", 16, -72)
 headerName:SetText("Jugador")
 
 local headerCounts = {}
+local headerFrames = {}
 
 for index, id in ipairs(BUFF_ORDER) do
     local buffId = id
@@ -422,11 +432,22 @@ for index, id in ipairs(BUFF_ORDER) do
     end)
 
     headerCounts[buffId] = header.count
+    headerFrames[#headerFrames + 1] = header
 end
 
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
 scroll:SetPoint("TOPLEFT", 12, -92)
 scroll:SetPoint("BOTTOMRIGHT", -34, 16)
+
+local pageHost = CreateFrame("Frame", nil, main)
+pageHost:SetPoint("TOPLEFT", 12, -80)
+pageHost:SetPoint("BOTTOMRIGHT", -12, 16)
+pageHost:SetFrameLevel(main:GetFrameLevel() + 1)
+pageHost:Hide()
+
+local activeTab = 1
+local tabButtons = {}
+local SelectTab
 
 local content = CreateFrame("Frame", nil, scroll)
 content:SetWidth(620)
@@ -626,10 +647,6 @@ planDrag:SetScript("OnMouseUp", function()
 end)
 planFrame:SetScript("OnHide", function()
     planFrame:StopMovingOrSizing()
-    if restoreMainOnPlanClose then
-        restoreMainOnPlanClose = false
-        main:Show()
-    end
 end)
 
 local planTitle = planFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -1148,10 +1165,6 @@ end)
 
 missingFrame:SetScript("OnHide", function()
     missingFrame:StopMovingOrSizing()
-    if restoreMainOnMissingClose then
-        restoreMainOnMissingClose = false
-        main:Show()
-    end
 end)
 
 local missingTitle = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -1180,7 +1193,7 @@ missingHeaderCast:SetText("Castear")
 
 local missingScroll = CreateFrame("ScrollFrame", nil, missingFrame, "UIPanelScrollFrameTemplate")
 missingScroll:SetPoint("TOPLEFT", 12, -82)
-missingScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+missingScroll:SetPoint("BOTTOMRIGHT", -34, 8)
 
 local missingContent = CreateFrame("Frame", nil, missingScroll)
 missingContent:SetWidth(460)
@@ -1367,15 +1380,9 @@ missingRefreshButton:SetScript("OnClick", function()
 end)
 
 local function OpenMissing()
-    if missingFrame:IsShown() then
-        return
+    if SelectTab then
+        SelectTab(3, true)
     end
-    if planFrame:IsShown() then
-        planFrame:Hide()
-    end
-    restoreMainOnMissingClose = main:IsShown()
-    main:Hide()
-    missingFrame:Show()
 end
 
 local NORMAL_ROW_HEIGHT = 36
@@ -1602,12 +1609,6 @@ end)
 local function OpenNormals()
     if normalFrame:IsShown() then
         return
-    end
-    if planFrame:IsShown() then
-        planFrame:Hide()
-    end
-    if missingFrame:IsShown() then
-        missingFrame:Hide()
     end
     restoreMainOnNormalClose = main:IsShown()
     main:Hide()
@@ -1986,12 +1987,6 @@ local function OpenRebuff()
     if closeAuxWindows then
         closeAuxWindows()
     end
-    if planFrame:IsShown() then
-        planFrame:Hide()
-    end
-    if missingFrame:IsShown() then
-        missingFrame:Hide()
-    end
     if normalFrame:IsShown() then
         normalFrame:Hide()
     end
@@ -2264,10 +2259,7 @@ end)
 
 paladinsFrame:SetScript("OnHide", function()
     paladinsFrame:StopMovingOrSizing()
-    if restorePlanOnPaladinsClose then
-        restorePlanOnPaladinsClose = false
-        planFrame:Show()
-    elseif restoreMainOnPaladinsClose then
+    if restoreMainOnPaladinsClose then
         restoreMainOnPaladinsClose = false
         main:Show()
     end
@@ -2423,20 +2415,9 @@ local function OpenPaladins()
     end
 
     restorePlanOnPaladinsClose = false
-    restoreMainOnPaladinsClose = false
+    restoreMainOnPaladinsClose = main:IsShown()
+    main:Hide()
 
-    if planFrame:IsShown() then
-        restorePlanOnPaladinsClose = true
-        restoreMainOnPlanClose = false
-        planFrame:Hide()
-    else
-        restoreMainOnPaladinsClose = true
-        main:Hide()
-    end
-
-    if missingFrame:IsShown() then
-        missingFrame:Hide()
-    end
     if normalFrame:IsShown() then
         normalFrame:Hide()
     end
@@ -2540,10 +2521,7 @@ end)
 
 castersFrame:SetScript("OnHide", function()
     castersFrame:StopMovingOrSizing()
-    if restorePlanOnCastersClose then
-        restorePlanOnCastersClose = false
-        planFrame:Show()
-    elseif restoreMainOnCastersClose then
+    if restoreMainOnCastersClose then
         restoreMainOnCastersClose = false
         main:Show()
     end
@@ -2675,24 +2653,12 @@ local function OpenCasters()
     end
 
     restorePlanOnCastersClose = false
-    restoreMainOnCastersClose = false
+    restoreMainOnCastersClose = main:IsShown()
 
     if paladinsFrame:IsShown() then
         paladinsFrame:Hide()
     end
 
-    if planFrame:IsShown() then
-        restorePlanOnCastersClose = true
-        restoreMainOnPlanClose = false
-        planFrame:Hide()
-    else
-        restoreMainOnCastersClose = true
-        main:Hide()
-    end
-
-    if missingFrame:IsShown() then
-        missingFrame:Hide()
-    end
     if normalFrame:IsShown() then
         normalFrame:Hide()
     end
@@ -2700,6 +2666,7 @@ local function OpenCasters()
         rebuffFrame:Hide()
     end
 
+    main:Hide()
     castersFrame:Show()
 end
 
@@ -2721,32 +2688,88 @@ closeAuxWindows = function()
     end
 end
 
+planFrame:SetParent(pageHost)
+planFrame:SetBackdrop(nil)
+planFrame:SetMovable(false)
+planFrame:EnableMouse(false)
+planFrame:ClearAllPoints()
+planFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 98, 54)
+planFrame:SetWidth(460)
+planFrame:SetHeight(470)
+planFrame:Hide()
+planDrag:Hide()
+planTitle:Hide()
+planSubtitle:Hide()
+planClearButton:Hide()
+planPaladinsButton:Hide()
+BuffBlessPlanCastersButton:Hide()
+if planFrame.closeButton then
+    planFrame.closeButton:Hide()
+end
+
+missingFrame:SetParent(pageHost)
+missingFrame:SetBackdrop(nil)
+missingFrame:SetMovable(false)
+missingFrame:EnableMouse(false)
+missingFrame:ClearAllPoints()
+missingFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 66)
+missingFrame:SetWidth(520)
+missingFrame:SetHeight(424)
+missingFrame:Hide()
+missingDrag:Hide()
+missingTitle:Hide()
+missingHelp:Hide()
+missingSummary:Hide()
+missingRefreshButton:Hide()
+if missingFrame.closeButton then
+    missingFrame.closeButton:Hide()
+end
+
+SelectTab = function(index, showMain)
+    activeTab = index
+    if showMain then
+        main:Show()
+    end
+
+    local buffsPage = (index == 1)
+    ShowFrame(headerName, buffsPage)
+    for _, header in ipairs(headerFrames) do
+        ShowFrame(header, buffsPage)
+    end
+    ShowFrame(scroll, buffsPage)
+
+    if buffsPage then
+        pageHost:Hide()
+    else
+        pageHost:Show()
+        ShowFrame(planFrame, index == 2)
+        ShowFrame(missingFrame, index == 3)
+    end
+
+    for i, tab in ipairs(tabButtons) do
+        local selected = (i == index)
+        tab.button:SetBackdropColor(selected and 0.11 or 0.06, selected and 0.11 or 0.06, selected and 0.13 or 0.08, 1)
+        tab.button:SetBackdropBorderColor(selected and 0.85 or 0.25, selected and 0.65 or 0.25, selected and 0.2 or 0.3, 1)
+        tab.label:SetTextColor(selected and 1 or 0.78, selected and 0.82 or 0.72, selected and 0.2 or 0.5)
+    end
+end
+
 AddCloseButton(main)
 
 local mainTabs = {
-    { "Buffs", nil, 60, true },
-    {
-        "Plan",
-        function()
-            if not planFrame:IsShown() then
-                restoreMainOnPlanClose = main:IsShown()
-                main:Hide()
-                planFrame:Show()
-            end
-        end,
-        60,
-    },
-    { "Faltantes", OpenMissing, 82 },
+    { "Buffs", function() SelectTab(1) end, 60, true },
+    { "Plan", function() SelectTab(2) end, 60 },
+    { "Faltantes", function() SelectTab(3) end, 82 },
     { "Normales", OpenNormals, 82 },
     { "Paladines", OpenPaladins, 84 },
     { "Buffeadores", OpenCasters, 96 },
 }
 
 local tabX = 16
-for _, tab in ipairs(mainTabs) do
+for index, tab in ipairs(mainTabs) do
     local action = tab[2]
     local width = tab[3]
-    local active = tab[4]
+    local active = (index == 1)
 
     local button = CreateFrame("Button", nil, main)
     button:SetWidth(width)
@@ -2774,20 +2797,23 @@ for _, tab in ipairs(mainTabs) do
     end
 
     button:SetScript("OnEnter", function()
-        if not active then
+        if activeTab ~= index then
             button:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
             label:SetTextColor(1, 0.82, 0.2)
         end
     end)
     button:SetScript("OnLeave", function()
-        if not active then
+        if activeTab ~= index then
             button:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
             label:SetTextColor(0.78, 0.72, 0.5)
         end
     end)
 
+    tabButtons[#tabButtons + 1] = { button = button, label = label }
     tabX = tabX + width + 3
 end
+
+SelectTab(1)
 
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
@@ -2870,14 +2896,6 @@ local function HandleCommand(raw)
             normalFrame:Hide()
             return
         end
-        if missingFrame:IsShown() then
-            missingFrame:Hide()
-            return
-        end
-        if planFrame:IsShown() then
-            planFrame:Hide()
-            return
-        end
         if main:IsShown() then
             main:Hide()
         else
@@ -2943,12 +2961,9 @@ local function HandleCommand(raw)
             Print("HUD off.")
         end
     elseif cmd == "plan" then
-        if planFrame:IsShown() then
-            planFrame:Hide()
+        if main:IsShown() and activeTab == 2 then
+            SelectTab(1)
         else
-            if missingFrame:IsShown() then
-                missingFrame:Hide()
-            end
             if normalFrame:IsShown() then
                 normalFrame:Hide()
             end
@@ -2961,15 +2976,13 @@ local function HandleCommand(raw)
             if castersFrame:IsShown() then
                 castersFrame:Hide()
             end
-            restoreMainOnPlanClose = main:IsShown()
-            main:Hide()
-            planFrame:Show()
+            SelectTab(2, true)
         end
     elseif cmd == "planchat" then
         PrintPlan()
     elseif cmd == "missing" then
-        if missingFrame:IsShown() then
-            missingFrame:Hide()
+        if main:IsShown() and activeTab == 3 then
+            SelectTab(1)
         else
             if normalFrame:IsShown() then
                 normalFrame:Hide()
@@ -2983,7 +2996,7 @@ local function HandleCommand(raw)
             if castersFrame:IsShown() then
                 castersFrame:Hide()
             end
-            OpenMissing()
+            SelectTab(3, true)
         end
     elseif cmd == "missingchat" then
         PrintMissing()

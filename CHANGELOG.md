@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 - 2026-12-03
+
+- Fase 1 de pestañas con contenido:
+  - **Plan** y **Faltantes** ahora son páginas dentro de la ventana principal;
+  - ya no abren ventanas separadas.
+- La tabla de Buffs, Plan y Faltantes comparten la misma ventana y la misma X.
+- Los comandos `/buffbless plan` y `/buffbless missing` abren su pestaña.
+- Normales, Paladines y Buffeadores siguen como ventanas separadas hasta la Fase 2.
+
 ## 0.17.1 - 2026-12-03
 
 - El total de jugadores se muestra al lado de **Jugador**: `Jugador (2)`.
