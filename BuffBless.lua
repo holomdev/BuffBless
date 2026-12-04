@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.19.0"
+local ADDON_VERSION = "0.20.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2242,10 +2242,6 @@ end)
 
 paladinsFrame:SetScript("OnHide", function()
     paladinsFrame:StopMovingOrSizing()
-    if restoreMainOnPaladinsClose then
-        restoreMainOnPaladinsClose = false
-        main:Show()
-    end
 end)
 
 local paladinsTitle = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -2278,7 +2274,7 @@ paladinsHeaderSeen:SetText("Visto")
 
 local paladinsScroll = CreateFrame("ScrollFrame", nil, paladinsFrame, "UIPanelScrollFrameTemplate")
 paladinsScroll:SetPoint("TOPLEFT", 12, -82)
-paladinsScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+paladinsScroll:SetPoint("BOTTOMRIGHT", -34, 8)
 
 local paladinsContent = CreateFrame("Frame", nil, paladinsScroll)
 paladinsContent:SetWidth(460)
@@ -2393,15 +2389,9 @@ paladinsRefreshButton:SetScript("OnClick", function()
 end)
 
 local function OpenPaladins()
-    if paladinsFrame:IsShown() then
-        return
+    if SelectTab then
+        SelectTab(6, true)
     end
-
-    restorePlanOnPaladinsClose = false
-    restoreMainOnPaladinsClose = main:IsShown()
-    main:Hide()
-
-    paladinsFrame:Show()
 end
 
 local planPaladinsButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
@@ -2497,10 +2487,6 @@ end)
 
 castersFrame:SetScript("OnHide", function()
     castersFrame:StopMovingOrSizing()
-    if restoreMainOnCastersClose then
-        restoreMainOnCastersClose = false
-        main:Show()
-    end
 end)
 
 local castersTitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -2529,7 +2515,7 @@ castersHeaderCount:SetText("Jugadores")
 
 local castersScroll = CreateFrame("ScrollFrame", nil, castersFrame, "UIPanelScrollFrameTemplate")
 castersScroll:SetPoint("TOPLEFT", 12, -82)
-castersScroll:SetPoint("BOTTOMRIGHT", -34, 44)
+castersScroll:SetPoint("BOTTOMRIGHT", -34, 8)
 
 local castersContent = CreateFrame("Frame", nil, castersScroll)
 castersContent:SetWidth(460)
@@ -2624,19 +2610,9 @@ BuffBlessCastersRefreshButton:SetScript("OnClick", function()
 end)
 
 local function OpenCasters()
-    if castersFrame:IsShown() then
-        return
+    if SelectTab then
+        SelectTab(7, true)
     end
-
-    restorePlanOnCastersClose = false
-    restoreMainOnCastersClose = main:IsShown()
-
-    if paladinsFrame:IsShown() then
-        paladinsFrame:Hide()
-    end
-
-    main:Hide()
-    castersFrame:Show()
 end
 
 BuffBlessPlanCastersButton = CreateFrame("Button", nil, planFrame, "UIPanelButtonTemplate")
@@ -2728,6 +2704,42 @@ if rebuffFrame.closeButton then
     rebuffFrame.closeButton:Hide()
 end
 
+paladinsFrame:SetParent(pageHost)
+paladinsFrame:SetBackdrop(nil)
+paladinsFrame:SetMovable(false)
+paladinsFrame:EnableMouse(false)
+paladinsFrame:ClearAllPoints()
+paladinsFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 66)
+paladinsFrame:SetWidth(520)
+paladinsFrame:SetHeight(424)
+paladinsFrame:Hide()
+paladinsDrag:Hide()
+paladinsTitle:Hide()
+paladinsSubtitle:Hide()
+paladinsSummary:Hide()
+paladinsRefreshButton:Hide()
+if paladinsFrame.closeButton then
+    paladinsFrame.closeButton:Hide()
+end
+
+castersFrame:SetParent(pageHost)
+castersFrame:SetBackdrop(nil)
+castersFrame:SetMovable(false)
+castersFrame:EnableMouse(false)
+castersFrame:ClearAllPoints()
+castersFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 66)
+castersFrame:SetWidth(520)
+castersFrame:SetHeight(424)
+castersFrame:Hide()
+castersDrag:Hide()
+castersTitle:Hide()
+castersSubtitle:Hide()
+castersSummary:Hide()
+BuffBlessCastersRefreshButton:Hide()
+if castersFrame.closeButton then
+    castersFrame.closeButton:Hide()
+end
+
 SelectTab = function(index, showMain)
     activeTab = index
     if showMain then
@@ -2749,6 +2761,8 @@ SelectTab = function(index, showMain)
         ShowFrame(missingFrame, index == 3)
         ShowFrame(normalFrame, index == 4)
         ShowFrame(rebuffFrame, index == 5)
+        ShowFrame(paladinsFrame, index == 6)
+        ShowFrame(castersFrame, index == 7)
     end
 
     for i, tab in ipairs(tabButtons) do
@@ -2767,8 +2781,8 @@ local mainTabs = {
     { "Faltantes", function() SelectTab(3) end, 82 },
     { "Normales", function() SelectTab(4) end, 82 },
     { "Rebuff", function() SelectTab(5) end, 70 },
-    { "Paladines", OpenPaladins, 84 },
-    { "Buffeadores", OpenCasters, 96 },
+    { "Paladines", function() SelectTab(6) end, 84 },
+    { "Buffeadores", function() SelectTab(7) end, 96 },
 }
 
 local tabX = 16
@@ -2886,14 +2900,6 @@ local function HandleCommand(raw)
     rest = rest or ""
 
     if cmd == "" then
-        if castersFrame:IsShown() then
-            castersFrame:Hide()
-            return
-        end
-        if paladinsFrame:IsShown() then
-            paladinsFrame:Hide()
-            return
-        end
         if main:IsShown() then
             main:Hide()
         else
@@ -2907,42 +2913,24 @@ local function HandleCommand(raw)
         if main:IsShown() and activeTab == 4 then
             SelectTab(1)
         else
-            if paladinsFrame:IsShown() then
-                paladinsFrame:Hide()
-            end
-            if castersFrame:IsShown() then
-                castersFrame:Hide()
-            end
             SelectTab(4, true)
         end
     elseif cmd == "paladins" then
-        if paladinsFrame:IsShown() then
-            paladinsFrame:Hide()
+        if main:IsShown() and activeTab == 6 then
+            SelectTab(1)
         else
-            if castersFrame:IsShown() then
-                castersFrame:Hide()
-            end
-            OpenPaladins()
+            SelectTab(6, true)
         end
     elseif cmd == "buffers" or cmd == "casters" then
-        if castersFrame:IsShown() then
-            castersFrame:Hide()
+        if main:IsShown() and activeTab == 7 then
+            SelectTab(1)
         else
-            if paladinsFrame:IsShown() then
-                paladinsFrame:Hide()
-            end
-            OpenCasters()
+            SelectTab(7, true)
         end
     elseif cmd == "rebuff" then
         if main:IsShown() and activeTab == 5 then
             SelectTab(1)
         else
-            if paladinsFrame:IsShown() then
-                paladinsFrame:Hide()
-            end
-            if castersFrame:IsShown() then
-                castersFrame:Hide()
-            end
             SelectTab(5, true)
         end
     elseif cmd == "hud" then
@@ -2959,12 +2947,6 @@ local function HandleCommand(raw)
         if main:IsShown() and activeTab == 2 then
             SelectTab(1)
         else
-            if paladinsFrame:IsShown() then
-                paladinsFrame:Hide()
-            end
-            if castersFrame:IsShown() then
-                castersFrame:Hide()
-            end
             SelectTab(2, true)
         end
     elseif cmd == "planchat" then
@@ -2973,12 +2955,6 @@ local function HandleCommand(raw)
         if main:IsShown() and activeTab == 3 then
             SelectTab(1)
         else
-            if paladinsFrame:IsShown() then
-                paladinsFrame:Hide()
-            end
-            if castersFrame:IsShown() then
-                castersFrame:Hide()
-            end
             SelectTab(3, true)
         end
     elseif cmd == "missingchat" then

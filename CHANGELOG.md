@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0 - 2026-12-03
+
+- Fase 3 completa: **Paladines** y **Buffeadores** ahora son páginas.
+- Las 7 secciones viven en una sola ventana:
+  `Buffs | Plan | Faltantes | Normales | Rebuff | Paladines | Buffeadores`.
+- Ya no quedan ventanas separadas; solo el HUD.
+- `/buffbless paladins` y `/buffbless buffers` abren su pestaña.
+- Se ocultaron títulos, botones y X internos de las páginas.
+- El archivo sigue con 180 variables locales.
+
 ## 0.19.0 - 2026-12-03
 
 - Fase 2 de pestañas con contenido:
