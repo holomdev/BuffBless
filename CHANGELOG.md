@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.1 - 2026-12-04
+
+- Pulido de contenido estilo AtlasLoot:
+  - barras de cabecera en cada tabla;
+  - highlight de fila al pasar el mouse;
+  - “Limpiar” de Normales con botón nativo.
+- Las filas de Plan también tienen hover.
+
 ## 0.23.0 - 2026-12-04
 
 - Rediseño visual inspirado en AtlasLoot Enhanced:

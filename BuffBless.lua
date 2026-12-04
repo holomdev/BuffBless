@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.0"
+local ADDON_VERSION = "0.23.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -393,6 +393,23 @@ local function ShowFrame(frame, shown)
     end
 end
 
+local function AddRowHover(row)
+    row:EnableMouse(true)
+    local hover = row:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints(row)
+    hover:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    hover:SetBlendMode("ADD")
+    hover:SetAlpha(0.25)
+end
+
+local function AddHeaderBar(parent, top, left, right, height)
+    local bar = parent:CreateTexture(nil, "BACKGROUND")
+    bar:SetTexture(1, 1, 1, 0.035)
+    bar:SetPoint("TOPLEFT", left, top)
+    bar:SetPoint("TOPRIGHT", right, top)
+    bar:SetHeight(height or 20)
+end
+
 local castHost
 local HideAllCastButtons
 
@@ -500,6 +517,8 @@ for index, id in ipairs(BUFF_ORDER) do
     headerFrames[#headerFrames + 1] = header
 end
 
+AddHeaderBar(main, -88, 80, -80, 22)
+
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
 scroll:SetPoint("TOPLEFT", 80, -112)
 scroll:SetPoint("BOTTOMRIGHT", -80, 16)
@@ -550,6 +569,7 @@ for i = 1, BuffBlessMaxRows do
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
     row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+    AddRowHover(row)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
@@ -759,6 +779,7 @@ local allRow = CreateFrame("Frame", nil, planFrame)
 allRow:SetPoint("TOPLEFT", 16, -54)
 allRow:SetWidth(428)
 allRow:SetHeight(32)
+AddRowHover(allRow)
 
 local allLabel = allRow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 allLabel:SetPoint("LEFT", 4, 0)
@@ -844,6 +865,7 @@ for index, class in ipairs(CLASS_ORDER) do
     row:SetPoint("TOPLEFT", 16, -92 - (index - 1) * 38)
     row:SetWidth(428)
     row:SetHeight(36)
+    AddRowHover(row)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
@@ -1296,6 +1318,8 @@ local missingHeaderCast = missingFrame:CreateFontString(nil, "OVERLAY", "GameFon
 missingHeaderCast:SetPoint("TOPLEFT", 400, -66)
 missingHeaderCast:SetText("Castear")
 
+AddHeaderBar(missingFrame, -62, 16, -16, 20)
+
 local missingScroll = CreateFrame("ScrollFrame", nil, missingFrame, "UIPanelScrollFrameTemplate")
 missingScroll:SetPoint("TOPLEFT", 12, -82)
 missingScroll:SetPoint("BOTTOMRIGHT", -34, 8)
@@ -1315,6 +1339,7 @@ for i = 1, MAX_MISSING_ROWS do
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
     row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+    AddRowHover(row)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
@@ -1571,6 +1596,8 @@ for index, id in ipairs(BUFF_ORDER) do
     header:SetText(BLESSINGS[id].short)
 end
 
+AddHeaderBar(normalFrame, -54, 16, -16, 20)
+
 local normalScroll = CreateFrame("ScrollFrame", nil, normalFrame, "UIPanelScrollFrameTemplate")
 normalScroll:SetPoint("TOPLEFT", 12, -74)
 normalScroll:SetPoint("BOTTOMRIGHT", -34, 44)
@@ -1605,6 +1632,7 @@ for i = 1, MAX_NORMAL_ROWS do
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
     row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+    AddRowHover(row)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
@@ -1721,9 +1749,9 @@ normalFrame:SetScript("OnUpdate", function(_, elapsed)
     end
 end)
 
-local normalClearButton = CreateFrame("Button", nil, normalFrame, "UIPanelButtonTemplate")
-normalClearButton:SetWidth(100)
-normalClearButton:SetHeight(24)
+local normalClearButton = CreateFrame("Button", nil, normalFrame, "OptionsButtonTemplate")
+normalClearButton:SetWidth(90)
+normalClearButton:SetHeight(22)
 normalClearButton:SetPoint("BOTTOMLEFT", 16, 12)
 normalClearButton:SetText("Limpiar")
 normalClearButton:SetScript("OnClick", function()
@@ -1867,6 +1895,8 @@ local rebuffHeaderCast = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontN
 rebuffHeaderCast:SetPoint("TOPLEFT", 400, -66)
 rebuffHeaderCast:SetText("Castear")
 
+AddHeaderBar(rebuffFrame, -62, 16, -16, 20)
+
 local rebuffScroll = CreateFrame("ScrollFrame", nil, rebuffFrame, "UIPanelScrollFrameTemplate")
 rebuffScroll:SetPoint("TOPLEFT", 12, -82)
 rebuffScroll:SetPoint("BOTTOMRIGHT", -34, 44)
@@ -1886,6 +1916,7 @@ for i = 1, MAX_REBUFF_ROWS do
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
     row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+    AddRowHover(row)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
@@ -2422,6 +2453,8 @@ local paladinsHeaderSeen = paladinsFrame:CreateFontString(nil, "OVERLAY", "GameF
 paladinsHeaderSeen:SetPoint("TOPLEFT", 426, -66)
 paladinsHeaderSeen:SetText("Visto")
 
+AddHeaderBar(paladinsFrame, -62, 16, -16, 20)
+
 local paladinsScroll = CreateFrame("ScrollFrame", nil, paladinsFrame, "UIPanelScrollFrameTemplate")
 paladinsScroll:SetPoint("TOPLEFT", 12, -82)
 paladinsScroll:SetPoint("BOTTOMRIGHT", -34, 8)
@@ -2441,6 +2474,7 @@ for i = 1, 40 do
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
     row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+    AddRowHover(row)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
@@ -2663,6 +2697,8 @@ local castersHeaderCount = castersFrame:CreateFontString(nil, "OVERLAY", "GameFo
 castersHeaderCount:SetPoint("TOPLEFT", 360, -66)
 castersHeaderCount:SetText("Jugadores")
 
+AddHeaderBar(castersFrame, -62, 16, -16, 20)
+
 local castersScroll = CreateFrame("ScrollFrame", nil, castersFrame, "UIPanelScrollFrameTemplate")
 castersScroll:SetPoint("TOPLEFT", 12, -82)
 castersScroll:SetPoint("BOTTOMRIGHT", -34, 8)
@@ -2682,6 +2718,7 @@ for i = 1, 40 do
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
     row.bg:SetTexture(1, 1, 1, (i % 2 == 0) and 0.035 or 0.06)
+    AddRowHover(row)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
