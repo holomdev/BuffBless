@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0 - 2026-12-03
+
+- Cada pestaña muestra una descripción de qué hace.
+- La descripción cambia al cambiar de pestaña.
+- La tabla y las páginas se movieron un poco para dejar lugar a la descripción.
+- La ventana pasa a 540 px de alto.
+
 ## 0.21.1 - 2026-12-03
 
 - Rebuff y Faltantes detectan fuera de rango con `UnitInRange`.

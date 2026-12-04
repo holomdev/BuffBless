@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.21.1"
+local ADDON_VERSION = "0.22.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -348,7 +348,7 @@ end
 
 local main = CreateFrame("Frame", "BuffBlessMainFrame", UIParent)
 main:SetWidth(680)
-main:SetHeight(520)
+main:SetHeight(540)
 main:SetPoint("CENTER")
 main:SetFrameStrata("DIALOG")
 main:SetMovable(true)
@@ -391,7 +391,7 @@ end
 ApplySolidBackground(main)
 
 local contentPanel = CreateFrame("Frame", nil, main)
-contentPanel:SetPoint("TOPLEFT", 16, -72)
+contentPanel:SetPoint("TOPLEFT", 16, -88)
 contentPanel:SetPoint("BOTTOMRIGHT", -16, 16)
 contentPanel:SetFrameLevel(main:GetFrameLevel())
 contentPanel:SetBackdrop({
@@ -432,7 +432,7 @@ title:SetPoint("TOP", 0, -14)
 title:SetText("BuffBless " .. ADDON_VERSION)
 
 local headerName = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-headerName:SetPoint("TOPLEFT", 80, -80)
+headerName:SetPoint("TOPLEFT", 80, -96)
 headerName:SetText("Jugador")
 
 local headerCounts = {}
@@ -443,7 +443,7 @@ for index, id in ipairs(BUFF_ORDER) do
     local header = CreateFrame("Frame", nil, main)
     header:SetWidth(18)
     header:SetHeight(18)
-    header:SetPoint("TOPLEFT", 260 + (index - 1) * 80, -78)
+    header:SetPoint("TOPLEFT", 260 + (index - 1) * 80, -94)
     header:EnableMouse(true)
 
     header.icon = header:CreateTexture(nil, "ARTWORK")
@@ -470,18 +470,29 @@ for index, id in ipairs(BUFF_ORDER) do
 end
 
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 80, -98)
+scroll:SetPoint("TOPLEFT", 80, -112)
 scroll:SetPoint("BOTTOMRIGHT", -80, 16)
 
 local pageHost = CreateFrame("Frame", nil, main)
-pageHost:SetPoint("TOPLEFT", 12, -80)
+pageHost:SetPoint("TOPLEFT", 12, -96)
 pageHost:SetPoint("BOTTOMRIGHT", -12, 16)
 pageHost:SetFrameLevel(main:GetFrameLevel() + 1)
 pageHost:Hide()
 
 local activeTab = 1
 local tabButtons = {}
+local tabDescription
 local SelectTab
+
+local tabDescriptions = {
+    "Personajes del grupo y los buffs de paladín que tienen puestos.",
+    "Asigná qué paladín da cada bendición a cada clase.",
+    "Lo que falta según el plan y por qué: muerto, offline, rango o sin buff.",
+    "Asigná bendiciones normales (10 min) por jugador para clases mixtas.",
+    "Agrupado por clase y jugador: a quién rebuffear y con qué.",
+    "Qué superiores y normales tiene asignado cada paladín.",
+    "Quién tiene puesto cada buff ahora, sin requerir su addon.",
+}
 
 local content = CreateFrame("Frame", nil, scroll)
 content:SetWidth(520)
@@ -2795,6 +2806,9 @@ SelectTab = function(index, showMain)
     if showMain then
         main:Show()
     end
+    if tabDescription then
+        tabDescription:SetText(tabDescriptions[index] or "")
+    end
 
     local buffsPage = (index == 1)
     ShowFrame(headerName, buffsPage)
@@ -2882,6 +2896,13 @@ for index, tab in ipairs(mainTabs) do
     tabButtons[#tabButtons + 1] = { button = button, label = label }
     tabX = tabX + width + 3
 end
+
+tabDescription = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+tabDescription:SetPoint("TOPLEFT", 16, -72)
+tabDescription:SetWidth(620)
+tabDescription:SetJustifyH("LEFT")
+tabDescription:SetTextColor(0.72, 0.72, 0.66)
+tabDescription:SetText(tabDescriptions[1])
 
 SelectTab(1)
 
