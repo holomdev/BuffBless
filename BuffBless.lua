@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.22.4"
+local ADDON_VERSION = "0.22.5"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -1360,6 +1360,10 @@ local function UpdateCastButton(cast, entry)
     if InCombatLockdown() then
         return
     end
+    if not main:IsShown() then
+        cast:Hide()
+        return
+    end
     if not entry or not entry.player.unit then
         cast:Hide()
         return
@@ -1445,6 +1449,9 @@ end)
 
 local missingElapsed = 0
 missingFrame:SetScript("OnUpdate", function(_, elapsed)
+    if not main:IsShown() then
+        return
+    end
     missingElapsed = missingElapsed + elapsed
     if missingElapsed >= 1 then
         missingElapsed = 0
@@ -2044,6 +2051,9 @@ end)
 
 local rebuffElapsed = 0
 rebuffFrame:SetScript("OnUpdate", function(_, elapsed)
+    if not main:IsShown() then
+        return
+    end
     rebuffElapsed = rebuffElapsed + elapsed
     if rebuffElapsed >= 1 then
         rebuffElapsed = 0

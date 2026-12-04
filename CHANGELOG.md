@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.5 - 2026-12-03
+
+- Corregidos los iconos de casteo que quedaban flotando al cerrar Rebuff.
+- Las páginas Faltantes/Rebuff dejan de actualizarse cuando la ventana principal está cerrada.
+- `UpdateCastButton` oculta el botón si la ventana principal no está visible.
+
 ## 0.22.4 - 2026-12-03
 
 - Los jugadores desconectados ya no entran en la lista de objetivos.
