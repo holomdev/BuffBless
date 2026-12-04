@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.6 - 2026-12-03
+
+- Corregido el alcance de `HideAllCastButtons`: antes la X llamaba a una variable distinta y no ocultaba nada.
+- Al cerrar la ventana se oculta también el host seguro de casteo.
+- Al abrirla se vuelve a mostrar solo si corresponde.
+
 ## 0.22.5 - 2026-12-03
 
 - Corregidos los iconos de casteo que quedaban flotando al cerrar Rebuff.

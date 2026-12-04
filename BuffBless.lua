@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.22.5"
+local ADDON_VERSION = "0.22.6"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -393,6 +393,9 @@ local function ShowFrame(frame, shown)
     end
 end
 
+local castHost
+local HideAllCastButtons
+
 ApplySolidBackground(main)
 
 local contentPanel = CreateFrame("Frame", nil, main)
@@ -430,8 +433,13 @@ end)
 
 main:SetScript("OnHide", function()
     main:StopMovingOrSizing()
-    if HideAllCastButtons and not InCombatLockdown() then
-        HideAllCastButtons()
+    if not InCombatLockdown() then
+        if HideAllCastButtons then
+            HideAllCastButtons()
+        end
+        if castHost then
+            castHost:Hide()
+        end
     end
 end)
 
@@ -487,7 +495,7 @@ pageHost:SetPoint("BOTTOMRIGHT", -12, 16)
 pageHost:SetFrameLevel(main:GetFrameLevel() + 1)
 pageHost:Hide()
 
-local castHost = CreateFrame("Frame", "BuffBlessCastHost", UIParent, "SecureHandlerStateTemplate")
+castHost = CreateFrame("Frame", "BuffBlessCastHost", UIParent, "SecureHandlerStateTemplate")
 castHost:SetPoint("CENTER")
 castHost:SetWidth(1)
 castHost:SetHeight(1)
@@ -496,8 +504,6 @@ castHost:EnableMouse(false)
 if RegisterStateDriver then
     RegisterStateDriver(castHost, "visibility", "[combat] hide; [nocombat] show")
 end
-
-local HideAllCastButtons
 
 local activeTab = 1
 local tabButtons = {}
@@ -939,6 +945,9 @@ end)
 
 main:SetScript("OnShow", function()
     Refresh(true)
+    if not InCombatLockdown() and castHost then
+        castHost:Show()
+    end
 end)
 
 local elapsedSinceRefresh = 0
@@ -1467,6 +1476,11 @@ combatEvents:SetScript("OnEvent", function()
         return
     end
     HideAllCastButtons()
+    if main:IsShown() then
+        castHost:Show()
+    else
+        castHost:Hide()
+    end
     if missingFrame:IsShown() then
         UpdateMissingWindow()
     end
@@ -2069,6 +2083,11 @@ rebuffCombatEvents:SetScript("OnEvent", function()
         return
     end
     HideAllCastButtons()
+    if main:IsShown() then
+        castHost:Show()
+    else
+        castHost:Hide()
+    end
     if rebuffFrame:IsShown() then
         UpdateRebuffWindow()
     end
@@ -2878,6 +2897,9 @@ SelectTab = function(index, showMain)
         main:Show()
     end
     HideAllCastButtons()
+    if not InCombatLockdown() then
+        castHost:Show()
+    end
     if tabDescription then
         tabDescription:SetText(tabDescriptions[index] or "")
     end
