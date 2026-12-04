@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.0 - 2026-12-03
+
+- Fase 2 de pestañas con contenido:
+  - **Normales** y **Rebuff** ahora son páginas dentro de la ventana principal;
+  - se agregó la pestaña **Rebuff**.
+- `/buffbless normals`, `/buffbless rebuff` y el botón **Rebuffear** del HUD abren su pestaña.
+- Normales conserva el botón Limpiar; Rebuff ya no tiene botones inferiores.
+- Paladines y Buffeadores siguen como ventanas separadas hasta la Fase 3.
+
 ## 0.18.0 - 2026-12-03
 
 - Fase 1 de pestañas con contenido:

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.18.0"
+local ADDON_VERSION = "0.19.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -1420,10 +1420,6 @@ end)
 
 normalFrame:SetScript("OnHide", function()
     normalFrame:StopMovingOrSizing()
-    if restoreMainOnNormalClose then
-        restoreMainOnNormalClose = false
-        main:Show()
-    end
 end)
 
 local normalTitle = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -1607,12 +1603,9 @@ normalClearButton:SetScript("OnClick", function()
 end)
 
 local function OpenNormals()
-    if normalFrame:IsShown() then
-        return
+    if SelectTab then
+        SelectTab(4, true)
     end
-    restoreMainOnNormalClose = main:IsShown()
-    main:Hide()
-    normalFrame:Show()
 end
 
 local REBUFF_ROW_HEIGHT = 30
@@ -1713,10 +1706,6 @@ end)
 
 rebuffFrame:SetScript("OnHide", function()
     rebuffFrame:StopMovingOrSizing()
-    if restoreMainOnRebuffClose then
-        restoreMainOnRebuffClose = false
-        main:Show()
-    end
 end)
 
 local rebuffTitle = rebuffFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -1981,18 +1970,12 @@ end)
 local closeAuxWindows
 
 local function OpenRebuff()
-    if rebuffFrame:IsShown() then
-        return
-    end
     if closeAuxWindows then
         closeAuxWindows()
     end
-    if normalFrame:IsShown() then
-        normalFrame:Hide()
+    if SelectTab then
+        SelectTab(5, true)
     end
-    restoreMainOnRebuffClose = main:IsShown()
-    main:Hide()
-    rebuffFrame:Show()
 end
 
 local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
@@ -2418,13 +2401,6 @@ local function OpenPaladins()
     restoreMainOnPaladinsClose = main:IsShown()
     main:Hide()
 
-    if normalFrame:IsShown() then
-        normalFrame:Hide()
-    end
-    if rebuffFrame:IsShown() then
-        rebuffFrame:Hide()
-    end
-
     paladinsFrame:Show()
 end
 
@@ -2659,13 +2635,6 @@ local function OpenCasters()
         paladinsFrame:Hide()
     end
 
-    if normalFrame:IsShown() then
-        normalFrame:Hide()
-    end
-    if rebuffFrame:IsShown() then
-        rebuffFrame:Hide()
-    end
-
     main:Hide()
     castersFrame:Show()
 end
@@ -2725,6 +2694,40 @@ if missingFrame.closeButton then
     missingFrame.closeButton:Hide()
 end
 
+normalFrame:SetParent(pageHost)
+normalFrame:SetBackdrop(nil)
+normalFrame:SetMovable(false)
+normalFrame:EnableMouse(false)
+normalFrame:ClearAllPoints()
+normalFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 58)
+normalFrame:SetWidth(520)
+normalFrame:SetHeight(424)
+normalFrame:Hide()
+normalDrag:Hide()
+normalTitle:Hide()
+normalSubtitle:Hide()
+if normalFrame.closeButton then
+    normalFrame.closeButton:Hide()
+end
+
+rebuffFrame:SetParent(pageHost)
+rebuffFrame:SetBackdrop(nil)
+rebuffFrame:SetMovable(false)
+rebuffFrame:EnableMouse(false)
+rebuffFrame:ClearAllPoints()
+rebuffFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 66)
+rebuffFrame:SetWidth(520)
+rebuffFrame:SetHeight(424)
+rebuffFrame:Hide()
+rebuffDrag:Hide()
+rebuffTitle:Hide()
+rebuffSubtitle:Hide()
+rebuffSummary:Hide()
+rebuffRefreshButton:Hide()
+if rebuffFrame.closeButton then
+    rebuffFrame.closeButton:Hide()
+end
+
 SelectTab = function(index, showMain)
     activeTab = index
     if showMain then
@@ -2744,6 +2747,8 @@ SelectTab = function(index, showMain)
         pageHost:Show()
         ShowFrame(planFrame, index == 2)
         ShowFrame(missingFrame, index == 3)
+        ShowFrame(normalFrame, index == 4)
+        ShowFrame(rebuffFrame, index == 5)
     end
 
     for i, tab in ipairs(tabButtons) do
@@ -2760,7 +2765,8 @@ local mainTabs = {
     { "Buffs", function() SelectTab(1) end, 60, true },
     { "Plan", function() SelectTab(2) end, 60 },
     { "Faltantes", function() SelectTab(3) end, 82 },
-    { "Normales", OpenNormals, 82 },
+    { "Normales", function() SelectTab(4) end, 82 },
+    { "Rebuff", function() SelectTab(5) end, 70 },
     { "Paladines", OpenPaladins, 84 },
     { "Buffeadores", OpenCasters, 96 },
 }
@@ -2888,14 +2894,6 @@ local function HandleCommand(raw)
             paladinsFrame:Hide()
             return
         end
-        if rebuffFrame:IsShown() then
-            rebuffFrame:Hide()
-            return
-        end
-        if normalFrame:IsShown() then
-            normalFrame:Hide()
-            return
-        end
         if main:IsShown() then
             main:Hide()
         else
@@ -2906,19 +2904,16 @@ local function HandleCommand(raw)
     elseif cmd == "normal" then
         HandleNormal(rest)
     elseif cmd == "normals" then
-        if normalFrame:IsShown() then
-            normalFrame:Hide()
+        if main:IsShown() and activeTab == 4 then
+            SelectTab(1)
         else
-            if rebuffFrame:IsShown() then
-                rebuffFrame:Hide()
-            end
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
             end
             if castersFrame:IsShown() then
                 castersFrame:Hide()
             end
-            OpenNormals()
+            SelectTab(4, true)
         end
     elseif cmd == "paladins" then
         if paladinsFrame:IsShown() then
@@ -2939,8 +2934,8 @@ local function HandleCommand(raw)
             OpenCasters()
         end
     elseif cmd == "rebuff" then
-        if rebuffFrame:IsShown() then
-            rebuffFrame:Hide()
+        if main:IsShown() and activeTab == 5 then
+            SelectTab(1)
         else
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
@@ -2948,7 +2943,7 @@ local function HandleCommand(raw)
             if castersFrame:IsShown() then
                 castersFrame:Hide()
             end
-            OpenRebuff()
+            SelectTab(5, true)
         end
     elseif cmd == "hud" then
         EnsureDB()
@@ -2964,12 +2959,6 @@ local function HandleCommand(raw)
         if main:IsShown() and activeTab == 2 then
             SelectTab(1)
         else
-            if normalFrame:IsShown() then
-                normalFrame:Hide()
-            end
-            if rebuffFrame:IsShown() then
-                rebuffFrame:Hide()
-            end
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
             end
@@ -2984,12 +2973,6 @@ local function HandleCommand(raw)
         if main:IsShown() and activeTab == 3 then
             SelectTab(1)
         else
-            if normalFrame:IsShown() then
-                normalFrame:Hide()
-            end
-            if rebuffFrame:IsShown() then
-                rebuffFrame:Hide()
-            end
             if paladinsFrame:IsShown() then
                 paladinsFrame:Hide()
             end
