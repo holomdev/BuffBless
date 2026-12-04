@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.20.1"
+local ADDON_VERSION = "0.21.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -390,6 +390,21 @@ end
 
 ApplySolidBackground(main)
 
+local contentPanel = CreateFrame("Frame", nil, main)
+contentPanel:SetPoint("TOPLEFT", 16, -72)
+contentPanel:SetPoint("BOTTOMRIGHT", -16, 16)
+contentPanel:SetFrameLevel(main:GetFrameLevel())
+contentPanel:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true,
+    tileSize = 16,
+    edgeSize = 12,
+    insets = { left = 4, right = 4, top = 4, bottom = 4 },
+})
+contentPanel:SetBackdropColor(0.018, 0.018, 0.026, 1)
+contentPanel:SetBackdropBorderColor(0.2, 0.2, 0.25, 1)
+
 -- Solo se arrastra desde la barra de título, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
 dragBar:SetPoint("TOPLEFT", 0, 0)
@@ -417,7 +432,7 @@ title:SetPoint("TOP", 0, -14)
 title:SetText("BuffBless " .. ADDON_VERSION)
 
 local headerName = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-headerName:SetPoint("TOPLEFT", 16, -72)
+headerName:SetPoint("TOPLEFT", 80, -80)
 headerName:SetText("Jugador")
 
 local headerCounts = {}
@@ -428,7 +443,7 @@ for index, id in ipairs(BUFF_ORDER) do
     local header = CreateFrame("Frame", nil, main)
     header:SetWidth(18)
     header:SetHeight(18)
-    header:SetPoint("TOPLEFT", 212 + (index - 1) * 90, -70)
+    header:SetPoint("TOPLEFT", 260 + (index - 1) * 80, -78)
     header:EnableMouse(true)
 
     header.icon = header:CreateTexture(nil, "ARTWORK")
@@ -455,8 +470,8 @@ for index, id in ipairs(BUFF_ORDER) do
 end
 
 local scroll = CreateFrame("ScrollFrame", nil, main, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 12, -92)
-scroll:SetPoint("BOTTOMRIGHT", -34, 16)
+scroll:SetPoint("TOPLEFT", 80, -98)
+scroll:SetPoint("BOTTOMRIGHT", -80, 16)
 
 local pageHost = CreateFrame("Frame", nil, main)
 pageHost:SetPoint("TOPLEFT", 12, -80)
@@ -469,14 +484,14 @@ local tabButtons = {}
 local SelectTab
 
 local content = CreateFrame("Frame", nil, scroll)
-content:SetWidth(620)
+content:SetWidth(520)
 content:SetHeight(1)
 scroll:SetScrollChild(content)
 
 local rows = {}
 for i = 1, BuffBlessMaxRows do
     local row = CreateFrame("Frame", nil, content)
-    row:SetWidth(620)
+    row:SetWidth(520)
     row:SetHeight(BuffBlessRowHeight)
     row:SetPoint("TOPLEFT", 0, -(i - 1) * BuffBlessRowHeight)
 
@@ -486,15 +501,15 @@ for i = 1, BuffBlessMaxRows do
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.name:SetPoint("LEFT", 4, 0)
-    row.name:SetWidth(180)
+    row.name:SetWidth(160)
     row.name:SetJustifyH("LEFT")
 
     row.cells = {}
     for index, id in ipairs(BUFF_ORDER) do
         local cell = CreateFrame("Frame", nil, row)
-        cell:SetWidth(86)
+        cell:SetWidth(76)
         cell:SetHeight(24)
-        cell:SetPoint("LEFT", 200 + (index - 1) * 90, 0)
+        cell:SetPoint("LEFT", 180 + (index - 1) * 80, 0)
         cell.id = id
         cell:EnableMouse(true)
 
@@ -506,11 +521,11 @@ for i = 1, BuffBlessMaxRows do
 
         cell.time = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         cell.time:SetPoint("LEFT", 22, 0)
-        cell.time:SetWidth(40)
+        cell.time:SetWidth(36)
         cell.time:SetText("-")
 
         cell.badge = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        cell.badge:SetPoint("LEFT", 66, 0)
+        cell.badge:SetPoint("LEFT", 60, 0)
         cell.badge:SetText("")
 
         cell:SetScript("OnEnter", function(self)

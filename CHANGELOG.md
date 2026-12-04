@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0 - 2026-12-03
+
+- Marco interior común para todas las pestañas.
+- La tabla de Buffs ahora mide 520 px y queda centrada, igual que las demás páginas.
+- Cabecera de Buffs alineada con los encabezados de Faltantes/Rebuff/Paladines/Buffeadores.
+- Columnas de Buffs más compactas para entrar en el mismo ancho.
+
 ## 0.20.1 - 2026-12-03
 
 - Corregida la codificación de acentos: **Tú**, **Quién**, **único**, **útil**, **·**.
