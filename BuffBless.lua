@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.22.6"
+local ADDON_VERSION = "0.23.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -397,6 +397,21 @@ local castHost
 local HideAllCastButtons
 
 ApplySolidBackground(main)
+main:SetBackdrop({
+    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+    tile = true,
+    tileSize = 32,
+    edgeSize = 32,
+    insets = { left = 11, right = 12, top = 12, bottom = 11 },
+})
+main:SetBackdropColor(1, 1, 1, 1)
+
+local mainHeader = main:CreateTexture(nil, "ARTWORK")
+mainHeader:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
+mainHeader:SetWidth(425)
+mainHeader:SetHeight(64)
+mainHeader:SetPoint("TOP", 0, 12)
 
 local contentPanel = CreateFrame("Frame", nil, main)
 contentPanel:SetPoint("TOPLEFT", 16, -88)
@@ -410,8 +425,8 @@ contentPanel:SetBackdrop({
     edgeSize = 12,
     insets = { left = 4, right = 4, top = 4, bottom = 4 },
 })
-contentPanel:SetBackdropColor(0.018, 0.018, 0.026, 1)
-contentPanel:SetBackdropBorderColor(0.2, 0.2, 0.25, 1)
+contentPanel:SetBackdropColor(0, 0, 0, 0.5)
+contentPanel:SetBackdropBorderColor(0.15, 0.15, 0.18, 1)
 
 -- Solo se arrastra desde la barra de título, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
@@ -444,7 +459,7 @@ main:SetScript("OnHide", function()
 end)
 
 local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-title:SetPoint("TOP", 0, -14)
+title:SetPoint("TOP", 0, -2)
 title:SetText("BuffBless " .. ADDON_VERSION)
 
 local headerName = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -2925,13 +2940,14 @@ SelectTab = function(index, showMain)
 
     for i, tab in ipairs(tabButtons) do
         local selected = (i == index)
-        tab.button:SetBackdropColor(selected and 0.11 or 0.06, selected and 0.11 or 0.06, selected and 0.13 or 0.08, 1)
-        tab.button:SetBackdropBorderColor(selected and 0.85 or 0.25, selected and 0.65 or 0.25, selected and 0.2 or 0.3, 1)
-        tab.label:SetTextColor(selected and 1 or 0.78, selected and 0.82 or 0.72, selected and 0.2 or 0.5)
+        tab.button:SetButtonState(selected and "PUSHED" or "NORMAL", selected)
     end
 end
 
 AddCloseButton(main)
+if main.closeButton then
+    main.closeButton:SetPoint("TOPRIGHT", -8, -8)
+end
 
 local mainTabs = {
     { "Buffs", function() SelectTab(1) end, 60, true },
@@ -2949,45 +2965,19 @@ for index, tab in ipairs(mainTabs) do
     local width = tab[3]
     local active = (index == 1)
 
-    local button = CreateFrame("Button", nil, main)
+    local button = CreateFrame("Button", nil, main, "OptionsButtonTemplate")
     button:SetWidth(width)
     button:SetHeight(22)
     button:SetPoint("TOPLEFT", tabX, -46)
     button:SetFrameLevel(main:GetFrameLevel() + 2)
-    button:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 10,
-        insets = { left = 2, right = 2, top = 2, bottom = 2 },
-    })
-    button:SetBackdropColor(active and 0.11 or 0.06, active and 0.11 or 0.06, active and 0.13 or 0.08, 1)
-    button:SetBackdropBorderColor(active and 0.85 or 0.25, active and 0.65 or 0.25, active and 0.2 or 0.3, 1)
-
-    local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    label:SetPoint("CENTER")
-    label:SetText(tab[1])
-    label:SetTextColor(active and 1 or 0.78, active and 0.82 or 0.72, active and 0.2 or 0.5)
+    button:SetText(tab[1])
+    button:SetButtonState("PUSHED", active)
 
     if action then
         button:SetScript("OnClick", action)
     end
 
-    button:SetScript("OnEnter", function()
-        if activeTab ~= index then
-            button:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-            label:SetTextColor(1, 0.82, 0.2)
-        end
-    end)
-    button:SetScript("OnLeave", function()
-        if activeTab ~= index then
-            button:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
-            label:SetTextColor(0.78, 0.72, 0.5)
-        end
-    end)
-
-    tabButtons[#tabButtons + 1] = { button = button, label = label }
+    tabButtons[#tabButtons + 1] = { button = button }
     tabX = tabX + width + 3
 end
 

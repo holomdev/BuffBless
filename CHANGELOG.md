@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.23.0 - 2026-12-04
+
+- Rediseño visual inspirado en AtlasLoot Enhanced:
+  - fondo y borde de `UI-DialogBox`;
+  - textura de cabecera `UI-DialogBox-Header`;
+  - pestañas con `OptionsButtonTemplate` y estado *pushed*;
+  - área de contenido negra semitransparente.
+- La X quedó arriba a la derecha, como en AtlasLoot.
+- Sin cambios funcionales.
+
 ## 0.22.6 - 2026-12-03
 
 - Corregido el alcance de `HideAllCastButtons`: antes la X llamaba a una variable distinta y no ocultaba nada.
