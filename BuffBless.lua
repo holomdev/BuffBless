@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.22.0"
+local ADDON_VERSION = "0.22.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -1053,17 +1053,21 @@ end
 local REASON_ORDER = { dead = 1, offline = 2, range = 3, expired = 4, lost = 5, never = 6, notgroup = 7 }
 
 local function IsOutOfRange(player, id)
-    if UnitInRange then
-        local ok, inRange, checked = pcall(UnitInRange, player.unit)
-        if ok and checked and not inRange then
-            return true
-        end
-    end
-
     local spellName = GetSpellInfo(id)
     if spellName and IsSpellInRange then
         local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
-        if ok and inRange == 0 then
+        if ok then
+            if inRange == 0 then
+                return true
+            elseif inRange == 1 then
+                return false
+            end
+        end
+    end
+
+    if UnitInRange then
+        local ok, inRange = pcall(UnitInRange, player.unit)
+        if ok and inRange == false then
             return true
         end
     end

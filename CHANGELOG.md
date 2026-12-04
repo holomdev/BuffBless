@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.1 - 2026-12-03
+
+- Corregida la detección de rango:
+  - ya no exige que `UnitInRange` devuelva `checked = true`;
+  - `false` se toma como fuera de rango, igual que hace Grid2;
+  - se consulta primero `IsSpellInRange` con el buff real (40 yd).
+
 ## 0.22.0 - 2026-12-03
 
 - Cada pestaña muestra una descripción de qué hace.
