@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.4 - 2026-12-03
+
+- Los jugadores desconectados ya no entran en la lista de objetivos.
+- No cuentan para faltantes, Rebuff, HUD ni cantidad de jugadores.
+- Se detectan con `online` de `GetRaidRosterInfo` y `UnitIsConnected`.
+
 ## 0.22.3 - 2026-12-03
 
 - Los botones de casteo seguros ya no son hijos de la ventana principal.

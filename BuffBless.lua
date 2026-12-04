@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.22.3"
+local ADDON_VERSION = "0.22.4"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -241,7 +241,9 @@ local function GetRoster()
     if numRaid > 0 then
         for i = 1, numRaid do
             local name, _, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(i)
-            if name then
+            local unit = "raid" .. i
+            local connected = name and UnitIsConnected(unit)
+            if name and online ~= false and online ~= 0 and connected then
                 roster[#roster + 1] = {
                     name = name,
                     class = class,
@@ -250,7 +252,7 @@ local function GetRoster()
                     level = level,
                     online = online,
                     isDead = isDead,
-                    unit = "raid" .. i,
+                    unit = unit,
                 }
             end
         end
@@ -265,13 +267,16 @@ local function GetRoster()
 
         for i = 1, numParty do
             local unit = "party" .. i
-            local _, class = UnitClass(unit)
-            roster[#roster + 1] = {
-                name = UnitName(unit),
-                class = class,
-                fileName = class,
-                unit = unit,
-            }
+            local name = UnitName(unit)
+            if name and UnitIsConnected(unit) then
+                local _, class = UnitClass(unit)
+                roster[#roster + 1] = {
+                    name = name,
+                    class = class,
+                    fileName = class,
+                    unit = unit,
+                }
+            end
         end
     else
         local _, class = UnitClass("player")
