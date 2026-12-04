@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.21.0"
+local ADDON_VERSION = "0.21.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -1041,6 +1041,25 @@ end
 
 local REASON_ORDER = { dead = 1, offline = 2, range = 3, expired = 4, lost = 5, never = 6, notgroup = 7 }
 
+local function IsOutOfRange(player, id)
+    if UnitInRange then
+        local ok, inRange, checked = pcall(UnitInRange, player.unit)
+        if ok and checked and not inRange then
+            return true
+        end
+    end
+
+    local spellName = GetSpellInfo(id)
+    if spellName and IsSpellInRange then
+        local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
+        if ok and inRange == 0 then
+            return true
+        end
+    end
+
+    return false
+end
+
 local function MissingReason(player, id)
     if not player.unit then
         return "notgroup", "not in group"
@@ -1052,11 +1071,8 @@ local function MissingReason(player, id)
         return "dead", "dead"
     end
 
-    if UnitInRange then
-        local ok, inRange, checked = pcall(UnitInRange, player.unit)
-        if ok and checked and not inRange then
-            return "range", "out of range"
-        end
+    if IsOutOfRange(player, id) then
+        return "range", "fuera de rango"
     end
 
     local seen = BuffBlessLastSeen[player.name .. ":" .. id]

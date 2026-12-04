@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1 - 2026-12-03
+
+- Rebuff y Faltantes detectan fuera de rango con `UnitInRange`.
+- Si `UnitInRange` no responde, se usa `IsSpellInRange` con el buff correspondiente.
+- El motivo ahora se muestra como **fuera de rango**.
+
 ## 0.21.0 - 2026-12-03
 
 - Marco interior común para todas las pestañas.
