@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.3 - 2026-12-03
+
+- Los botones de casteo seguros ya no son hijos de la ventana principal.
+- Se movieron a un host seguro aparte; en combate se ocultan con un state driver.
+- Esto permite cerrar la ventana principal en combate sin el bloqueo de frames protegidos.
+- Los botones se ocultan al cambiar de pestaña o cerrar la ventana.
+
 ## 0.22.2 - 2026-12-03
 
 - `UnitInRange` vuelve a ser la fuente principal, como en Grid2.

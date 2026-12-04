@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.22.2"
+local ADDON_VERSION = "0.22.3"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -425,6 +425,9 @@ end)
 
 main:SetScript("OnHide", function()
     main:StopMovingOrSizing()
+    if HideAllCastButtons and not InCombatLockdown() then
+        HideAllCastButtons()
+    end
 end)
 
 local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -478,6 +481,18 @@ pageHost:SetPoint("TOPLEFT", 12, -96)
 pageHost:SetPoint("BOTTOMRIGHT", -12, 16)
 pageHost:SetFrameLevel(main:GetFrameLevel() + 1)
 pageHost:Hide()
+
+local castHost = CreateFrame("Frame", "BuffBlessCastHost", UIParent, "SecureHandlerStateTemplate")
+castHost:SetPoint("CENTER")
+castHost:SetWidth(1)
+castHost:SetHeight(1)
+castHost:SetFrameStrata("DIALOG")
+castHost:EnableMouse(false)
+if RegisterStateDriver then
+    RegisterStateDriver(castHost, "visibility", "[combat] hide; [nocombat] show")
+end
+
+local HideAllCastButtons
 
 local activeTab = 1
 local tabButtons = {}
@@ -1292,10 +1307,15 @@ for i = 1, MAX_MISSING_ROWS do
     row.reason:SetWidth(140)
     row.reason:SetJustifyH("LEFT")
 
-    row.cast = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
+    row.castAnchor = CreateFrame("Frame", nil, row)
+    row.castAnchor:SetWidth(22)
+    row.castAnchor:SetHeight(22)
+    row.castAnchor:SetPoint("LEFT", 400, 0)
+
+    row.cast = CreateFrame("Button", nil, castHost, "SecureActionButtonTemplate")
     row.cast:SetWidth(22)
     row.cast:SetHeight(22)
-    row.cast:SetPoint("LEFT", 400, 0)
+    row.cast:SetPoint("CENTER", row.castAnchor, "CENTER")
     row.cast:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -1332,7 +1352,10 @@ for i = 1, MAX_MISSING_ROWS do
 end
 
 local function UpdateCastButton(cast, entry)
-    if InCombatLockdown() or not entry or not entry.player.unit then
+    if InCombatLockdown() then
+        return
+    end
+    if not entry or not entry.player.unit then
         cast:Hide()
         return
     end
@@ -1403,7 +1426,9 @@ local function UpdateMissingWindow()
             UpdateCastButton(row.cast, entry)
             row:Show()
         else
-            row.cast:Hide()
+            if not InCombatLockdown() then
+                row.cast:Hide()
+            end
             row:Hide()
         end
     end
@@ -1426,6 +1451,10 @@ local combatEvents = CreateFrame("Frame")
 combatEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
 combatEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 combatEvents:SetScript("OnEvent", function()
+    if InCombatLockdown() then
+        return
+    end
+    HideAllCastButtons()
     if missingFrame:IsShown() then
         UpdateMissingWindow()
     end
@@ -1837,10 +1866,15 @@ for i = 1, MAX_REBUFF_ROWS do
     row.info:SetWidth(140)
     row.info:SetJustifyH("LEFT")
 
-    row.cast = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
+    row.castAnchor = CreateFrame("Frame", nil, row)
+    row.castAnchor:SetWidth(22)
+    row.castAnchor:SetHeight(22)
+    row.castAnchor:SetPoint("LEFT", 400, 0)
+
+    row.cast = CreateFrame("Button", nil, castHost, "SecureActionButtonTemplate")
     row.cast:SetWidth(22)
     row.cast:SetHeight(22)
-    row.cast:SetPoint("LEFT", 400, 0)
+    row.cast:SetPoint("CENTER", row.castAnchor, "CENTER")
     row.cast:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -1991,7 +2025,9 @@ local function UpdateRebuffWindow()
 
             row:Show()
         else
-            row.cast:Hide()
+            if not InCombatLockdown() then
+                row.cast:Hide()
+            end
             row:Hide()
         end
     end
@@ -2014,6 +2050,10 @@ local rebuffCombatEvents = CreateFrame("Frame")
 rebuffCombatEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
 rebuffCombatEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 rebuffCombatEvents:SetScript("OnEvent", function()
+    if InCombatLockdown() then
+        return
+    end
+    HideAllCastButtons()
     if rebuffFrame:IsShown() then
         UpdateRebuffWindow()
     end
@@ -2694,6 +2734,22 @@ closeAuxWindows = function()
     end
 end
 
+HideAllCastButtons = function()
+    if InCombatLockdown() then
+        return
+    end
+    for _, row in ipairs(missingRows) do
+        if row.cast then
+            row.cast:Hide()
+        end
+    end
+    for _, row in ipairs(rebuffRows) do
+        if row.cast then
+            row.cast:Hide()
+        end
+    end
+end
+
 planFrame:SetParent(pageHost)
 planFrame:SetBackdrop(nil)
 planFrame:SetMovable(false)
@@ -2806,6 +2862,7 @@ SelectTab = function(index, showMain)
     if showMain then
         main:Show()
     end
+    HideAllCastButtons()
     if tabDescription then
         tabDescription:SetText(tabDescriptions[index] or "")
     end
