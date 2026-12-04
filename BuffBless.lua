@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.20.0"
+local ADDON_VERSION = "0.20.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -216,7 +216,21 @@ local function CasterName(caster)
         return name
     end
 
-    return caster
+    if BuffBlessUnitNames and BuffBlessUnitNames[caster] then
+        return BuffBlessUnitNames[caster]
+    end
+
+    if type(caster) == "string" then
+        if caster:sub(1, 2) == "0x" and GetPlayerInfoByGUID then
+            local ok, guidName = pcall(GetPlayerInfoByGUID, caster)
+            if ok and guidName then
+                return guidName
+            end
+        end
+        return caster
+    end
+
+    return "desconocido"
 end
 
 local function GetRoster()
@@ -267,6 +281,11 @@ local function GetRoster()
             fileName = class,
             unit = "player",
         }
+    end
+
+    BuffBlessUnitNames = {}
+    for _, player in ipairs(roster) do
+        BuffBlessUnitNames[player.unit] = player.name
     end
 
     return roster
@@ -371,7 +390,7 @@ end
 
 ApplySolidBackground(main)
 
--- Solo se arrastra desde la barra de tÃ­tulo, no desde las celdas.
+-- Solo se arrastra desde la barra de título, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
 dragBar:SetPoint("TOPLEFT", 0, 0)
 dragBar:SetPoint("TOPRIGHT", 0, 0)
@@ -933,18 +952,18 @@ local function NormalizeToken(value)
     local text = string.lower(value or "")
     text = string.gsub(text, "^%s+", "")
     text = string.gsub(text, "%s+$", "")
-    text = string.gsub(text, "Ã¡", "a")
-    text = string.gsub(text, "Ã©", "e")
-    text = string.gsub(text, "Ã­", "i")
-    text = string.gsub(text, "Ã³", "o")
-    text = string.gsub(text, "Ãº", "u")
-    text = string.gsub(text, "Ã±", "n")
-    text = string.gsub(text, "Ã", "a")
-    text = string.gsub(text, "Ã‰", "e")
-    text = string.gsub(text, "Ã", "i")
-    text = string.gsub(text, "Ã“", "o")
-    text = string.gsub(text, "Ãš", "u")
-    text = string.gsub(text, "Ã‘", "n")
+    text = string.gsub(text, "á", "a")
+    text = string.gsub(text, "é", "e")
+    text = string.gsub(text, "í", "i")
+    text = string.gsub(text, "ó", "o")
+    text = string.gsub(text, "ú", "u")
+    text = string.gsub(text, "ñ", "n")
+    text = string.gsub(text, "Á", "a")
+    text = string.gsub(text, "É", "e")
+    text = string.gsub(text, "Í", "i")
+    text = string.gsub(text, "Ó", "o")
+    text = string.gsub(text, "Ú", "u")
+    text = string.gsub(text, "Ñ", "n")
     return text
 end
 
@@ -1173,7 +1192,7 @@ missingTitle:SetText("BuffBless - Faltantes")
 
 local missingHelp = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 missingHelp:SetPoint("TOP", missingTitle, "BOTTOM", 0, -6)
-missingHelp:SetText("Tu plan contra la realidad: quÃ© falta y por quÃ©.")
+missingHelp:SetText("Tu plan contra la realidad: qué falta y por qué.")
 
 local missingSummary = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 missingSummary:SetPoint("TOP", missingHelp, "BOTTOM", 0, -2)
@@ -1428,7 +1447,7 @@ normalTitle:SetText("BuffBless - Normales")
 
 local normalSubtitle = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 normalSubtitle:SetPoint("TOP", normalTitle, "BOTTOM", 0, -6)
-normalSubtitle:SetText("Normal (10 min) por jugador; Ãºtil en clases mixtas. Click para asignar.")
+normalSubtitle:SetText("Normal (10 min) por jugador; útil en clases mixtas. Click para asignar.")
 
 local normalHeaderName = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 normalHeaderName:SetPoint("TOPLEFT", 16, -58)
@@ -1835,20 +1854,20 @@ local function GroupInfo(group)
         end
         local blocked = offline + dead + range
         if blocked > 0 then
-            return string.format("%d jugadores Â· %d sin casteo", total, blocked)
+            return string.format("%d jugadores · %d sin casteo", total, blocked)
         end
         return string.format("%d jugadores", total)
     end
 
     if total == 1 then
         if offline == 1 then
-            return "Ãºnico offline"
+            return "único offline"
         end
         if dead == 1 then
-            return "Ãºnico muerto"
+            return "único muerto"
         end
         if range == 1 then
-            return "Ãºnico fuera de rango"
+            return "único fuera de rango"
         end
     end
 
@@ -2150,13 +2169,13 @@ local function FormatAssignments(assign)
     if #parts == 0 then
         return "sin superiores"
     end
-    return table.concat(parts, " Â· ")
+    return table.concat(parts, " · ")
 end
 
 local function BuildPaladinRows()
     PruneOthers()
     local rows = {}
-    local selfName = UnitName("player") or "TÃº"
+    local selfName = UnitName("player") or "Tú"
 
     local normalCount = 0
     for _ in pairs(BuffBlessDB.normal or {}) do
@@ -2322,7 +2341,7 @@ local function UpdatePaladinsWindow()
     local conflicts = CountConflicts(rows)
 
     if #rows == 1 then
-        paladinsSummary:SetText("Solo tÃº")
+        paladinsSummary:SetText("Solo tú")
     else
         local paladinWord = "paladines"
         local conflictWord = (conflicts == 1) and "conflicto" or "conflictos"
@@ -2336,7 +2355,7 @@ local function UpdatePaladinsWindow()
         local data = rows[i]
 
         if data then
-            local label = data.isSelf and ("TÃº (" .. data.name .. ")") or data.name
+            local label = data.isSelf and ("Tú (" .. data.name .. ")") or data.name
             row.name:SetText(label)
 
             local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
@@ -2495,7 +2514,7 @@ castersTitle:SetText("BuffBless - Buffeadores")
 
 local castersSubtitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 castersSubtitle:SetPoint("TOP", castersTitle, "BOTTOM", 0, -6)
-castersSubtitle:SetText("QuiÃ©n tiene puesto cada buff ahora. No requiere su addon.")
+castersSubtitle:SetText("Quién tiene puesto cada buff ahora. No requiere su addon.")
 
 local castersSummary = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 castersSummary:SetPoint("TOP", castersSubtitle, "BOTTOM", 0, -4)
@@ -2568,7 +2587,7 @@ local function UpdateCastersWindow()
         local data = rows[i]
 
         if data then
-            row.name:SetText(data.isSelf and "TÃº" or tostring(data.caster))
+            row.name:SetText(data.isSelf and "Tú" or tostring(data.caster))
 
             local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
             if color then

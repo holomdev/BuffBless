@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.1 - 2026-12-03
+
+- Corregida la codificación de acentos: **Tú**, **Quién**, **único**, **útil**, **·**.
+- Buffeadores resuelve mejor el nombre del caster:
+  - por unidad de party/raid;
+  - por nombre directo;
+  - por GUID si el servidor lo entrega.
+- Si un nombre no se puede resolver, ya no muestra un token crudo cuando hay roster.
+
 ## 0.20.0 - 2026-12-03
 
 - Fase 3 completa: **Paladines** y **Buffeadores** ahora son páginas.
