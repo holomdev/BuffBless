@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.24.0 - 2026-12-05
+
+- Prototipo de **Tablero**:
+  - plan personal por clase y bendición;
+  - cobertura real por clase (2/3, 3/3, etc.);
+  - próxima acción personal;
+  - sin auto-plan: el jugador carga lo que dijo el raid leader.
+- `/buffbless board`.
+
 ## 0.23.7 - 2026-12-04
 
 - Descripciones más claras: distinguen **Configuración**, **Vista** y **Acción**.

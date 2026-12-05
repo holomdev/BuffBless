@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.7"
+local ADDON_VERSION = "0.24.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -22,6 +22,7 @@ local function EnsureDB()
     BuffBlessDB.version = BuffBlessDB.version or 1
     BuffBlessDB.assign = BuffBlessDB.assign or {}
     BuffBlessDB.normal = BuffBlessDB.normal or {}
+    BuffBlessDB.mine = BuffBlessDB.mine or {}
     BuffBlessDB.hud = BuffBlessDB.hud or {}
     BuffBlessDB.others = BuffBlessDB.others or {}
     BuffBlessDB.syncSeq = BuffBlessDB.syncSeq or 0
@@ -552,6 +553,7 @@ local tabDescriptions = {
     "Acción: agrupado por clase y jugador, muestra a quién rebuffear, con qué y por qué.",
     "Vista: qué mayores y normales tiene asignadas cada paladín y cuándo buffeó por última vez.",
     "Vista: quién tiene puesta cada bendición ahora, sin necesidad de que tengan el addon.",
+    "Tu plan personal y la cobertura real. Click en una celda para asignarte una bendición.",
 }
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -2830,6 +2832,225 @@ closeAuxWindows = function()
     end
 end
 
+local boardFrame = CreateFrame("Frame", nil, pageHost)
+boardFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 0)
+boardFrame:SetWidth(520)
+boardFrame:SetHeight(424)
+boardFrame:Hide()
+
+boardFrame.headerName = boardFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+boardFrame.headerName:SetPoint("TOPLEFT", 16, -8)
+boardFrame.headerName:SetText("Clase")
+
+boardFrame.headerIcons = {}
+for index, id in ipairs(BUFF_ORDER) do
+    local buffId = id
+    local icon = CreateFrame("Frame", nil, boardFrame)
+    icon:SetWidth(28)
+    icon:SetHeight(28)
+    icon:SetPoint("TOPLEFT", 300 + (index - 1) * 40, -4)
+    icon:EnableMouse(true)
+
+    icon.texture = icon:CreateTexture(nil, "ARTWORK")
+    icon.texture:SetAllPoints(icon)
+    icon.texture:SetTexture(BLESSINGS[buffId].icon)
+
+    icon:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(BLESSINGS[buffId].label)
+        GameTooltip:Show()
+    end)
+    icon:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    boardFrame.headerIcons[buffId] = icon
+end
+
+local boardRows = {}
+local boardNext
+local boardElapsed = 0
+local UpdateBoard
+
+for index, class in ipairs(CLASS_ORDER) do
+    local classToken = class
+    local row = CreateFrame("Frame", nil, boardFrame)
+    row:SetPoint("TOPLEFT", 10, -34 - (index - 1) * 34)
+    row:SetWidth(500)
+    row:SetHeight(32)
+
+    row.bg = row:CreateTexture(nil, "BACKGROUND")
+    row.bg:SetAllPoints(row)
+    row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
+    AddRowHover(row)
+
+    row.classIcon = row:CreateTexture(nil, "ARTWORK")
+    row.classIcon:SetWidth(20)
+    row.classIcon:SetHeight(20)
+    row.classIcon:SetPoint("LEFT", 6, 0)
+    local classCoords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    if classCoords then
+        row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
+        row.classIcon:SetTexCoord(classCoords[1], classCoords[2], classCoords[3], classCoords[4])
+    else
+        row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+    end
+
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    row.name:SetPoint("LEFT", 32, 0)
+    row.name:SetWidth(230)
+    row.name:SetText(PLAN_LABELS[class])
+    row.name:SetTextColor(0.95, 0.86, 0.6)
+
+    row.cells = {}
+    for slotIndex, id in ipairs(BUFF_ORDER) do
+        local buffId = id
+        local cell = CreateFrame("Button", nil, row)
+        cell:SetWidth(30)
+        cell:SetHeight(30)
+        cell:SetPoint("LEFT", 290 + (slotIndex - 1) * 40, 0)
+        cell:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true,
+            tileSize = 8,
+            edgeSize = 12,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 },
+        })
+        cell:SetBackdropColor(0.05, 0.05, 0.07, 1)
+        cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+
+        cell.icon = cell:CreateTexture(nil, "ARTWORK")
+        cell.icon:SetWidth(24)
+        cell.icon:SetHeight(24)
+        cell.icon:SetPoint("CENTER")
+        cell.icon:SetTexture(BLESSINGS[buffId].icon)
+
+        cell.count = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        cell.count:SetPoint("BOTTOMRIGHT", -1, 1)
+        cell.count:SetText("")
+        cell.count:SetTextColor(0.9, 0.9, 0.9)
+
+        cell:SetScript("OnClick", function()
+            EnsureDB()
+            if BuffBlessDB.mine[classToken] == buffId then
+                BuffBlessDB.mine[classToken] = nil
+            else
+                BuffBlessDB.mine[classToken] = buffId
+            end
+            UpdateBoard()
+        end)
+
+        cell:SetScript("OnEnter", function(self)
+            self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(BLESSINGS[buffId].label)
+            GameTooltip:AddLine(PLAN_LABELS[classToken])
+            GameTooltip:AddLine("Click para asignarte esta bendición")
+            GameTooltip:Show()
+        end)
+
+        cell:SetScript("OnLeave", function(self)
+            UpdateBoard()
+            GameTooltip:Hide()
+        end)
+
+        row.cells[buffId] = cell
+    end
+
+    boardRows[class] = row
+end
+
+boardNext = boardFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+boardNext:SetPoint("BOTTOM", 0, 8)
+boardNext:SetWidth(480)
+boardNext:SetJustifyH("CENTER")
+boardNext:SetText("Sin plan personal")
+
+UpdateBoard = function()
+    if not main:IsShown() then
+        return
+    end
+
+    local scan = GetScan()
+    local members = {}
+    local covered = {}
+
+    for _, player in ipairs(scan.roster) do
+        local class = player.fileName
+        members[class] = (members[class] or 0) + 1
+        covered[class] = covered[class] or {}
+        local buffs = scan.byName[player.name] or {}
+        for id in pairs(buffs) do
+            covered[class][id] = (covered[class][id] or 0) + 1
+        end
+    end
+
+    local nextText = "Sin plan personal: click en una celda para asignarte una bendición."
+    local bestMissing = 0
+
+    for _, class in ipairs(CLASS_ORDER) do
+        local total = members[class] or 0
+        local selectedId = BuffBlessDB.mine[class]
+        for _, id in ipairs(BUFF_ORDER) do
+            local cell = boardRows[class].cells[id]
+            local count = (covered[class] and covered[class][id]) or 0
+            local selected = (selectedId == id)
+
+            cell.icon:SetAlpha(count > 0 and 1 or 0.3)
+            cell.count:SetText(total > 0 and (count .. "/" .. total) or "0")
+
+            if selected then
+                cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            elseif count > 0 then
+                cell:SetBackdropBorderColor(0.2, 0.45, 0.2, 1)
+            else
+                cell:SetBackdropBorderColor(0.35, 0.2, 0.2, 1)
+            end
+
+            if selected and total > 0 and count < total then
+                local missing = total - count
+                if missing > bestMissing then
+                    bestMissing = missing
+                    nextText = string.format(
+                        "Mi próxima acción: %s a %s (%d/%d)",
+                        BLESSINGS[id].label, PLAN_LABELS[class], count, total
+                    )
+                end
+            end
+        end
+    end
+
+    if bestMissing == 0 then
+        local hasPlan = false
+        for _, class in ipairs(CLASS_ORDER) do
+            if BuffBlessDB.mine[class] then
+                hasPlan = true
+                break
+            end
+        end
+        if hasPlan then
+            nextText = "Mi plan está cubierto."
+        end
+    end
+
+    boardNext:SetText(nextText)
+end
+
+boardFrame:SetScript("OnShow", function()
+    UpdateBoard()
+end)
+boardFrame:SetScript("OnUpdate", function(_, elapsed)
+    if not main:IsShown() then
+        return
+    end
+    boardElapsed = boardElapsed + elapsed
+    if boardElapsed >= 1 then
+        boardElapsed = 0
+        UpdateBoard()
+    end
+end)
+
 HideAllCastButtons = function()
     if InCombatLockdown() then
         return
@@ -2983,6 +3204,7 @@ SelectTab = function(index, showMain)
         ShowFrame(rebuffFrame, index == 5)
         ShowFrame(paladinsFrame, index == 6)
         ShowFrame(castersFrame, index == 7)
+        ShowFrame(boardFrame, index == 8)
     end
 
     for i, tab in ipairs(tabButtons) do
@@ -3004,6 +3226,7 @@ local mainTabs = {
     { "Rebuff", function() SelectTab(5) end, 70 },
     { "Paladines", function() SelectTab(6) end, 84 },
     { "Buffeadores", function() SelectTab(7) end, 96 },
+    { "Tablero", function() SelectTab(8) end, 70 },
 }
 
 local tabX = 16
@@ -3145,6 +3368,12 @@ local function HandleCommand(raw)
             hud:Hide()
             Print("HUD off.")
         end
+    elseif cmd == "board" then
+        if main:IsShown() and activeTab == 8 then
+            SelectTab(1)
+        else
+            SelectTab(8, true)
+        end
     elseif cmd == "plan" then
         if main:IsShown() and activeTab == 2 then
             SelectTab(1)
@@ -3231,6 +3460,7 @@ local function HandleCommand(raw)
         Print("  /buffbless hud")
         Print("  /buffbless rebuff")
         Print("  /buffbless plan")
+        Print("  /buffbless board")
         Print("  /buffbless planchat")
         Print("  /buffbless missing")
         Print("  /buffbless missingchat")
