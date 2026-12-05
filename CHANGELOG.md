@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.4 - 2026-12-05
+
+- “Normales” pasa a llamarse **Menores** en toda la interfaz nueva:
+  - botón **Menores**;
+  - panel **Buffs menores (10 min)**;
+  - textos de Mi parte y HUD.
+
 ## 0.25.3 - 2026-12-05
 
 - **Normales** dentro de Mi plan:

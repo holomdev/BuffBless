@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.3"
+local ADDON_VERSION = "0.25.4"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2316,7 +2316,7 @@ local function UpdateHUD()
         hudSummary:SetTextColor(0.8, 0.8, 0.75)
     elseif primary.castable then
         if primary.normal then
-            line2 = "Normal de 10 min · objetivo " .. primary.candidate.name
+            line2 = "Buff menor de 10 min · objetivo " .. primary.candidate.name
         else
             line2 = string.format("Faltan %d · objetivo %s", primary.missing, primary.candidate.name)
         end
@@ -3544,7 +3544,7 @@ local function BuildNewUI()
 
             if primary.castable then
                 if primary.normal then
-                    part.primary.detail:SetText("Normal de 10 min · objetivo " .. primary.candidate.name)
+                    part.primary.detail:SetText("Buff menor de 10 min · objetivo " .. primary.candidate.name)
                 else
                     part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name))
                 end
@@ -3577,7 +3577,7 @@ local function BuildNewUI()
                     row.title:SetText(BLESSINGS[task.id].label .. " a " .. PLAN_LABELS[task.class])
                 end
                 if task.castable then
-                    row.detail:SetText(task.normal and "Normal de 10 min" or string.format("%d sin buff", task.missing))
+                    row.detail:SetText(task.normal and "Buff menor de 10 min" or string.format("%d sin buff", task.missing))
                 else
                     row.detail:SetText("Bloqueado: " .. (task.reason or "sin objetivo"))
                 end
@@ -3785,11 +3785,11 @@ local function BuildNewUI()
 
     normalPanel.title = normalPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     normalPanel.title:SetPoint("TOPLEFT", 12, -10)
-    normalPanel.title:SetText("Excepciones normales (10 min)")
+    normalPanel.title:SetText("Buffs menores (10 min)")
 
     normalPanel.subtitle = normalPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     normalPanel.subtitle:SetPoint("TOPLEFT", 12, -32)
-    normalPanel.subtitle:SetText("Una por jugador. Se aplican después de las mayores; una mayor pisa la normal.")
+    normalPanel.subtitle:SetText("Una excepción por jugador. Se aplican después de los mayores; un mayor pisa el menor.")
 
     local normalScroll = CreateFrame("ScrollFrame", nil, normalPanel, "UIPanelScrollFrameTemplate")
     normalScroll:SetPoint("TOPLEFT", 8, -54)
@@ -3856,7 +3856,7 @@ local function BuildNewUI()
             cell:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:AddLine(BLESSINGS[buffId].label)
-                GameTooltip:AddLine("Normal de 10 min")
+                GameTooltip:AddLine("Buff menor de 10 min")
                 GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
                 GameTooltip:Show()
             end)
@@ -3930,7 +3930,7 @@ local function BuildNewUI()
     plan.normalButton:SetWidth(110)
     plan.normalButton:SetHeight(24)
     plan.normalButton:SetPoint("BOTTOM", 0, 8)
-    plan.normalButton:SetText("Normales")
+    plan.normalButton:SetText("Menores")
     plan.normalButton:SetScript("OnClick", function()
         normalPanel:Show()
         UpdateNormalPanel()
