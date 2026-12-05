@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.2"
+local ADDON_VERSION = "0.25.3"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2302,7 +2302,12 @@ local function UpdateHUD()
     end
 
     local primary = actionable[1]
-    local line1 = BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class]
+    local line1
+    if primary.normal then
+        line1 = BLESSINGS[primary.id].label .. " (normal) a " .. primary.playerName
+    else
+        line1 = BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class]
+    end
     local line2
 
     if InCombatLockdown() then
@@ -2310,7 +2315,11 @@ local function UpdateHUD()
         hud:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
         hudSummary:SetTextColor(0.8, 0.8, 0.75)
     elseif primary.castable then
-        line2 = string.format("Faltan %d · objetivo %s", primary.missing, primary.candidate.name)
+        if primary.normal then
+            line2 = "Normal de 10 min · objetivo " .. primary.candidate.name
+        else
+            line2 = string.format("Faltan %d · objetivo %s", primary.missing, primary.candidate.name)
+        end
         hud:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
         hudSummary:SetTextColor(0.95, 0.9, 0.8)
     else
@@ -3426,6 +3435,42 @@ local function BuildNewUI()
             end
         end
 
+        for playerName, id in pairs(BuffBlessDB.normal or {}) do
+            local player = nil
+            for _, candidate in ipairs(scan.roster) do
+                if string.lower(candidate.name or "") == string.lower(playerName) then
+                    player = candidate
+                    break
+                end
+            end
+
+            if player then
+                local buffs = scan.byName[player.name] or {}
+                if not buffs[id] then
+                    local task = {
+                        class = player.fileName,
+                        id = id,
+                        total = 1,
+                        count = 0,
+                        missing = 1,
+                        minExpiry = 0,
+                        normal = true,
+                        playerName = player.name,
+                        covered = false,
+                    }
+                    if player.isDead then
+                        task.reason = "muerto"
+                    elseif IsOutOfRange(player, id) then
+                        task.reason = "fuera de rango"
+                    else
+                        task.candidate = player
+                        task.castable = true
+                    end
+                    tasks[#tasks + 1] = task
+                end
+            end
+        end
+
         table.sort(tasks, function(a, b)
             if a.covered ~= b.covered then
                 return not a.covered
@@ -3490,15 +3535,23 @@ local function BuildNewUI()
             local primary = actionable[1]
             part.primary:Show()
             part.primary.icon:SetTexture(BLESSINGS[primary.id].icon)
-            part.primary.title:SetText(BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class])
+            if primary.normal then
+                part.primary.title:SetText(BLESSINGS[primary.id].label .. " (normal) a " .. primary.playerName)
+            else
+                part.primary.title:SetText(BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class])
+            end
             part.primary.time:SetText(primary.minExpiry > 0 and FormatTime(primary.minExpiry) or "")
 
             if primary.castable then
-                part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name))
+                if primary.normal then
+                    part.primary.detail:SetText("Normal de 10 min · objetivo " .. primary.candidate.name)
+                else
+                    part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name))
+                end
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
 
                 if not InCombatLockdown() then
-                    local spellID = BLESSINGS[primary.id].spells[2]
+                    local spellID = primary.normal and BLESSINGS[primary.id].spells[1] or BLESSINGS[primary.id].spells[2]
                     local spellName = GetSpellInfo(spellID)
                     if spellName and (not IsSpellKnown or IsSpellKnown(spellID)) then
                         part.cast:SetAttribute("spell", spellName)
@@ -3518,9 +3571,13 @@ local function BuildNewUI()
                 local row = part.rows[index - 1]
                 row:Show()
                 row.icon:SetTexture(BLESSINGS[task.id].icon)
-                row.title:SetText(BLESSINGS[task.id].label .. " a " .. PLAN_LABELS[task.class])
+                if task.normal then
+                    row.title:SetText(BLESSINGS[task.id].label .. " (normal) a " .. task.playerName)
+                else
+                    row.title:SetText(BLESSINGS[task.id].label .. " a " .. PLAN_LABELS[task.class])
+                end
                 if task.castable then
-                    row.detail:SetText(string.format("%d sin buff", task.missing))
+                    row.detail:SetText(task.normal and "Normal de 10 min" or string.format("%d sin buff", task.missing))
                 else
                     row.detail:SetText("Bloqueado: " .. (task.reason or "sin objetivo"))
                 end
@@ -3710,6 +3767,175 @@ local function BuildNewUI()
         SelectTab(1)
     end)
 
+    local normalPanel = CreateFrame("Frame", nil, plan)
+    normalPanel:SetAllPoints(plan)
+    normalPanel:SetFrameLevel(plan:GetFrameLevel() + 5)
+    normalPanel:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 12,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    normalPanel:SetBackdropColor(0.05, 0.05, 0.06, 0.97)
+    normalPanel:SetBackdropBorderColor(0.4, 0.35, 0.2, 1)
+    normalPanel:Hide()
+    plan.normalPanel = normalPanel
+
+    normalPanel.title = normalPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    normalPanel.title:SetPoint("TOPLEFT", 12, -10)
+    normalPanel.title:SetText("Excepciones normales (10 min)")
+
+    normalPanel.subtitle = normalPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    normalPanel.subtitle:SetPoint("TOPLEFT", 12, -32)
+    normalPanel.subtitle:SetText("Una por jugador. Se aplican después de las mayores; una mayor pisa la normal.")
+
+    local normalScroll = CreateFrame("ScrollFrame", nil, normalPanel, "UIPanelScrollFrameTemplate")
+    normalScroll:SetPoint("TOPLEFT", 8, -54)
+    normalScroll:SetPoint("BOTTOMRIGHT", -30, 44)
+
+    local normalContent = CreateFrame("Frame", nil, normalScroll)
+    normalContent:SetWidth(580)
+    normalContent:SetHeight(1)
+    normalScroll:SetScrollChild(normalContent)
+
+    normalPanel.rows = {}
+    local UpdateNormalPanel
+    for index = 1, 30 do
+        local row = CreateFrame("Frame", nil, normalContent)
+        row:SetPoint("TOPLEFT", 0, -(index - 1) * 28)
+        row:SetWidth(580)
+        row:SetHeight(26)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
+
+        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.name:SetPoint("LEFT", 6, 0)
+        row.name:SetWidth(260)
+
+        row.cells = {}
+        for slotIndex, id in ipairs(BUFF_ORDER) do
+            local buffId = id
+            local cell = CreateFrame("Button", nil, row)
+            cell:SetWidth(24)
+            cell:SetHeight(24)
+            cell:SetPoint("LEFT", 380 + (slotIndex - 1) * 32, 0)
+            cell:SetBackdrop({
+                bgFile = "Interface\\Buttons\\WHITE8X8",
+                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                tile = true,
+                tileSize = 8,
+                edgeSize = 12,
+                insets = { left = 2, right = 2, top = 2, bottom = 2 },
+            })
+            cell:SetBackdropColor(0.05, 0.05, 0.07, 1)
+            cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+
+            cell.icon = cell:CreateTexture(nil, "ARTWORK")
+            cell.icon:SetWidth(18)
+            cell.icon:SetHeight(18)
+            cell.icon:SetPoint("CENTER")
+            cell.icon:SetTexture(BLESSINGS[buffId].icon)
+
+            cell:SetScript("OnClick", function()
+                local playerName = row.playerName
+                if not playerName then
+                    return
+                end
+                if BuffBlessDB.normal[playerName] == buffId then
+                    BuffBlessDB.normal[playerName] = nil
+                else
+                    BuffBlessDB.normal[playerName] = buffId
+                end
+                BroadcastPlan(true)
+                UpdateNormalPanel()
+            end)
+
+            cell:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(BLESSINGS[buffId].label)
+                GameTooltip:AddLine("Normal de 10 min")
+                GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
+                GameTooltip:Show()
+            end)
+            cell:SetScript("OnLeave", function()
+                GameTooltip:Hide()
+            end)
+
+            row.cells[buffId] = cell
+        end
+
+        normalPanel.rows[index] = row
+    end
+
+    UpdateNormalPanel = function()
+        local roster = GetScan().roster
+        normalContent:SetHeight(math.max(1, #roster * 28))
+
+        for index, row in ipairs(normalPanel.rows) do
+            local player = roster[index]
+            if player then
+                row:Show()
+                row.playerName = player.name
+                row.name:SetText(player.name)
+                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[player.fileName or ""]
+                if color then
+                    row.name:SetTextColor(color.r, color.g, color.b)
+                else
+                    row.name:SetTextColor(0.95, 0.86, 0.6)
+                end
+
+                local selectedId = BuffBlessDB.normal[player.name]
+                for _, id in ipairs(BUFF_ORDER) do
+                    local cell = row.cells[id]
+                    local selected = (selectedId == id)
+                    cell.icon:SetAlpha(selected and 1 or 0.35)
+                    if selected then
+                        cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+                    else
+                        cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+                    end
+                end
+            else
+                row.playerName = nil
+                row:Hide()
+            end
+        end
+    end
+    normalPanel.Update = UpdateNormalPanel
+
+    normalPanel.backButton = CreateFrame("Button", nil, normalPanel, "OptionsButtonTemplate")
+    normalPanel.backButton:SetWidth(100)
+    normalPanel.backButton:SetHeight(24)
+    normalPanel.backButton:SetPoint("BOTTOMRIGHT", -10, 8)
+    normalPanel.backButton:SetText("Volver")
+    normalPanel.backButton:SetScript("OnClick", function()
+        normalPanel:Hide()
+    end)
+
+    normalPanel.clearButton = CreateFrame("Button", nil, normalPanel, "OptionsButtonTemplate")
+    normalPanel.clearButton:SetWidth(100)
+    normalPanel.clearButton:SetHeight(24)
+    normalPanel.clearButton:SetPoint("BOTTOMLEFT", 10, 8)
+    normalPanel.clearButton:SetText("Limpiar")
+    normalPanel.clearButton:SetScript("OnClick", function()
+        BuffBlessDB.normal = {}
+        BroadcastPlan(true)
+        UpdateNormalPanel()
+    end)
+
+    plan.normalButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
+    plan.normalButton:SetWidth(110)
+    plan.normalButton:SetHeight(24)
+    plan.normalButton:SetPoint("BOTTOM", 0, 8)
+    plan.normalButton:SetText("Normales")
+    plan.normalButton:SetScript("OnClick", function()
+        normalPanel:Show()
+        UpdateNormalPanel()
+    end)
+
     UpdatePlan = function()
         for _, class in ipairs(CLASS_ORDER) do
             local selectedId = BuffBlessDB.mine[class]
@@ -3741,6 +3967,7 @@ local function BuildNewUI()
     end)
     plan:SetScript("OnHide", function()
         plan.session = false
+        normalPanel:Hide()
     end)
 
     local raid = NewPage()

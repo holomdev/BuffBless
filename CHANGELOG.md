@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.3 - 2026-12-05
+
+- **Normales** dentro de Mi plan:
+  - botón “Normales” con lista de jugadores;
+  - una bendición normal de 10 min por jugador;
+  - se muestran en Mi parte, el HUD y el casteo;
+  - se limpian con “Limpiar”.
+- Aviso: una bendición mayor pisa la normal.
+
 ## 0.25.2 - 2026-12-05
 
 - Reemplazada la flecha `→` por “a”, porque la fuente de WoW 3.3.5 la mostraba como un símbolo raro.
