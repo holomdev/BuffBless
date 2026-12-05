@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.6 - 2026-12-05
+
+- La celda seleccionada ahora ilumina el icono con `ButtonHilight-Square`, además del borde dorado.
+
 ## 0.24.5 - 2026-12-05
 
 - Se quitó el modo pincel: era una capa extra que confundía.

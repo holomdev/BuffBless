@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.5"
+local ADDON_VERSION = "0.24.6"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2942,6 +2942,12 @@ for index, class in ipairs(CLASS_ORDER) do
         cell.icon:SetPoint("LEFT", 4, 0)
         cell.icon:SetTexture(BLESSINGS[buffId].icon)
 
+        cell.glow = cell:CreateTexture(nil, "OVERLAY")
+        cell.glow:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+        cell.glow:SetAllPoints(cell)
+        cell.glow:SetBlendMode("ADD")
+        cell.glow:SetAlpha(0)
+
         cell.time = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         cell.time:SetPoint("TOPRIGHT", -2, -1)
         cell.time:SetText("")
@@ -3031,7 +3037,8 @@ UpdateBoard = function()
                 seconds = minExpiry - GetTime()
             end
 
-            cell.icon:SetAlpha(count > 0 and 1 or 0.3)
+            cell.icon:SetAlpha(selected and 1 or (count > 0 and 1 or 0.3))
+            cell.glow:SetAlpha(selected and 0.7 or 0)
             cell.count:SetText(total > 0 and (count .. "/" .. total) or "0")
             if count > 0 and minExpiry > 0 then
                 cell.time:SetText(FormatTime(minExpiry))
