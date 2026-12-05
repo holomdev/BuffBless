@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.2 - 2026-12-04
+
+- Plan más legible:
+  - nombres de clase en fuente normal y color claro;
+  - fondo alternado por fila;
+  - más ancho útil (520 px) y botón de bendición alineado a la derecha;
+  - descripción de pestaña con más contraste.
+
 ## 0.23.1 - 2026-12-04
 
 - Pulido de contenido estilo AtlasLoot:

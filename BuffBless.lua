@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.1"
+local ADDON_VERSION = "0.23.2"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -777,13 +777,17 @@ local SetAllAssignments
 
 local allRow = CreateFrame("Frame", nil, planFrame)
 allRow:SetPoint("TOPLEFT", 16, -54)
-allRow:SetWidth(428)
+allRow:SetWidth(480)
 allRow:SetHeight(32)
+allRow.bg = allRow:CreateTexture(nil, "BACKGROUND")
+allRow.bg:SetAllPoints(allRow)
+allRow.bg:SetTexture(1, 1, 1, 0.06)
 AddRowHover(allRow)
 
-local allLabel = allRow:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+local allLabel = allRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 allLabel:SetPoint("LEFT", 4, 0)
 allLabel:SetText("Todos:")
+allLabel:SetTextColor(0.95, 0.86, 0.6)
 
 for index, id in ipairs(BUFF_ORDER) do
     local buffId = id
@@ -863,18 +867,23 @@ for index, class in ipairs(CLASS_ORDER) do
     local classToken = class
     local row = CreateFrame("Frame", nil, planFrame)
     row:SetPoint("TOPLEFT", 16, -92 - (index - 1) * 38)
-    row:SetWidth(428)
+    row:SetWidth(480)
     row:SetHeight(36)
+    row.bg = row:CreateTexture(nil, "BACKGROUND")
+    row.bg:SetAllPoints(row)
+    row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
     AddRowHover(row)
 
-    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    row.name:SetPoint("LEFT", 4, 0)
+    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    row.name:SetPoint("LEFT", 12, 0)
+    row.name:SetWidth(240)
     row.name:SetText(PLAN_LABELS[class])
+    row.name:SetTextColor(0.95, 0.86, 0.6)
 
     row.button = CreateFrame("Button", nil, row)
     row.button:SetWidth(32)
     row.button:SetHeight(32)
-    row.button:SetPoint("LEFT", 320, 0)
+    row.button:SetPoint("LEFT", 432, 0)
     row.button:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -2841,8 +2850,8 @@ planFrame:SetBackdrop(nil)
 planFrame:SetMovable(false)
 planFrame:EnableMouse(false)
 planFrame:ClearAllPoints()
-planFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 98, 54)
-planFrame:SetWidth(460)
+planFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 54)
+planFrame:SetWidth(520)
 planFrame:SetHeight(470)
 planFrame:Hide()
 planDrag:Hide()
@@ -3022,7 +3031,7 @@ tabDescription = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 tabDescription:SetPoint("TOPLEFT", 16, -72)
 tabDescription:SetWidth(620)
 tabDescription:SetJustifyH("LEFT")
-tabDescription:SetTextColor(0.72, 0.72, 0.66)
+tabDescription:SetTextColor(0.95, 0.9, 0.8)
 tabDescription:SetText(tabDescriptions[1])
 
 SelectTab(1)
