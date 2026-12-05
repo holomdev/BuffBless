@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.8 - 2026-12-05
+
+- El botón **Castear** de Mi parte ahora queda por encima de la ventana.
+- Si no conocés la versión mayor, usa la **menor de 10 min** y lo avisa.
+- Si no conocés ninguna, muestra el motivo en vez de ocultar el botón sin explicación.
+
 ## 0.25.7 - 2026-12-05
 
 - Raid más legible:

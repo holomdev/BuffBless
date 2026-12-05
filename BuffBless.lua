@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.7"
+local ADDON_VERSION = "0.25.8"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -3289,6 +3289,8 @@ local function BuildNewUI()
     part.cast:SetWidth(150)
     part.cast:SetHeight(30)
     part.cast:SetPoint("BOTTOMRIGHT", part.primary, "BOTTOMRIGHT", -12, 10)
+    part.cast:SetFrameStrata("DIALOG")
+    part.cast:SetFrameLevel(100)
     part.cast:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -3555,14 +3557,37 @@ local function BuildNewUI()
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
 
                 if not InCombatLockdown() then
-                    local spellID = primary.normal and BLESSINGS[primary.id].spells[1] or BLESSINGS[primary.id].spells[2]
-                    local spellName = GetSpellInfo(spellID)
-                    if spellName and (not IsSpellKnown or IsSpellKnown(spellID)) then
+                    local normalID = BLESSINGS[primary.id].spells[1]
+                    local greaterID = BLESSINGS[primary.id].spells[2]
+                    local normalKnown = not IsSpellKnown or IsSpellKnown(normalID)
+                    local greaterKnown = not IsSpellKnown or IsSpellKnown(greaterID)
+                    local castID
+                    local castMenor = false
+
+                    if primary.normal then
+                        if normalKnown then
+                            castID = normalID
+                            castMenor = true
+                        end
+                    elseif greaterKnown then
+                        castID = greaterID
+                    elseif normalKnown then
+                        castID = normalID
+                        castMenor = true
+                        part.primary.detail:SetText("No tenés la mayor; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                    end
+
+                    local spellName = castID and GetSpellInfo(castID) or nil
+                    if spellName then
                         part.cast:SetAttribute("spell", spellName)
                         part.cast:SetAttribute("unit", primary.candidate.unit)
                         part.cast.spellName = spellName
                         part.cast.unitName = primary.candidate.name
+                        part.cast.label:SetText(castMenor and "Castear menor" or "Castear")
                         part.cast:Show()
+                    else
+                        part.primary.detail:SetText("No conocés " .. BLESSINGS[primary.id].label .. " mayor ni menor.")
+                        part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
                     end
                 end
             else
