@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.3"
+local ADDON_VERSION = "0.23.4"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -711,15 +711,28 @@ end
 
 local PLAN_LABELS = {
     WARRIOR = "Guerrero",
-    PALADIN = "Paladin",
+    PALADIN = "Paladín",
     PRIEST = "Sacerdote",
     DRUID = "Druida",
     DEATHKNIGHT = "Caballero de la Muerte",
     HUNTER = "Cazador",
     MAGE = "Mago",
     WARLOCK = "Brujo",
-    SHAMAN = "Chaman",
-    ROGUE = "Picaro",
+    SHAMAN = "Chamán",
+    ROGUE = "Pícaro",
+}
+
+local CLASS_ICONS = {
+    WARRIOR = "Interface\\Icons\\ClassIcon_Warrior",
+    PALADIN = "Interface\\Icons\\ClassIcon_Paladin",
+    PRIEST = "Interface\\Icons\\ClassIcon_Priest",
+    DRUID = "Interface\\Icons\\ClassIcon_Druid",
+    DEATHKNIGHT = "Interface\\Icons\\ClassIcon_DeathKnight",
+    HUNTER = "Interface\\Icons\\ClassIcon_Hunter",
+    MAGE = "Interface\\Icons\\ClassIcon_Mage",
+    WARLOCK = "Interface\\Icons\\ClassIcon_Warlock",
+    SHAMAN = "Interface\\Icons\\ClassIcon_Shaman",
+    ROGUE = "Interface\\Icons\\ClassIcon_Rogue",
 }
 
 local planFrame = CreateFrame("Frame", "BuffBlessPlanFrame", UIParent)
@@ -863,9 +876,15 @@ for index, class in ipairs(CLASS_ORDER) do
     row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
     AddRowHover(row)
 
+    row.classIcon = row:CreateTexture(nil, "ARTWORK")
+    row.classIcon:SetWidth(22)
+    row.classIcon:SetHeight(22)
+    row.classIcon:SetPoint("LEFT", 12, 0)
+    row.classIcon:SetTexture(CLASS_ICONS[class])
+
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    row.name:SetPoint("LEFT", 12, 0)
-    row.name:SetWidth(280)
+    row.name:SetPoint("LEFT", 42, 0)
+    row.name:SetWidth(248)
     row.name:SetText(PLAN_LABELS[class])
     row.name:SetTextColor(0.95, 0.86, 0.6)
 

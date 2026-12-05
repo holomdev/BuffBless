@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.4 - 2026-12-04
+
+- La pestaña **Mayores** muestra el icono de clase antes del nombre.
+- Nombres corregidos con acentos: Paladín, Chamán, Pícaro.
+
 ## 0.23.3 - 2026-12-04
 
 - La pestaña **Plan** pasa a llamarse **Mayores**.
