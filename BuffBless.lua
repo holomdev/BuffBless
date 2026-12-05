@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.6"
+local ADDON_VERSION = "0.24.7"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2989,10 +2989,45 @@ for index, class in ipairs(CLASS_ORDER) do
 end
 
 boardNext = boardFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-boardNext:SetPoint("BOTTOM", 0, 8)
+boardNext:SetPoint("BOTTOM", 0, 42)
 boardNext:SetWidth(480)
 boardNext:SetJustifyH("CENTER")
-boardNext:SetText("Sin plan personal")
+boardNext:SetText("Click en una bendición de una clase")
+
+local boardCast = CreateFrame("Button", nil, castHost, "SecureActionButtonTemplate")
+boardCast:SetWidth(120)
+boardCast:SetHeight(22)
+boardCast:SetPoint("BOTTOM", boardFrame, "BOTTOM", 0, 10)
+boardCast:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true,
+    tileSize = 8,
+    edgeSize = 12,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+})
+boardCast:SetBackdropColor(0.08, 0.08, 0.1, 1)
+boardCast:SetBackdropBorderColor(0.55, 0.5, 0.2, 1)
+boardCast:RegisterForClicks("LeftButtonUp")
+boardCast:SetAttribute("type", "spell")
+
+boardCast.label = boardCast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+boardCast.label:SetPoint("CENTER")
+boardCast.label:SetText("Castear")
+
+boardCast:SetScript("OnEnter", function(self)
+    if self.spellName then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Castear " .. self.spellName)
+        GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
+        GameTooltip:AddLine("Click para buffear", 0.75, 0.75, 0.75)
+        GameTooltip:Show()
+    end
+end)
+boardCast:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+end)
+boardCast:Hide()
 
 UpdateBoard = function()
     if not main:IsShown() then
@@ -3020,6 +3055,7 @@ UpdateBoard = function()
     end
 
     local nextText = "Click en el icono de una bendición dentro de la fila de la clase."
+    local nextEntry
     local bestMissing = 0
 
     for _, class in ipairs(CLASS_ORDER) do
@@ -3067,13 +3103,25 @@ UpdateBoard = function()
                 local missing = total - count
                 if missing > bestMissing then
                     bestMissing = missing
+                    local candidate
+                    for _, player in ipairs(scan.roster) do
+                        if player.fileName == class and not player.isDead then
+                            local playerBuffs = scan.byName[player.name] or {}
+                            if not playerBuffs[id] and not IsOutOfRange(player, id) then
+                                candidate = player
+                                break
+                            end
+                        end
+                    end
+                    nextEntry = candidate and { player = candidate, id = id } or nil
                     nextText = string.format(
-                        "Mi próxima acción: %s a %s (%d/%d)%s",
+                        "Mi próxima acción: %s a %s (%d/%d)%s%s",
                         BLESSINGS[id].label,
                         PLAN_LABELS[class],
                         count,
                         total,
-                        minExpiry > 0 and (" · vence " .. FormatTime(minExpiry)) or ""
+                        minExpiry > 0 and (" · vence " .. FormatTime(minExpiry)) or "",
+                        candidate and "" or " · sin objetivo en rango"
                     )
                 end
             end
@@ -3093,11 +3141,32 @@ UpdateBoard = function()
         end
     end
 
+    if boardCast then
+        if not nextEntry or InCombatLockdown() then
+            boardCast:Hide()
+        else
+            local spellID = BLESSINGS[nextEntry.id].spells[2]
+            local spellName = GetSpellInfo(spellID)
+            if spellName and (not IsSpellKnown or IsSpellKnown(spellID)) then
+                boardCast:SetAttribute("spell", spellName)
+                boardCast:SetAttribute("unit", nextEntry.player.unit)
+                boardCast.spellName = spellName
+                boardCast.unitName = nextEntry.player.name
+                boardCast:Show()
+            else
+                boardCast:Hide()
+            end
+        end
+    end
+
     boardNext:SetText(nextText)
 end
 
 boardFrame:SetScript("OnShow", function()
     UpdateBoard()
+end)
+boardFrame:SetScript("OnHide", function()
+    boardCast:Hide()
 end)
 boardFrame:SetScript("OnUpdate", function(_, elapsed)
     if not main:IsShown() then
@@ -3110,7 +3179,7 @@ boardFrame:SetScript("OnUpdate", function(_, elapsed)
     end
 end)
 
-BuffBlessBoard = { frame = boardFrame }
+BuffBlessBoard = { frame = boardFrame, cast = boardCast }
 end
 
 BuildBoard()
@@ -3128,6 +3197,9 @@ HideAllCastButtons = function()
         if row.cast then
             row.cast:Hide()
         end
+    end
+    if BuffBlessBoard and BuffBlessBoard.cast then
+        BuffBlessBoard.cast:Hide()
     end
 end
 

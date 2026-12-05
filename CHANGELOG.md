@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.7 - 2026-12-05
+
+- El Tablero tiene botón **Castear** para la próxima acción.
+- Busca un jugador de la clase que no tenga el buff y lo castea fuera de combate.
+- Si no hay objetivo en rango, lo indica.
+
 ## 0.24.6 - 2026-12-05
 
 - La celda seleccionada ahora ilumina el icono con `ButtonHilight-Square`, además del borde dorado.
