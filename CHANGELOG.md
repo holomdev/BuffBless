@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.0 - 2026-12-05
+
+- Nueva estructura de **3 pestañas**: Mi parte, Mi plan y Raid.
+- **Mi parte**: lista de tareas personales, acción principal, casteo fuera de combate y resumen de lo cubierto.
+- **Mi plan**: 10 clases × 4 bendiciones, carga rápida con “A todas” y “Usar último plan”.
+- **Raid**: pendientes y plan de cada paladín, solo consulta.
+- El plan personal (`mine`) pasa a ser la fuente principal; se migra desde el plan anterior.
+- El Tablero anterior queda fuera de la navegación.
+
 ## 0.24.7 - 2026-12-05
 
 - El Tablero tiene botón **Castear** para la próxima acción.

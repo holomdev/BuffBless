@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.7"
+local ADDON_VERSION = "0.25.0"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -23,6 +23,20 @@ local function EnsureDB()
     BuffBlessDB.assign = BuffBlessDB.assign or {}
     BuffBlessDB.normal = BuffBlessDB.normal or {}
     BuffBlessDB.mine = BuffBlessDB.mine or {}
+    BuffBlessDB.prevMine = BuffBlessDB.prevMine or {}
+    if not BuffBlessDB.mineMigrated then
+        local hasMine = false
+        for _ in pairs(BuffBlessDB.mine) do
+            hasMine = true
+            break
+        end
+        if not hasMine then
+            for class, id in pairs(BuffBlessDB.assign or {}) do
+                BuffBlessDB.mine[class] = id
+            end
+        end
+        BuffBlessDB.mineMigrated = true
+    end
     BuffBlessDB.hud = BuffBlessDB.hud or {}
     BuffBlessDB.others = BuffBlessDB.others or {}
     BuffBlessDB.syncSeq = BuffBlessDB.syncSeq or 0
@@ -546,14 +560,9 @@ local tabDescription
 local SelectTab
 
 local tabDescriptions = {
-    "Vista del grupo: qué bendiciones tiene cada personaje y cuánto les queda.",
-    "Configuración del plan: elegí la bendición mayor de cada clase. No castea; se usa en Buffs, Faltantes y Rebuff.",
-    "Vista del plan: qué falta, a quién y por qué (sin buff, muerto, desconectado o fuera de rango).",
-    "Configuración: bendiciones normales de 10 min por jugador para cuando no alcanzan las mayores.",
-    "Acción: agrupado por clase y jugador, muestra a quién rebuffear, con qué y por qué.",
-    "Vista: qué mayores y normales tiene asignadas cada paladín y cuándo buffeó por última vez.",
-    "Vista: quién tiene puesta cada bendición ahora, sin necesidad de que tengan el addon.",
-    "Click en el icono de la bendición que quieras darle a cada clase. Dorado = tu asignación.",
+    "Tu tarea: qué castear ahora, qué sigue y qué está cubierto.",
+    "Cargá lo que pidió el raid leader. Una bendición por clase.",
+    "Consulta: quién tiene algo pendiente y qué cubre cada paladín.",
 }
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -3184,6 +3193,653 @@ end
 
 BuildBoard()
 
+local function BuildNewUI()
+    BuffBlessUI = {}
+
+    local function NewPage(width, height)
+        local frame = CreateFrame("Frame", nil, pageHost)
+        frame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 8, 0)
+        frame:SetWidth(width or 640)
+        frame:SetHeight(height or 424)
+        frame:Hide()
+        return frame
+    end
+
+    local part = NewPage()
+    BuffBlessUI.part = part
+
+    part.primary = CreateFrame("Frame", nil, part)
+    part.primary:SetPoint("TOPLEFT", 6, -4)
+    part.primary:SetPoint("TOPRIGHT", -6, -4)
+    part.primary:SetHeight(96)
+    part.primary:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 14,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    part.primary:SetBackdropColor(0.08, 0.07, 0.05, 1)
+    part.primary:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+
+    part.primary.icon = part.primary:CreateTexture(nil, "ARTWORK")
+    part.primary.icon:SetWidth(44)
+    part.primary.icon:SetHeight(44)
+    part.primary.icon:SetPoint("LEFT", 14, 0)
+
+    part.primary.title = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    part.primary.title:SetPoint("TOPLEFT", 72, -14)
+    part.primary.title:SetText("")
+
+    part.primary.detail = part.primary:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.primary.detail:SetPoint("TOPLEFT", 72, -38)
+    part.primary.detail:SetText("")
+
+    part.primary.time = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    part.primary.time:SetPoint("TOPRIGHT", -14, -14)
+    part.primary.time:SetText("")
+
+    part.cast = CreateFrame("Button", nil, castHost, "SecureActionButtonTemplate")
+    part.cast:SetWidth(150)
+    part.cast:SetHeight(30)
+    part.cast:SetPoint("BOTTOMRIGHT", part.primary, "BOTTOMRIGHT", -12, 10)
+    part.cast:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    part.cast:SetBackdropColor(0.2, 0.16, 0.06, 1)
+    part.cast:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    part.cast:RegisterForClicks("LeftButtonUp")
+    part.cast:SetAttribute("type", "spell")
+    part.cast.label = part.cast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    part.cast.label:SetPoint("CENTER")
+    part.cast.label:SetText("Castear")
+    part.cast:SetScript("OnEnter", function(self)
+        if self.spellName then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine("Castear " .. self.spellName)
+            GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
+            GameTooltip:Show()
+        end
+    end)
+    part.cast:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    part.cast:Hide()
+
+    part.rows = {}
+    for index = 1, 4 do
+        local row = CreateFrame("Frame", nil, part)
+        row:SetPoint("TOPLEFT", 6, -108 - (index - 1) * 44)
+        row:SetWidth(628)
+        row:SetHeight(38)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, 0.04)
+
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetWidth(24)
+        row.icon:SetHeight(24)
+        row.icon:SetPoint("LEFT", 8, 0)
+
+        row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.title:SetPoint("LEFT", 40, 0)
+        row.title:SetWidth(250)
+
+        row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.detail:SetPoint("LEFT", 292, 0)
+        row.detail:SetWidth(230)
+
+        row.time = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.time:SetPoint("RIGHT", -8, 0)
+        row.time:SetWidth(64)
+        row.time:SetJustifyH("RIGHT")
+
+        part.rows[index] = row
+    end
+
+    part.empty = part:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    part.empty:SetPoint("CENTER", 0, 40)
+    part.empty:SetWidth(520)
+    part.empty:SetJustifyH("CENTER")
+    part.empty:SetText("No tenés un plan personal todavía.")
+
+    part.emptyButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
+    part.emptyButton:SetWidth(140)
+    part.emptyButton:SetHeight(24)
+    part.emptyButton:SetPoint("TOP", part.empty, "BOTTOM", 0, -14)
+    part.emptyButton:SetText("Cargar plan")
+    part.emptyButton:SetScript("OnClick", function()
+        SelectTab(2)
+    end)
+
+    part.covered = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.covered:SetPoint("BOTTOMLEFT", 10, 10)
+    part.covered:SetText("")
+
+    part.combat = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.combat:SetPoint("BOTTOMRIGHT", -10, 10)
+    part.combat:SetText("")
+
+    local function BuildPartTasks()
+        local scan = GetScan()
+        local tasks = {}
+
+        for _, class in ipairs(CLASS_ORDER) do
+            local id = BuffBlessDB.mine[class]
+            if id then
+                local total = 0
+                local count = 0
+                local minExpiry = 0
+                local candidate = nil
+                local dead = 0
+                local out = 0
+
+                for _, player in ipairs(scan.roster) do
+                    if player.fileName == class then
+                        total = total + 1
+                        local buffs = scan.byName[player.name] or {}
+                        local data = buffs[id]
+                        if data then
+                            count = count + 1
+                            local exp = data.expiration or 0
+                            if exp > 0 and (minExpiry == 0 or exp < minExpiry) then
+                                minExpiry = exp
+                            end
+                        elseif player.isDead then
+                            dead = dead + 1
+                        elseif IsOutOfRange(player, id) then
+                            out = out + 1
+                        elseif not candidate then
+                            candidate = player
+                        end
+                    end
+                end
+
+                if total > 0 then
+                    local missing = total - count
+                    local task = {
+                        class = class,
+                        id = id,
+                        total = total,
+                        count = count,
+                        missing = missing,
+                        minExpiry = minExpiry,
+                        candidate = candidate,
+                        covered = (missing == 0),
+                    }
+
+                    if not task.covered then
+                        if candidate then
+                            task.castable = true
+                        else
+                            if dead >= missing then
+                                task.reason = "todos muertos"
+                            elseif out >= missing then
+                                task.reason = "nadie en rango"
+                            else
+                                task.reason = "sin objetivo disponible"
+                            end
+                        end
+                    end
+
+                    tasks[#tasks + 1] = task
+                end
+            end
+        end
+
+        table.sort(tasks, function(a, b)
+            if a.covered ~= b.covered then
+                return not a.covered
+            end
+            if a.castable ~= b.castable then
+                return a.castable and true or false
+            end
+            local sa = a.minExpiry > 0 and (a.minExpiry - GetTime()) or 9999
+            local sb = b.minExpiry > 0 and (b.minExpiry - GetTime()) or 9999
+            if sa ~= sb then
+                return sa < sb
+            end
+            return a.missing > b.missing
+        end)
+
+        return tasks
+    end
+
+    local function UpdatePart()
+        if not main:IsShown() then
+            part.cast:Hide()
+            return
+        end
+
+        local tasks = BuildPartTasks()
+        local actionable = {}
+        local coveredCount = 0
+        local nextExpiry = 0
+
+        for _, task in ipairs(tasks) do
+            if task.covered then
+                coveredCount = coveredCount + 1
+                if task.minExpiry > 0 and (nextExpiry == 0 or task.minExpiry < nextExpiry) then
+                    nextExpiry = task.minExpiry
+                end
+            else
+                actionable[#actionable + 1] = task
+            end
+        end
+
+        part.primary:Hide()
+        for _, row in ipairs(part.rows) do
+            row:Hide()
+        end
+        part.cast:Hide()
+
+        if #actionable == 0 then
+            part.empty:Show()
+            if coveredCount == 0 then
+                part.emptyButton:Show()
+            else
+                part.emptyButton:Hide()
+            end
+            part.empty:SetText(coveredCount > 0 and "Todo cubierto." or "No tenés un plan personal todavía.")
+            part.covered:SetText("")
+        else
+            part.empty:Hide()
+            part.emptyButton:Hide()
+
+            local primary = actionable[1]
+            part.primary:Show()
+            part.primary.icon:SetTexture(BLESSINGS[primary.id].icon)
+            part.primary.title:SetText(BLESSINGS[primary.id].label .. " → " .. PLAN_LABELS[primary.class])
+            part.primary.time:SetText(primary.minExpiry > 0 and FormatTime(primary.minExpiry) or "")
+
+            if primary.castable then
+                part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name))
+                part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
+
+                if not InCombatLockdown() then
+                    local spellID = BLESSINGS[primary.id].spells[2]
+                    local spellName = GetSpellInfo(spellID)
+                    if spellName and (not IsSpellKnown or IsSpellKnown(spellID)) then
+                        part.cast:SetAttribute("spell", spellName)
+                        part.cast:SetAttribute("unit", primary.candidate.unit)
+                        part.cast.spellName = spellName
+                        part.cast.unitName = primary.candidate.name
+                        part.cast:Show()
+                    end
+                end
+            else
+                part.primary.detail:SetText("No se puede: " .. (primary.reason or "sin objetivo"))
+                part.primary.detail:SetTextColor(0.8, 0.65, 0.6)
+            end
+
+            for index = 2, math.min(#actionable, 5) do
+                local task = actionable[index]
+                local row = part.rows[index - 1]
+                row:Show()
+                row.icon:SetTexture(BLESSINGS[task.id].icon)
+                row.title:SetText(BLESSINGS[task.id].label .. " → " .. PLAN_LABELS[task.class])
+                if task.castable then
+                    row.detail:SetText(string.format("%d sin buff", task.missing))
+                else
+                    row.detail:SetText("Bloqueado: " .. (task.reason or "sin objetivo"))
+                end
+                row.time:SetText(task.minExpiry > 0 and FormatTime(task.minExpiry) or "")
+                row.detail:SetTextColor(task.castable and 0.8 or 0.65, task.castable and 0.8 or 0.6, task.castable and 0.7 or 0.55)
+                row.time:SetTextColor(0.8, 0.8, 0.75)
+            end
+
+            if coveredCount > 0 then
+                local nextText = nextExpiry > 0 and (" · próximo vencimiento " .. FormatTime(nextExpiry)) or ""
+                part.covered:SetText(string.format("%d clases cubiertas%s", coveredCount, nextText))
+            else
+                part.covered:SetText("")
+            end
+        end
+
+        if InCombatLockdown() then
+            part.combat:SetText("En combate")
+            part.combat:SetTextColor(1, 0.6, 0.5)
+        else
+            part.combat:SetText("Fuera de combate")
+            part.combat:SetTextColor(0.7, 0.75, 0.65)
+        end
+    end
+
+    part:SetScript("OnShow", UpdatePart)
+    part:SetScript("OnHide", function()
+        part.cast:Hide()
+    end)
+    part.elapsed = 0
+    part:SetScript("OnUpdate", function(_, elapsed)
+        if not part:IsShown() then
+            return
+        end
+        part.elapsed = part.elapsed + elapsed
+        if part.elapsed >= 1 then
+            part.elapsed = 0
+            UpdatePart()
+        end
+    end)
+    BuffBlessUI.updatePart = UpdatePart
+
+    local plan = NewPage()
+    BuffBlessUI.plan = plan
+
+    plan.header = plan:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    plan.header:SetPoint("TOPLEFT", 10, -4)
+    plan.header:SetText("Cargá lo que pidió el raid leader. Una bendición por clase.")
+
+    plan.allLabel = plan:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    plan.allLabel:SetPoint("TOPLEFT", 10, -28)
+    plan.allLabel:SetText("A todas:")
+
+    plan.allButtons = {}
+    local UpdatePlan
+    for index, id in ipairs(BUFF_ORDER) do
+        local buffId = id
+        local button = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
+        button:SetWidth(82)
+        button:SetHeight(22)
+        button:SetPoint("TOPLEFT", 70 + (index - 1) * 86, -24)
+        button:SetText(BLESSINGS[buffId].label)
+        button:SetScript("OnClick", function()
+            local current = BuffBlessDB.mine
+            BuffBlessDB.prevMine = {}
+            for class, value in pairs(current) do
+                BuffBlessDB.prevMine[class] = value
+            end
+            for _, class in ipairs(CLASS_ORDER) do
+                BuffBlessDB.mine[class] = buffId
+                BuffBlessDB.assign[class] = buffId
+            end
+            BroadcastPlan(true)
+            UpdatePlan()
+        end)
+        plan.allButtons[buffId] = button
+    end
+
+    plan.rows = {}
+    for index, class in ipairs(CLASS_ORDER) do
+        local classToken = class
+        local row = CreateFrame("Frame", nil, plan)
+        row:SetPoint("TOPLEFT", 8, -54 - (index - 1) * 32)
+        row:SetWidth(624)
+        row:SetHeight(30)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.baseAlpha = (index % 2 == 0) and 0.03 or 0.055
+        row.bg:SetTexture(1, 1, 1, row.baseAlpha)
+        AddRowHover(row)
+
+        row.classIcon = row:CreateTexture(nil, "ARTWORK")
+        row.classIcon:SetWidth(20)
+        row.classIcon:SetHeight(20)
+        row.classIcon:SetPoint("LEFT", 6, 0)
+        local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+        if coords then
+            row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
+            row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+        else
+            row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+        end
+
+        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.name:SetPoint("LEFT", 34, 0)
+        row.name:SetWidth(250)
+        row.name:SetText(PLAN_LABELS[class])
+        row.name:SetTextColor(0.95, 0.86, 0.6)
+
+        row.cells = {}
+        for slotIndex, id in ipairs(BUFF_ORDER) do
+            local buffId = id
+            local cell = CreateFrame("Button", nil, row)
+            cell:SetWidth(26)
+            cell:SetHeight(26)
+            cell:SetPoint("LEFT", 420 + (slotIndex - 1) * 34, 0)
+            cell:SetBackdrop({
+                bgFile = "Interface\\Buttons\\WHITE8X8",
+                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                tile = true,
+                tileSize = 8,
+                edgeSize = 12,
+                insets = { left = 2, right = 2, top = 2, bottom = 2 },
+            })
+            cell:SetBackdropColor(0.05, 0.05, 0.07, 1)
+            cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+
+            cell.icon = cell:CreateTexture(nil, "ARTWORK")
+            cell.icon:SetWidth(20)
+            cell.icon:SetHeight(20)
+            cell.icon:SetPoint("CENTER")
+            cell.icon:SetTexture(BLESSINGS[buffId].icon)
+
+            cell:SetScript("OnClick", function()
+                if BuffBlessDB.mine[classToken] == buffId then
+                    BuffBlessDB.mine[classToken] = nil
+                    BuffBlessDB.assign[classToken] = nil
+                else
+                    BuffBlessDB.mine[classToken] = buffId
+                    BuffBlessDB.assign[classToken] = buffId
+                end
+                BroadcastPlan(true)
+                UpdatePlan()
+            end)
+
+            cell:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(BLESSINGS[buffId].label)
+                GameTooltip:AddLine(PLAN_LABELS[classToken])
+                GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
+                GameTooltip:Show()
+            end)
+            cell:SetScript("OnLeave", function()
+                GameTooltip:Hide()
+            end)
+
+            row.cells[buffId] = cell
+        end
+
+        plan.rows[class] = row
+    end
+
+    plan.lastButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
+    plan.lastButton:SetWidth(150)
+    plan.lastButton:SetHeight(24)
+    plan.lastButton:SetPoint("BOTTOMLEFT", 10, 8)
+    plan.lastButton:SetText("Usar último plan")
+    plan.lastButton:SetScript("OnClick", function()
+        BuffBlessDB.mine = {}
+        for class, value in pairs(BuffBlessDB.prevMine or {}) do
+            BuffBlessDB.mine[class] = value
+        end
+        BuffBlessDB.assign = {}
+        for class, value in pairs(BuffBlessDB.mine) do
+            BuffBlessDB.assign[class] = value
+        end
+        BroadcastPlan(true)
+        UpdatePlan()
+    end)
+
+    plan.doneButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
+    plan.doneButton:SetWidth(100)
+    plan.doneButton:SetHeight(24)
+    plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 8)
+    plan.doneButton:SetText("Listo")
+    plan.doneButton:SetScript("OnClick", function()
+        SelectTab(1)
+    end)
+
+    UpdatePlan = function()
+        for _, class in ipairs(CLASS_ORDER) do
+            local selectedId = BuffBlessDB.mine[class]
+            local row = plan.rows[class]
+            row.bg:SetTexture(1, 1, 1, selectedId and 0.09 or row.baseAlpha)
+            for _, id in ipairs(BUFF_ORDER) do
+                local cell = row.cells[id]
+                local selected = (selectedId == id)
+                cell.icon:SetAlpha(selected and 1 or 0.35)
+                if selected then
+                    cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+                else
+                    cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+                end
+            end
+        end
+    end
+    BuffBlessUI.updatePlan = UpdatePlan
+
+    plan:SetScript("OnShow", function()
+        if not plan.session then
+            BuffBlessDB.prevMine = {}
+            for class, value in pairs(BuffBlessDB.mine) do
+                BuffBlessDB.prevMine[class] = value
+            end
+            plan.session = true
+        end
+        UpdatePlan()
+    end)
+    plan:SetScript("OnHide", function()
+        plan.session = false
+    end)
+
+    local raid = NewPage()
+    BuffBlessUI.raid = raid
+
+    raid.header = raid:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    raid.header:SetPoint("TOPLEFT", 10, -4)
+    raid.header:SetText("Solo consulta: jugadores con algo pendiente.")
+
+    raid.colPlayer = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    raid.colPlayer:SetPoint("TOPLEFT", 10, -28)
+    raid.colPlayer:SetText("Jugador")
+
+    raid.colBuff = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    raid.colBuff:SetPoint("TOPLEFT", 180, -28)
+    raid.colBuff:SetText("Bendición")
+
+    raid.colReason = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    raid.colReason:SetPoint("TOPLEFT", 310, -28)
+    raid.colReason:SetText("Motivo")
+
+    raid.rows = {}
+    for index = 1, 8 do
+        local row = CreateFrame("Frame", nil, raid)
+        row:SetPoint("TOPLEFT", 8, -42 - (index - 1) * 26)
+        row:SetWidth(624)
+        row:SetHeight(24)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
+
+        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.name:SetPoint("LEFT", 6, 0)
+        row.name:SetWidth(160)
+
+        row.buff = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.buff:SetPoint("LEFT", 174, 0)
+        row.buff:SetWidth(130)
+
+        row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.reason:SetPoint("LEFT", 304, 0)
+        row.reason:SetWidth(300)
+
+        raid.rows[index] = row
+    end
+
+    raid.paladinTitle = raid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    raid.paladinTitle:SetPoint("TOPLEFT", 10, -258)
+    raid.paladinTitle:SetText("Paladines")
+
+    raid.paladinRows = {}
+    for index = 1, 3 do
+        local row = CreateFrame("Frame", nil, raid)
+        row:SetPoint("TOPLEFT", 8, -276 - (index - 1) * 30)
+        row:SetWidth(624)
+        row:SetHeight(28)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, 0.04)
+        row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.text:SetPoint("LEFT", 6, 0)
+        row.text:SetWidth(610)
+        row.text:SetJustifyH("LEFT")
+        raid.paladinRows[index] = row
+    end
+
+    local function UpdateRaid()
+        local missing = BuildMissing()
+        for index, row in ipairs(raid.rows) do
+            local entry = missing[index]
+            if entry then
+                row:Show()
+                row.name:SetText(tostring(entry.player.name or "?"))
+                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.player.fileName or ""]
+                if color then
+                    row.name:SetTextColor(color.r, color.g, color.b)
+                else
+                    row.name:SetTextColor(0.95, 0.86, 0.6)
+                end
+                row.buff:SetText(BLESSINGS[entry.buffId].label)
+                row.reason:SetText(tostring(entry.text or ""))
+            else
+                row:Hide()
+            end
+        end
+
+        if #missing == 0 then
+            raid.rows[1]:Show()
+            raid.rows[1].name:SetText("Nada pendiente")
+            raid.rows[1].name:SetTextColor(0.6, 0.9, 0.6)
+            raid.rows[1].buff:SetText("")
+            raid.rows[1].reason:SetText("")
+            for index = 2, #raid.rows do
+                raid.rows[index]:Hide()
+            end
+        end
+
+        local paladins = BuildPaladinRows()
+        for index, row in ipairs(raid.paladinRows) do
+            local paladin = paladins[index]
+            if paladin then
+                row:Show()
+                local summary = FormatAssignments(paladin.assign)
+                if summary == "" then
+                    summary = "sin asignaciones"
+                end
+                if paladin.isSelf then
+                    row.text:SetText("Tú · " .. summary)
+                else
+                    row.text:SetText(tostring(paladin.name) .. " · " .. summary)
+                end
+            else
+                row:Hide()
+            end
+        end
+    end
+    BuffBlessUI.updateRaid = UpdateRaid
+
+    raid:SetScript("OnShow", UpdateRaid)
+    raid.elapsed = 0
+    raid:SetScript("OnUpdate", function(_, elapsed)
+        if not raid:IsShown() then
+            return
+        end
+        raid.elapsed = raid.elapsed + elapsed
+        if raid.elapsed >= 2 then
+            raid.elapsed = 0
+            UpdateRaid()
+        end
+    end)
+end
+
+BuildNewUI()
+
 HideAllCastButtons = function()
     if InCombatLockdown() then
         return
@@ -3200,6 +3856,9 @@ HideAllCastButtons = function()
     end
     if BuffBlessBoard and BuffBlessBoard.cast then
         BuffBlessBoard.cast:Hide()
+    end
+    if BuffBlessUI and BuffBlessUI.part and BuffBlessUI.part.cast then
+        BuffBlessUI.part.cast:Hide()
     end
 end
 
@@ -3323,26 +3982,23 @@ SelectTab = function(index, showMain)
         tabDescription:SetText(tabDescriptions[index] or "")
     end
 
-    local buffsPage = (index == 1)
-    ShowFrame(headerName, buffsPage)
+    ShowFrame(headerName, false)
     for _, header in ipairs(headerFrames) do
-        ShowFrame(header, buffsPage)
+        ShowFrame(header, false)
     end
-    ShowFrame(scroll, buffsPage)
+    ShowFrame(scroll, false)
 
-    if buffsPage then
-        pageHost:Hide()
-    else
-        pageHost:Show()
-        ShowFrame(planFrame, index == 2)
-        ShowFrame(missingFrame, index == 3)
-        ShowFrame(normalFrame, index == 4)
-        ShowFrame(rebuffFrame, index == 5)
-        ShowFrame(paladinsFrame, index == 6)
-        ShowFrame(castersFrame, index == 7)
-        if BuffBlessBoard and BuffBlessBoard.frame then
-            ShowFrame(BuffBlessBoard.frame, index == 8)
-        end
+    pageHost:Show()
+    ShowFrame(BuffBlessUI.part, index == 1)
+    ShowFrame(BuffBlessUI.plan, index == 2)
+    ShowFrame(BuffBlessUI.raid, index == 3)
+
+    if index == 1 and BuffBlessUI.updatePart then
+        BuffBlessUI.updatePart()
+    elseif index == 2 and BuffBlessUI.updatePlan then
+        BuffBlessUI.updatePlan()
+    elseif index == 3 and BuffBlessUI.updateRaid then
+        BuffBlessUI.updateRaid()
     end
 
     for i, tab in ipairs(tabButtons) do
@@ -3357,14 +4013,9 @@ if main.closeButton then
 end
 
 local mainTabs = {
-    { "Buffs", function() SelectTab(1) end, 60, true },
-    { "Mayores", function() SelectTab(2) end, 72 },
-    { "Faltantes", function() SelectTab(3) end, 82 },
-    { "Normales", function() SelectTab(4) end, 82 },
-    { "Rebuff", function() SelectTab(5) end, 70 },
-    { "Paladines", function() SelectTab(6) end, 84 },
-    { "Buffeadores", function() SelectTab(7) end, 96 },
-    { "Tablero", function() SelectTab(8) end, 70 },
+    { "Mi parte", function() SelectTab(1) end, 96, true },
+    { "Mi plan", function() SelectTab(2) end, 96 },
+    { "Raid", function() SelectTab(3) end, 78 },
 }
 
 local tabX = 16
@@ -3422,6 +4073,7 @@ local function HandleAssign(rest)
     end
 
     BuffBlessDB.assign[class] = id
+    BuffBlessDB.mine[class] = id
     BroadcastPlan(true)
     Print(string.format("Assigned: %s -> %s (greater).", class, BLESSINGS[id].en))
 end
@@ -3473,29 +4125,13 @@ local function HandleCommand(raw)
     elseif cmd == "normal" then
         HandleNormal(rest)
     elseif cmd == "normals" then
-        if main:IsShown() and activeTab == 4 then
-            SelectTab(1)
-        else
-            SelectTab(4, true)
-        end
+        SelectTab(2, true)
     elseif cmd == "paladins" then
-        if main:IsShown() and activeTab == 6 then
-            SelectTab(1)
-        else
-            SelectTab(6, true)
-        end
+        SelectTab(3, true)
     elseif cmd == "buffers" or cmd == "casters" then
-        if main:IsShown() and activeTab == 7 then
-            SelectTab(1)
-        else
-            SelectTab(7, true)
-        end
+        SelectTab(3, true)
     elseif cmd == "rebuff" then
-        if main:IsShown() and activeTab == 5 then
-            SelectTab(1)
-        else
-            SelectTab(5, true)
-        end
+        SelectTab(1, true)
     elseif cmd == "hud" then
         EnsureDB()
         BuffBlessDB.hud.shown = not (BuffBlessDB.hud.shown ~= false)
@@ -3507,33 +4143,18 @@ local function HandleCommand(raw)
             Print("HUD off.")
         end
     elseif cmd == "board" then
-        if not BuffBlessBoard or not BuffBlessBoard.frame then
-            Print("Tablero no inicializado. Probá /reload.")
-            return
-        end
-        if main:IsShown() and activeTab == 8 then
-            SelectTab(1)
-        else
-            SelectTab(8, true)
-        end
+        SelectTab(1, true)
     elseif cmd == "plan" then
-        if main:IsShown() and activeTab == 2 then
-            SelectTab(1)
-        else
-            SelectTab(2, true)
-        end
+        SelectTab(2, true)
     elseif cmd == "planchat" then
         PrintPlan()
     elseif cmd == "missing" then
-        if main:IsShown() and activeTab == 3 then
-            SelectTab(1)
-        else
-            SelectTab(3, true)
-        end
+        SelectTab(3, true)
     elseif cmd == "missingchat" then
         PrintMissing()
     elseif cmd == "clear" then
         BuffBlessDB.assign = {}
+        BuffBlessDB.mine = {}
         BuffBlessDB.normal = {}
         BroadcastPlan(true)
         UpdatePlanRows()
