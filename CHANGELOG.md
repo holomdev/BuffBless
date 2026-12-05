@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.4 - 2026-12-05
+
+- Se puede pintar haciendo click en toda la fila de la clase, no solo en la celda.
+- La fila pintada queda resaltada.
+- El Tablero muestra “Pincel: …” mientras hay una bendición seleccionada.
+
 ## 0.24.3 - 2026-12-05
 
 - Corregido el click de las cabeceras del Tablero: `UpdateBoard` se declaraba después y el click llamaba a una variable nula.

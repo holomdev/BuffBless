@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.3"
+local ADDON_VERSION = "0.24.4"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2905,7 +2905,8 @@ for index, class in ipairs(CLASS_ORDER) do
 
     row.bg = row:CreateTexture(nil, "BACKGROUND")
     row.bg:SetAllPoints(row)
-    row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
+    row.baseAlpha = (index % 2 == 0) and 0.03 or 0.055
+    row.bg:SetTexture(1, 1, 1, row.baseAlpha)
     AddRowHover(row)
 
     row.classIcon = row:CreateTexture(nil, "ARTWORK")
@@ -2925,6 +2926,19 @@ for index, class in ipairs(CLASS_ORDER) do
     row.name:SetWidth(230)
     row.name:SetText(PLAN_LABELS[class])
     row.name:SetTextColor(0.95, 0.86, 0.6)
+
+    row:SetScript("OnMouseUp", function(_, button)
+        if button ~= "Left" or not boardPaint then
+            return
+        end
+        EnsureDB()
+        if BuffBlessDB.mine[classToken] == boardPaint then
+            BuffBlessDB.mine[classToken] = nil
+        else
+            BuffBlessDB.mine[classToken] = boardPaint
+        end
+        UpdateBoard()
+    end)
 
     row.cells = {}
     for slotIndex, id in ipairs(BUFF_ORDER) do
@@ -3043,6 +3057,8 @@ UpdateBoard = function()
     for _, class in ipairs(CLASS_ORDER) do
         local total = members[class] or 0
         local selectedId = BuffBlessDB.mine[class]
+        local row = boardRows[class]
+        row.bg:SetTexture(1, 1, 1, selectedId and 0.09 or row.baseAlpha)
         for _, id in ipairs(BUFF_ORDER) do
             local cell = boardRows[class].cells[id]
             local count = (covered[class] and covered[class][id]) or 0
@@ -3106,6 +3122,11 @@ UpdateBoard = function()
         if hasPlan then
             nextText = "Mi plan está cubierto."
         end
+    end
+
+    if boardPaint then
+        boardNext:SetText("Pincel: " .. BLESSINGS[boardPaint].label .. " · click en las clases para pintar; click en la cabecera para salir.")
+        return
     end
 
     boardNext:SetText(nextText)
