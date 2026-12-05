@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.2"
+local ADDON_VERSION = "0.24.3"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2839,6 +2839,8 @@ boardFrame:SetWidth(520)
 boardFrame:SetHeight(424)
 boardFrame:Hide()
 
+local UpdateBoard
+
 boardFrame.headerName = boardFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 boardFrame.headerName:SetPoint("TOPLEFT", 16, -8)
 boardFrame.headerName:SetText("Clase")
@@ -2893,7 +2895,6 @@ end
 local boardRows = {}
 local boardNext
 local boardElapsed = 0
-local UpdateBoard
 
 for index, class in ipairs(CLASS_ORDER) do
     local classToken = class

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.3 - 2026-12-05
+
+- Corregido el click de las cabeceras del Tablero: `UpdateBoard` se declaraba después y el click llamaba a una variable nula.
+
 ## 0.24.2 - 2026-12-05
 
 - Tablero con **modo pincel**: elegís una bendición en la cabecera y pintás clases.
