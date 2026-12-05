@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.1 - 2026-12-05
+
+- El comando `/buffbless board` avisa si el Tablero no se inicializó.
+- El Tablero se construye dentro de una función para no cargar el chunk principal con locales.
+
 ## 0.24.0 - 2026-12-05
 
 - Prototipo de **Tablero**:

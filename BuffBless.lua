@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.0"
+local ADDON_VERSION = "0.24.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2832,6 +2832,7 @@ closeAuxWindows = function()
     end
 end
 
+local function BuildBoard()
 local boardFrame = CreateFrame("Frame", nil, pageHost)
 boardFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 0)
 boardFrame:SetWidth(520)
@@ -3051,6 +3052,11 @@ boardFrame:SetScript("OnUpdate", function(_, elapsed)
     end
 end)
 
+BuffBlessBoard = { frame = boardFrame }
+end
+
+BuildBoard()
+
 HideAllCastButtons = function()
     if InCombatLockdown() then
         return
@@ -3204,7 +3210,9 @@ SelectTab = function(index, showMain)
         ShowFrame(rebuffFrame, index == 5)
         ShowFrame(paladinsFrame, index == 6)
         ShowFrame(castersFrame, index == 7)
-        ShowFrame(boardFrame, index == 8)
+        if BuffBlessBoard and BuffBlessBoard.frame then
+            ShowFrame(BuffBlessBoard.frame, index == 8)
+        end
     end
 
     for i, tab in ipairs(tabButtons) do
@@ -3369,6 +3377,10 @@ local function HandleCommand(raw)
             Print("HUD off.")
         end
     elseif cmd == "board" then
+        if not BuffBlessBoard or not BuffBlessBoard.frame then
+            Print("Tablero no inicializado. Probá /reload.")
+            return
+        end
         if main:IsShown() and activeTab == 8 then
             SelectTab(1)
         else
