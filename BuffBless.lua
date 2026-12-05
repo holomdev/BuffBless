@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.1"
+local ADDON_VERSION = "0.24.2"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -553,7 +553,7 @@ local tabDescriptions = {
     "Acción: agrupado por clase y jugador, muestra a quién rebuffear, con qué y por qué.",
     "Vista: qué mayores y normales tiene asignadas cada paladín y cuándo buffeó por última vez.",
     "Vista: quién tiene puesta cada bendición ahora, sin necesidad de que tengan el addon.",
-    "Tu plan personal y la cobertura real. Click en una celda para asignarte una bendición.",
+    "Elegí una bendición arriba y click en las clases para pintar tu plan; click de nuevo en la cabecera para salir.",
 }
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -2844,21 +2844,43 @@ boardFrame.headerName:SetPoint("TOPLEFT", 16, -8)
 boardFrame.headerName:SetText("Clase")
 
 boardFrame.headerIcons = {}
+local boardPaint
 for index, id in ipairs(BUFF_ORDER) do
     local buffId = id
-    local icon = CreateFrame("Frame", nil, boardFrame)
-    icon:SetWidth(28)
-    icon:SetHeight(28)
-    icon:SetPoint("TOPLEFT", 300 + (index - 1) * 40, -4)
-    icon:EnableMouse(true)
+    local icon = CreateFrame("Button", nil, boardFrame)
+    icon:SetWidth(30)
+    icon:SetHeight(30)
+    icon:SetPoint("TOPLEFT", 290 + (index - 1) * 52, -3)
+    icon:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    icon:SetBackdropColor(0.05, 0.05, 0.07, 1)
+    icon:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
 
     icon.texture = icon:CreateTexture(nil, "ARTWORK")
-    icon.texture:SetAllPoints(icon)
+    icon.texture:SetWidth(24)
+    icon.texture:SetHeight(24)
+    icon.texture:SetPoint("CENTER")
     icon.texture:SetTexture(BLESSINGS[buffId].icon)
+
+    icon:SetScript("OnClick", function()
+        if boardPaint == buffId then
+            boardPaint = nil
+        else
+            boardPaint = buffId
+        end
+        UpdateBoard()
+    end)
 
     icon:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(BLESSINGS[buffId].label)
+        GameTooltip:AddLine("Click para elegir esta bendición y pintar clases")
         GameTooltip:Show()
     end)
     icon:SetScript("OnLeave", function()
@@ -2907,9 +2929,9 @@ for index, class in ipairs(CLASS_ORDER) do
     for slotIndex, id in ipairs(BUFF_ORDER) do
         local buffId = id
         local cell = CreateFrame("Button", nil, row)
-        cell:SetWidth(30)
+        cell:SetWidth(50)
         cell:SetHeight(30)
-        cell:SetPoint("LEFT", 290 + (slotIndex - 1) * 40, 0)
+        cell:SetPoint("LEFT", 280 + (slotIndex - 1) * 52, 0)
         cell:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
             edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -2922,22 +2944,28 @@ for index, class in ipairs(CLASS_ORDER) do
         cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
 
         cell.icon = cell:CreateTexture(nil, "ARTWORK")
-        cell.icon:SetWidth(24)
-        cell.icon:SetHeight(24)
-        cell.icon:SetPoint("CENTER")
+        cell.icon:SetWidth(22)
+        cell.icon:SetHeight(22)
+        cell.icon:SetPoint("LEFT", 4, 0)
         cell.icon:SetTexture(BLESSINGS[buffId].icon)
 
+        cell.time = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        cell.time:SetPoint("TOPRIGHT", -2, -1)
+        cell.time:SetText("")
+        cell.time:SetTextColor(0.7, 0.7, 0.65)
+
         cell.count = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        cell.count:SetPoint("BOTTOMRIGHT", -1, 1)
+        cell.count:SetPoint("BOTTOMRIGHT", -2, 1)
         cell.count:SetText("")
         cell.count:SetTextColor(0.9, 0.9, 0.9)
 
         cell:SetScript("OnClick", function()
             EnsureDB()
-            if BuffBlessDB.mine[classToken] == buffId then
+            local target = boardPaint or buffId
+            if BuffBlessDB.mine[classToken] == target then
                 BuffBlessDB.mine[classToken] = nil
             else
-                BuffBlessDB.mine[classToken] = buffId
+                BuffBlessDB.mine[classToken] = target
             end
             UpdateBoard()
         end)
@@ -2947,7 +2975,11 @@ for index, class in ipairs(CLASS_ORDER) do
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine(BLESSINGS[buffId].label)
             GameTooltip:AddLine(PLAN_LABELS[classToken])
-            GameTooltip:AddLine("Click para asignarte esta bendición")
+            if boardPaint then
+                GameTooltip:AddLine("Click para pintar " .. BLESSINGS[boardPaint].label)
+            else
+                GameTooltip:AddLine("Click para asignarte esta bendición")
+            end
             GameTooltip:Show()
         end)
 
@@ -2976,14 +3008,31 @@ UpdateBoard = function()
     local scan = GetScan()
     local members = {}
     local covered = {}
+    local expiry = {}
 
     for _, player in ipairs(scan.roster) do
         local class = player.fileName
         members[class] = (members[class] or 0) + 1
         covered[class] = covered[class] or {}
+        expiry[class] = expiry[class] or {}
         local buffs = scan.byName[player.name] or {}
-        for id in pairs(buffs) do
+        for id, data in pairs(buffs) do
             covered[class][id] = (covered[class][id] or 0) + 1
+            local exp = data.expiration or 0
+            if exp > 0 and (not expiry[class][id] or exp < expiry[class][id]) then
+                expiry[class][id] = exp
+            end
+        end
+    end
+
+    for id, icon in pairs(boardFrame.headerIcons) do
+        local active = (boardPaint == id)
+        if active then
+            icon:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            icon.texture:SetAlpha(1)
+        else
+            icon:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+            icon.texture:SetAlpha(0.7)
         end
     end
 
@@ -2997,12 +3046,31 @@ UpdateBoard = function()
             local cell = boardRows[class].cells[id]
             local count = (covered[class] and covered[class][id]) or 0
             local selected = (selectedId == id)
+            local minExpiry = (expiry[class] and expiry[class][id]) or 0
+            local seconds = 0
+            if minExpiry > 0 then
+                seconds = minExpiry - GetTime()
+            end
 
             cell.icon:SetAlpha(count > 0 and 1 or 0.3)
             cell.count:SetText(total > 0 and (count .. "/" .. total) or "0")
+            if count > 0 and minExpiry > 0 then
+                cell.time:SetText(FormatTime(minExpiry))
+                if seconds <= 60 then
+                    cell.time:SetTextColor(1, 0.3, 0.3)
+                elseif seconds <= 300 then
+                    cell.time:SetTextColor(1, 0.75, 0.25)
+                else
+                    cell.time:SetTextColor(0.8, 0.8, 0.75)
+                end
+            else
+                cell.time:SetText("")
+            end
 
             if selected then
                 cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            elseif count > 0 and seconds > 0 and seconds <= 300 then
+                cell:SetBackdropBorderColor(0.65, 0.45, 0.15, 1)
             elseif count > 0 then
                 cell:SetBackdropBorderColor(0.2, 0.45, 0.2, 1)
             else
@@ -3014,8 +3082,12 @@ UpdateBoard = function()
                 if missing > bestMissing then
                     bestMissing = missing
                     nextText = string.format(
-                        "Mi próxima acción: %s a %s (%d/%d)",
-                        BLESSINGS[id].label, PLAN_LABELS[class], count, total
+                        "Mi próxima acción: %s a %s (%d/%d)%s",
+                        BLESSINGS[id].label,
+                        PLAN_LABELS[class],
+                        count,
+                        total,
+                        minExpiry > 0 and (" · vence " .. FormatTime(minExpiry)) or ""
                     )
                 end
             end

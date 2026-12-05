@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.2 - 2026-12-05
+
+- Tablero con **modo pincel**: elegís una bendición en la cabecera y pintás clases.
+- Tiempo restante por celda (`1:42`), con color ámbar/rojo.
+- La próxima acción incluye el vencimiento.
+
 ## 0.24.1 - 2026-12-05
 
 - El comando `/buffbless board` avisa si el Tablero no se inicializó.
