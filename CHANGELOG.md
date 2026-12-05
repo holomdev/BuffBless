@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.1 - 2026-12-05
+
+- HUD nuevo y compacto:
+  - “Todo cubierto” con próximo vencimiento;
+  - acción pendiente con objetivo;
+  - “En combate” cuando corresponde;
+  - click abre Mi parte.
+- El HUD usa las tareas de Mi parte, no el resumen viejo.
+
 ## 0.25.0 - 2026-12-05
 
 - Nueva estructura de **3 pestañas**: Mi parte, Mi plan y Raid.

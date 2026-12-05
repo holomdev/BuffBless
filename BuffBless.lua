@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.0"
+local ADDON_VERSION = "0.25.1"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2181,8 +2181,8 @@ local function OpenRebuff()
 end
 
 local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
-hud:SetWidth(280)
-hud:SetHeight(82)
+hud:SetWidth(300)
+hud:SetHeight(58)
 hud:SetFrameStrata("MEDIUM")
 ApplySolidBackground(hud)
 hud:SetMovable(true)
@@ -2218,23 +2218,24 @@ hudOpen:SetPoint("TOPLEFT", 0, -24)
 hudOpen:SetPoint("BOTTOMRIGHT", 0, 0)
 hudOpen:SetFrameLevel(hud:GetFrameLevel() + 1)
 hudOpen:SetScript("OnClick", function()
-    OpenRebuff()
+    SelectTab(1, true)
 end)
 
 local hudTitle = hud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 hudTitle:SetPoint("TOPLEFT", 12, -8)
 hudTitle:SetText("BuffBless")
+hudTitle:Hide()
 
 local hudSummary = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-hudSummary:SetPoint("TOPLEFT", 12, -26)
-hudSummary:SetWidth(256)
+hudSummary:SetPoint("TOPLEFT", 12, -8)
+hudSummary:SetWidth(276)
 hudSummary:SetJustifyH("LEFT")
 hudSummary:SetText("Sin datos")
 
 local hudRebuffButton = CreateFrame("Button", nil, hud)
-hudRebuffButton:SetWidth(256)
-hudRebuffButton:SetHeight(20)
-hudRebuffButton:SetPoint("BOTTOMLEFT", 12, 10)
+hudRebuffButton:SetWidth(276)
+hudRebuffButton:SetHeight(18)
+hudRebuffButton:SetPoint("BOTTOMLEFT", 12, 6)
 hudRebuffButton:SetFrameLevel(hud:GetFrameLevel() + 3)
 hudRebuffButton:SetBackdrop({
     bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -2249,7 +2250,7 @@ hudRebuffButton:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
 
 local hudRebuffLabel = hudRebuffButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 hudRebuffLabel:SetPoint("CENTER")
-hudRebuffLabel:SetText("Rebuffear")
+hudRebuffLabel:SetText("Abrir Mi parte")
 hudRebuffLabel:SetTextColor(0.95, 0.85, 0.55)
 
 hudRebuffButton:SetScript("OnEnter", function(self)
@@ -2261,36 +2262,68 @@ hudRebuffButton:SetScript("OnLeave", function(self)
     self:SetBackdropColor(0.10, 0.10, 0.12, 1)
 end)
 hudRebuffButton:SetScript("OnClick", function()
-    OpenRebuff()
+    SelectTab(1, true)
 end)
 
 local function UpdateHUD()
-    local missing = BuildMissing()
-    local urgent = 0
-    local classes = {}
+    if not BuffBlessUI or not BuffBlessUI.getTasks then
+        hudSummary:SetText("Sin datos")
+        return
+    end
 
-    for _, entry in ipairs(missing) do
-        if entry.code == "dead" or entry.code == "offline" or entry.code == "range" then
-            urgent = urgent + 1
-        end
-        if entry.player.fileName then
-            classes[entry.player.fileName] = true
+    local tasks = BuffBlessUI.getTasks()
+    local actionable = {}
+    local covered = 0
+    local nextExpiry = 0
+
+    for _, task in ipairs(tasks) do
+        if task.covered then
+            covered = covered + 1
+            if task.minExpiry > 0 and (nextExpiry == 0 or task.minExpiry < nextExpiry) then
+                nextExpiry = task.minExpiry
+            end
+        else
+            actionable[#actionable + 1] = task
         end
     end
 
-    local classCount = 0
-    for _ in pairs(classes) do
-        classCount = classCount + 1
+    if #actionable == 0 then
+        if covered > 0 then
+            local nextText = nextExpiry > 0 and (" · próxima " .. FormatTime(nextExpiry)) or ""
+            hudSummary:SetText("✓ Todo cubierto" .. nextText)
+            hudSummary:SetTextColor(0.62, 0.88, 0.62)
+            hud:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
+        else
+            hudSummary:SetText("Sin plan personal")
+            hudSummary:SetTextColor(0.75, 0.75, 0.7)
+            hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        end
+        return
     end
 
-    if #missing == 0 then
-        hudSummary:SetText("Todo cubierto.")
+    local primary = actionable[1]
+    local line1 = BLESSINGS[primary.id].label .. " → " .. PLAN_LABELS[primary.class]
+    local line2
+
+    if InCombatLockdown() then
+        line2 = string.format("En combate · %d pendiente%s al salir", #actionable, #actionable == 1 and "" or "s")
+        hud:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+        hudSummary:SetTextColor(0.8, 0.8, 0.75)
+    elseif primary.castable then
+        line2 = string.format("Faltan %d · objetivo %s", primary.missing, primary.candidate.name)
+        hud:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+        hudSummary:SetTextColor(0.95, 0.9, 0.8)
     else
-        local buffWord = (#missing == 1) and "buff faltante" or "buffs faltantes"
-        local classWord = (classCount == 1) and "clase" or "clases"
-        local urgentWord = (urgent == 1) and "urgente" or "urgentes"
-        hudSummary:SetText(string.format("%d %s | %d %s | %d %s", #missing, buffWord, classCount, classWord, urgent, urgentWord))
+        line2 = "No se puede: " .. (primary.reason or "sin objetivo")
+        hud:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
+        hudSummary:SetTextColor(0.85, 0.7, 0.65)
     end
+
+    if primary.minExpiry > 0 then
+        line2 = line2 .. " · " .. FormatTime(primary.minExpiry)
+    end
+
+    hudSummary:SetText(line1 .. "\n" .. line2)
 end
 
 hud:SetScript("OnShow", function()
@@ -3410,6 +3443,8 @@ local function BuildNewUI()
 
         return tasks
     end
+
+    BuffBlessUI.getTasks = BuildPartTasks
 
     local function UpdatePart()
         if not main:IsShown() then
