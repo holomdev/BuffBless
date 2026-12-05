@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.5 - 2026-12-05
+
+- En la lista de **Menores**, cada jugador muestra el icono de su clase al lado del nombre.
+
 ## 0.25.4 - 2026-12-05
 
 - “Normales” pasa a llamarse **Menores** en toda la interfaz nueva:

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.4"
+local ADDON_VERSION = "0.25.5"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -3811,9 +3811,14 @@ local function BuildNewUI()
         row.bg:SetAllPoints(row)
         row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
 
+        row.classIcon = row:CreateTexture(nil, "ARTWORK")
+        row.classIcon:SetWidth(18)
+        row.classIcon:SetHeight(18)
+        row.classIcon:SetPoint("LEFT", 6, 0)
+
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        row.name:SetPoint("LEFT", 6, 0)
-        row.name:SetWidth(260)
+        row.name:SetPoint("LEFT", 28, 0)
+        row.name:SetWidth(240)
 
         row.cells = {}
         for slotIndex, id in ipairs(BUFF_ORDER) do
@@ -3880,6 +3885,16 @@ local function BuildNewUI()
                 row:Show()
                 row.playerName = player.name
                 row.name:SetText(player.name)
+                local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[player.fileName or ""]
+                if coords then
+                    row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
+                    row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+                    row.classIcon:Show()
+                else
+                    row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+                    row.classIcon:SetTexCoord(0, 1, 0, 1)
+                    row.classIcon:Show()
+                end
                 local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[player.fileName or ""]
                 if color then
                     row.name:SetTextColor(color.r, color.g, color.b)
