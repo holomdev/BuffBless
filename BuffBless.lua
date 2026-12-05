@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.2"
+local ADDON_VERSION = "0.23.3"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -546,7 +546,7 @@ local SelectTab
 
 local tabDescriptions = {
     "Personajes del grupo y los buffs de paladín que tienen puestos.",
-    "Asigná qué paladín da cada bendición a cada clase.",
+    "Asigná qué bendición mayor da cada clase.",
     "Lo que falta según el plan y por qué: muerto, offline, rango o sin buff.",
     "Asigná bendiciones normales (10 min) por jugador para clases mixtas.",
     "Agrupado por clase y jugador: a quién rebuffear y con qué.",
@@ -794,7 +794,7 @@ for index, id in ipairs(BUFF_ORDER) do
     local slot = CreateFrame("Button", nil, allRow)
     slot:SetWidth(32)
     slot:SetHeight(32)
-    slot:SetPoint("LEFT", 80 + (index - 1) * 40, 0)
+    slot:SetPoint("LEFT", 300 + (index - 1) * 40, 0)
     slot:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -841,24 +841,13 @@ end
 local planRows = {}
 local UpdatePlanRows
 
-local function CyclePlanBuff(class)
+local function SetPlanBuff(class, id)
     EnsureDB()
-    local current = BuffBlessDB.assign[class]
-    local nextId
-
-    if not current then
-        nextId = 3
-    elseif current == 3 then
-        nextId = 2
-    elseif current == 2 then
-        nextId = 1
-    elseif current == 1 then
-        nextId = 4
+    if BuffBlessDB.assign[class] == id then
+        BuffBlessDB.assign[class] = nil
     else
-        nextId = nil
+        BuffBlessDB.assign[class] = id
     end
-
-    BuffBlessDB.assign[class] = nextId
     BroadcastPlan(true)
     UpdatePlanRows()
 end
@@ -876,60 +865,58 @@ for index, class in ipairs(CLASS_ORDER) do
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.name:SetPoint("LEFT", 12, 0)
-    row.name:SetWidth(240)
+    row.name:SetWidth(280)
     row.name:SetText(PLAN_LABELS[class])
     row.name:SetTextColor(0.95, 0.86, 0.6)
 
-    row.button = CreateFrame("Button", nil, row)
-    row.button:SetWidth(32)
-    row.button:SetHeight(32)
-    row.button:SetPoint("LEFT", 432, 0)
-    row.button:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    row.button:SetBackdropColor(0.055, 0.055, 0.07, 1)
-    row.button:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+    row.slots = {}
+    for slotIndex, id in ipairs(BUFF_ORDER) do
+        local buffId = id
+        local slot = CreateFrame("Button", nil, row)
+        slot:SetWidth(32)
+        slot:SetHeight(32)
+        slot:SetPoint("LEFT", 300 + (slotIndex - 1) * 40, 0)
+        slot:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true,
+            tileSize = 8,
+            edgeSize = 12,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 },
+        })
+        slot:SetBackdropColor(0.055, 0.055, 0.07, 1)
+        slot:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
 
-    row.button.icon = row.button:CreateTexture(nil, "ARTWORK")
-    row.button.icon:SetWidth(24)
-    row.button.icon:SetHeight(24)
-    row.button.icon:SetPoint("CENTER")
-    row.button.icon:Hide()
+        slot.icon = slot:CreateTexture(nil, "ARTWORK")
+        slot.icon:SetWidth(24)
+        slot.icon:SetHeight(24)
+        slot.icon:SetPoint("CENTER")
+        slot.icon:SetTexture(BLESSINGS[buffId].icon)
 
-    row.button.plus = row.button:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    row.button.plus:SetPoint("CENTER")
-    row.button.plus:SetText("+")
-    row.button.plus:SetTextColor(0.45, 0.45, 0.5)
+        slot:SetScript("OnClick", function()
+            SetPlanBuff(classToken, buffId)
+        end)
 
-    row.button:SetScript("OnClick", function()
-        CyclePlanBuff(classToken)
-    end)
+        slot:SetScript("OnEnter", function(self)
+            self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(BLESSINGS[buffId].label)
+            GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
+            GameTooltip:Show()
+        end)
 
-    row.button:SetScript("OnEnter", function(self)
-        EnsureDB()
-        local id = BuffBlessDB.assign[classToken]
-        self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(id and BLESSINGS[id].label or "Sin asignar")
-        GameTooltip:AddLine("Click para ciclar")
-        GameTooltip:Show()
-    end)
+        slot:SetScript("OnLeave", function(self)
+            EnsureDB()
+            if BuffBlessDB.assign[classToken] == buffId then
+                self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            else
+                self:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+            end
+            GameTooltip:Hide()
+        end)
 
-    row.button:SetScript("OnLeave", function(self)
-        EnsureDB()
-        local id = BuffBlessDB.assign[classToken]
-        if id then
-            self:SetBackdropBorderColor(0.55, 0.5, 0.2, 1)
-        else
-            self:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
-        end
-        GameTooltip:Hide()
-    end)
+        row.slots[buffId] = slot
+    end
 
     planRows[class] = row
 end
@@ -937,17 +924,17 @@ end
 UpdatePlanRows = function()
     EnsureDB()
     for _, class in ipairs(CLASS_ORDER) do
-        local id = BuffBlessDB.assign[class]
-        local button = planRows[class].button
-        if id then
-            button.icon:SetTexture(BLESSINGS[id].icon)
-            button.icon:Show()
-            button.plus:Hide()
-            button:SetBackdropBorderColor(0.55, 0.5, 0.2, 1)
-        else
-            button.icon:Hide()
-            button.plus:Show()
-            button:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        local selectedId = BuffBlessDB.assign[class]
+        local row = planRows[class]
+        for _, id in ipairs(BUFF_ORDER) do
+            local slot = row.slots[id]
+            local selected = (selectedId == id)
+            slot.icon:SetAlpha(selected and 1 or 0.45)
+            if selected then
+                slot:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+            else
+                slot:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+            end
         end
     end
 
@@ -2997,7 +2984,7 @@ end
 
 local mainTabs = {
     { "Buffs", function() SelectTab(1) end, 60, true },
-    { "Plan", function() SelectTab(2) end, 60 },
+    { "Mayores", function() SelectTab(2) end, 72 },
     { "Faltantes", function() SelectTab(3) end, 82 },
     { "Normales", function() SelectTab(4) end, 82 },
     { "Rebuff", function() SelectTab(5) end, 70 },

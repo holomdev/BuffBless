@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.3 - 2026-12-04
+
+- La pestaña **Plan** pasa a llamarse **Mayores**.
+- Cada clase ahora muestra las **4 opciones de bendición** alineadas con la fila “Todos”.
+- Se selecciona una opción con click; click de nuevo la quita.
+- La opción elegida queda con borde dorado y las demás atenuadas.
+
 ## 0.23.2 - 2026-12-04
 
 - Plan más legible:
