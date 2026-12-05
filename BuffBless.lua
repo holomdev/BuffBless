@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.24.4"
+local ADDON_VERSION = "0.24.5"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -553,7 +553,7 @@ local tabDescriptions = {
     "Acción: agrupado por clase y jugador, muestra a quién rebuffear, con qué y por qué.",
     "Vista: qué mayores y normales tiene asignadas cada paladín y cuándo buffeó por última vez.",
     "Vista: quién tiene puesta cada bendición ahora, sin necesidad de que tengan el addon.",
-    "Elegí una bendición arriba y click en las clases para pintar tu plan; click de nuevo en la cabecera para salir.",
+    "Click en el icono de la bendición que quieras darle a cada clase. Dorado = tu asignación.",
 }
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -2846,13 +2846,13 @@ boardFrame.headerName:SetPoint("TOPLEFT", 16, -8)
 boardFrame.headerName:SetText("Clase")
 
 boardFrame.headerIcons = {}
-local boardPaint
 for index, id in ipairs(BUFF_ORDER) do
     local buffId = id
-    local icon = CreateFrame("Button", nil, boardFrame)
+    local icon = CreateFrame("Frame", nil, boardFrame)
     icon:SetWidth(30)
     icon:SetHeight(30)
     icon:SetPoint("TOPLEFT", 290 + (index - 1) * 52, -3)
+    icon:EnableMouse(true)
     icon:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -2870,19 +2870,10 @@ for index, id in ipairs(BUFF_ORDER) do
     icon.texture:SetPoint("CENTER")
     icon.texture:SetTexture(BLESSINGS[buffId].icon)
 
-    icon:SetScript("OnClick", function()
-        if boardPaint == buffId then
-            boardPaint = nil
-        else
-            boardPaint = buffId
-        end
-        UpdateBoard()
-    end)
-
     icon:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(BLESSINGS[buffId].label)
-        GameTooltip:AddLine("Click para elegir esta bendición y pintar clases")
+        GameTooltip:AddLine("Bendición")
         GameTooltip:Show()
     end)
     icon:SetScript("OnLeave", function()
@@ -2927,19 +2918,6 @@ for index, class in ipairs(CLASS_ORDER) do
     row.name:SetText(PLAN_LABELS[class])
     row.name:SetTextColor(0.95, 0.86, 0.6)
 
-    row:SetScript("OnMouseUp", function(_, button)
-        if button ~= "Left" or not boardPaint then
-            return
-        end
-        EnsureDB()
-        if BuffBlessDB.mine[classToken] == boardPaint then
-            BuffBlessDB.mine[classToken] = nil
-        else
-            BuffBlessDB.mine[classToken] = boardPaint
-        end
-        UpdateBoard()
-    end)
-
     row.cells = {}
     for slotIndex, id in ipairs(BUFF_ORDER) do
         local buffId = id
@@ -2976,11 +2954,10 @@ for index, class in ipairs(CLASS_ORDER) do
 
         cell:SetScript("OnClick", function()
             EnsureDB()
-            local target = boardPaint or buffId
-            if BuffBlessDB.mine[classToken] == target then
+            if BuffBlessDB.mine[classToken] == buffId then
                 BuffBlessDB.mine[classToken] = nil
             else
-                BuffBlessDB.mine[classToken] = target
+                BuffBlessDB.mine[classToken] = buffId
             end
             UpdateBoard()
         end)
@@ -2990,11 +2967,7 @@ for index, class in ipairs(CLASS_ORDER) do
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine(BLESSINGS[buffId].label)
             GameTooltip:AddLine(PLAN_LABELS[classToken])
-            if boardPaint then
-                GameTooltip:AddLine("Click para pintar " .. BLESSINGS[boardPaint].label)
-            else
-                GameTooltip:AddLine("Click para asignarte esta bendición")
-            end
+            GameTooltip:AddLine("Click para asignarte esta bendición")
             GameTooltip:Show()
         end)
 
@@ -3040,18 +3013,7 @@ UpdateBoard = function()
         end
     end
 
-    for id, icon in pairs(boardFrame.headerIcons) do
-        local active = (boardPaint == id)
-        if active then
-            icon:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-            icon.texture:SetAlpha(1)
-        else
-            icon:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
-            icon.texture:SetAlpha(0.7)
-        end
-    end
-
-    local nextText = "Sin plan personal: click en una celda para asignarte una bendición."
+    local nextText = "Click en el icono de una bendición dentro de la fila de la clase."
     local bestMissing = 0
 
     for _, class in ipairs(CLASS_ORDER) do
@@ -3122,11 +3084,6 @@ UpdateBoard = function()
         if hasPlan then
             nextText = "Mi plan está cubierto."
         end
-    end
-
-    if boardPaint then
-        boardNext:SetText("Pincel: " .. BLESSINGS[boardPaint].label .. " · click en las clases para pintar; click en la cabecera para salir.")
-        return
     end
 
     boardNext:SetText(nextText)

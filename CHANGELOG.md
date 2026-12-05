@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.5 - 2026-12-05
+
+- Se quitó el modo pincel: era una capa extra que confundía.
+- Ahora se hace click directamente en el icono de la bendición dentro de la fila de la clase.
+- El Tablero indica el paso en la descripción y abajo.
+
 ## 0.24.4 - 2026-12-05
 
 - Se puede pintar haciendo click en toda la fila de la clase, no solo en la celda.
