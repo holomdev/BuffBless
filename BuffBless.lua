@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.1"
+local ADDON_VERSION = "0.25.2"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -2302,7 +2302,7 @@ local function UpdateHUD()
     end
 
     local primary = actionable[1]
-    local line1 = BLESSINGS[primary.id].label .. " → " .. PLAN_LABELS[primary.class]
+    local line1 = BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class]
     local line2
 
     if InCombatLockdown() then
@@ -3490,7 +3490,7 @@ local function BuildNewUI()
             local primary = actionable[1]
             part.primary:Show()
             part.primary.icon:SetTexture(BLESSINGS[primary.id].icon)
-            part.primary.title:SetText(BLESSINGS[primary.id].label .. " → " .. PLAN_LABELS[primary.class])
+            part.primary.title:SetText(BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class])
             part.primary.time:SetText(primary.minExpiry > 0 and FormatTime(primary.minExpiry) or "")
 
             if primary.castable then
@@ -3518,7 +3518,7 @@ local function BuildNewUI()
                 local row = part.rows[index - 1]
                 row:Show()
                 row.icon:SetTexture(BLESSINGS[task.id].icon)
-                row.title:SetText(BLESSINGS[task.id].label .. " → " .. PLAN_LABELS[task.class])
+                row.title:SetText(BLESSINGS[task.id].label .. " a " .. PLAN_LABELS[task.class])
                 if task.castable then
                     row.detail:SetText(string.format("%d sin buff", task.missing))
                 else

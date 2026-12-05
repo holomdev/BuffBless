@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.2 - 2026-12-05
+
+- Reemplazada la flecha `→` por “a”, porque la fuente de WoW 3.3.5 la mostraba como un símbolo raro.
+- Ahora se lee “Reyes a Paladín”.
+
 ## 0.25.1 - 2026-12-05
 
 - HUD nuevo y compacto:
