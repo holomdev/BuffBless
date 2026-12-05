@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.26.0 - 2026-12-05
+
+- Limpieza grande: eliminadas las páginas viejas.
+  - Buffs
+  - Mayores
+  - Faltantes
+  - Normales
+  - Rebuff
+  - Paladines
+  - Buffeadores
+- Eliminados sus botones de casteo, refrescos y ventanas ocultas.
+- `/buffbless planchat` ya no existe.
+- El addon queda solo con **Mi parte**, **Mi plan**, **Raid** y **HUD**.
+- Archivo reducido de ~4.350 a ~2.000 líneas.
+
 ## 0.25.16 - 2026-12-05
 
 - Limpieza: eliminado el código del **Tablero viejo** y su botón de casteo.
