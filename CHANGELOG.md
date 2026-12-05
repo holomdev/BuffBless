@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.6 - 2026-12-04
+
+- La descripción de cada pestaña ahora está centrada.
+- Textos más explicativos en las 7 pestañas.
+
 ## 0.23.5 - 2026-12-04
 
 - Iconos de clase corregidos: se usa `UI-CharacterCreate-Classes` con `CLASS_ICON_TCOORDS`, igual que Grid2.

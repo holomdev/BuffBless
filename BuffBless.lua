@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.5"
+local ADDON_VERSION = "0.23.6"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -545,13 +545,13 @@ local tabDescription
 local SelectTab
 
 local tabDescriptions = {
-    "Personajes del grupo y los buffs de paladín que tienen puestos.",
-    "Asigná qué bendición mayor da cada clase.",
-    "Lo que falta según el plan y por qué: muerto, offline, rango o sin buff.",
-    "Asigná bendiciones normales (10 min) por jugador para clases mixtas.",
-    "Agrupado por clase y jugador: a quién rebuffear y con qué.",
-    "Qué superiores y normales tiene asignado cada paladín.",
-    "Quién tiene puesto cada buff ahora, sin requerir su addon.",
+    "Listado del grupo: qué bendiciones tiene cada personaje y cuánto les queda.",
+    "Asigná a cada clase su bendición mayor; la fila Todos aplica una a todas.",
+    "Lo que falta según el plan y el motivo: sin buff, muerto, desconectado o fuera de rango.",
+    "Bendiciones normales de 10 min por jugador para cuando no alcanzan las mayores.",
+    "Agrupado por clase y jugador: a quién rebuffear, con qué y por qué.",
+    "Qué mayores y normales tiene asignadas cada paladín y cuándo buffeó por última vez.",
+    "Quién tiene puesta cada bendición ahora, sin necesidad de que tengan el addon.",
 }
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -3029,9 +3029,9 @@ for index, tab in ipairs(mainTabs) do
 end
 
 tabDescription = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-tabDescription:SetPoint("TOPLEFT", 16, -72)
-tabDescription:SetWidth(620)
-tabDescription:SetJustifyH("LEFT")
+tabDescription:SetPoint("TOP", 0, -72)
+tabDescription:SetWidth(640)
+tabDescription:SetJustifyH("CENTER")
 tabDescription:SetTextColor(0.95, 0.9, 0.8)
 tabDescription:SetText(tabDescriptions[1])
 
