@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.11 - 2026-12-05
+
+- Rango: se agrega `UnitIsVisible` como señal de “no está visible / no llega”, igual que Grid.
+- `/buffbless range` ahora imprime también `visible`.
+
 ## 0.25.10 - 2026-12-05
 
 - Rango: ahora se consulta primero `IsSpellInRange` de la bendición; si dice fuera, se marca fuera aunque `UnitInRange` diga lo contrario.

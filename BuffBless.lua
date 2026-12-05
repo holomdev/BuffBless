@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.10"
+local ADDON_VERSION = "0.25.11"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1166,8 +1166,12 @@ local function IsOutOfRange(player, id)
         if ok and inRange == false then
             return true
         end
-        if ok and inRange == true and spellInRange == nil then
-            return false
+    end
+
+    if UnitIsVisible then
+        local ok, visible = pcall(UnitIsVisible, player.unit)
+        if ok and not visible then
+            return true
         end
     end
 
@@ -4561,12 +4565,14 @@ local function HandleCommand(raw)
         for _, player in ipairs(GetRoster()) do
             local ok, inRange, checked = pcall(UnitInRange, player.unit)
             local okSpell, spellRange = pcall(IsSpellInRange, spellName, player.unit)
+            local okVisible, visible = pcall(UnitIsVisible, player.unit)
             Print(string.format(
-                "%s: UnitInRange=%s checked=%s spell=%s",
+                "%s: UnitInRange=%s checked=%s spell=%s visible=%s",
                 player.name,
                 tostring(ok and inRange or "error"),
                 tostring(checked),
-                tostring(okSpell and spellRange or "error")
+                tostring(okSpell and spellRange or "error"),
+                tostring(okVisible and visible or "error")
             ))
         end
     elseif cmd == "debug" then
