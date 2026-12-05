@@ -1,0 +1,3 @@
+<Bindings>
+    <Binding name="CLICK BuffBlessPartCast:LeftButton" header="BUFFBLESS" description="Castear la próxima acción de Mi parte"/>
+</Bindings>

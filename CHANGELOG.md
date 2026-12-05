@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.6 - 2026-12-05
+
+- Binding **Castear Mi parte** en Key Bindings > BuffBless.
+- Sin tecla por defecto; el usuario la asigna.
+- El tooltip del botón Castear lo explica.
+
 ## 0.25.5 - 2026-12-05
 
 - En la lista de **Menores**, cada jugador muestra el icono de su clase al lado del nombre.

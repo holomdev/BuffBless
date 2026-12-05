@@ -1,5 +1,8 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.5"
+local ADDON_VERSION = "0.25.6"
+
+BINDING_HEADER_BUFFBLESS = "BuffBless"
+_G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -3282,7 +3285,7 @@ local function BuildNewUI()
     part.primary.time:SetPoint("TOPRIGHT", -14, -14)
     part.primary.time:SetText("")
 
-    part.cast = CreateFrame("Button", nil, castHost, "SecureActionButtonTemplate")
+    part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
     part.cast:SetWidth(150)
     part.cast:SetHeight(30)
     part.cast:SetPoint("BOTTOMRIGHT", part.primary, "BOTTOMRIGHT", -12, 10)
@@ -3306,6 +3309,7 @@ local function BuildNewUI()
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine("Castear " .. self.spellName)
             GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
+            GameTooltip:AddLine("También podés asignarle una tecla en Key Bindings > BuffBless.", 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end
     end)
