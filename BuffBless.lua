@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.15"
+local ADDON_VERSION = "0.25.16"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -467,7 +467,7 @@ contentPanel:SetBackdrop({
 contentPanel:SetBackdropColor(0, 0, 0, 0.5)
 contentPanel:SetBackdropBorderColor(0.15, 0.15, 0.18, 1)
 
--- Solo se arrastra desde la barra de título, no desde las celdas.
+-- Solo se arrastra desde la barra de tÃ­tulo, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
 dragBar:SetPoint("TOPLEFT", 0, 0)
 dragBar:SetPoint("TOPRIGHT", 0, 0)
@@ -567,9 +567,9 @@ local tabDescription
 local SelectTab
 
 local tabDescriptions = {
-    "Tu tarea: qué castear ahora, qué sigue y qué está cubierto.",
-    "Cargá lo que pidió el raid leader. Una bendición por clase.",
-    "Consulta: quién tiene algo pendiente y qué cubre cada paladín.",
+    "Tu tarea: quÃ© castear ahora, quÃ© sigue y quÃ© estÃ¡ cubierto.",
+    "CargÃ¡ lo que pidiÃ³ el raid leader. Una bendiciÃ³n por clase.",
+    "Consulta: quiÃ©n tiene algo pendiente y quÃ© cubre cada paladÃ­n.",
 }
 
 local content = CreateFrame("Frame", nil, scroll)
@@ -729,15 +729,15 @@ end
 
 local PLAN_LABELS = {
     WARRIOR = "Guerrero",
-    PALADIN = "Paladín",
+    PALADIN = "PaladÃ­n",
     PRIEST = "Sacerdote",
     DRUID = "Druida",
     DEATHKNIGHT = "Caballero de la Muerte",
     HUNTER = "Cazador",
     MAGE = "Mago",
     WARLOCK = "Brujo",
-    SHAMAN = "Chamán",
-    ROGUE = "Pícaro",
+    SHAMAN = "ChamÃ¡n",
+    ROGUE = "PÃ­caro",
 }
 
 local CLASS_ICON_TEXTURE = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
@@ -1072,18 +1072,18 @@ local function NormalizeToken(value)
     local text = string.lower(value or "")
     text = string.gsub(text, "^%s+", "")
     text = string.gsub(text, "%s+$", "")
-    text = string.gsub(text, "á", "a")
-    text = string.gsub(text, "é", "e")
-    text = string.gsub(text, "í", "i")
-    text = string.gsub(text, "ó", "o")
-    text = string.gsub(text, "ú", "u")
-    text = string.gsub(text, "ñ", "n")
-    text = string.gsub(text, "Á", "a")
-    text = string.gsub(text, "É", "e")
-    text = string.gsub(text, "Í", "i")
-    text = string.gsub(text, "Ó", "o")
-    text = string.gsub(text, "Ú", "u")
-    text = string.gsub(text, "Ñ", "n")
+    text = string.gsub(text, "Ã¡", "a")
+    text = string.gsub(text, "Ã©", "e")
+    text = string.gsub(text, "Ã­", "i")
+    text = string.gsub(text, "Ã³", "o")
+    text = string.gsub(text, "Ãº", "u")
+    text = string.gsub(text, "Ã±", "n")
+    text = string.gsub(text, "Ã", "a")
+    text = string.gsub(text, "Ã‰", "e")
+    text = string.gsub(text, "Ã", "i")
+    text = string.gsub(text, "Ã“", "o")
+    text = string.gsub(text, "Ãš", "u")
+    text = string.gsub(text, "Ã‘", "n")
     return text
 end
 
@@ -1345,7 +1345,7 @@ missingTitle:SetText("BuffBless - Faltantes")
 
 local missingHelp = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 missingHelp:SetPoint("TOP", missingTitle, "BOTTOM", 0, -6)
-missingHelp:SetText("Tu plan contra la realidad: qué falta y por qué.")
+missingHelp:SetText("Tu plan contra la realidad: quÃ© falta y por quÃ©.")
 
 local missingSummary = missingFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 missingSummary:SetPoint("TOP", missingHelp, "BOTTOM", 0, -2)
@@ -1629,7 +1629,7 @@ normalTitle:SetText("BuffBless - Normales")
 
 local normalSubtitle = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 normalSubtitle:SetPoint("TOP", normalTitle, "BOTTOM", 0, -6)
-normalSubtitle:SetText("Normal (10 min) por jugador; útil en clases mixtas. Click para asignar.")
+normalSubtitle:SetText("Normal (10 min) por jugador; Ãºtil en clases mixtas. Click para asignar.")
 
 local normalHeaderName = normalFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 normalHeaderName:SetPoint("TOPLEFT", 16, -58)
@@ -2047,20 +2047,20 @@ local function GroupInfo(group)
         end
         local blocked = offline + dead + range
         if blocked > 0 then
-            return string.format("%d jugadores · %d sin casteo", total, blocked)
+            return string.format("%d jugadores Â· %d sin casteo", total, blocked)
         end
         return string.format("%d jugadores", total)
     end
 
     if total == 1 then
         if offline == 1 then
-            return "único offline"
+            return "Ãºnico offline"
         end
         if dead == 1 then
-            return "único muerto"
+            return "Ãºnico muerto"
         end
         if range == 1 then
-            return "único fuera de rango"
+            return "Ãºnico fuera de rango"
         end
     end
 
@@ -2313,8 +2313,8 @@ local function UpdateHUD()
 
     if #actionable == 0 then
         if covered > 0 then
-            local nextText = nextExpiry > 0 and (" · próxima " .. FormatTime(nextExpiry)) or ""
-            hudSummary:SetText("✓ Todo cubierto" .. nextText)
+            local nextText = nextExpiry > 0 and (" Â· prÃ³xima " .. FormatTime(nextExpiry)) or ""
+            hudSummary:SetText("âœ“ Todo cubierto" .. nextText)
             hudSummary:SetTextColor(0.62, 0.88, 0.62)
             hud:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
         else
@@ -2335,14 +2335,14 @@ local function UpdateHUD()
     local line2
 
     if InCombatLockdown() then
-        line2 = string.format("En combate · %d pendiente%s al salir", #actionable, #actionable == 1 and "" or "s")
+        line2 = string.format("En combate Â· %d pendiente%s al salir", #actionable, #actionable == 1 and "" or "s")
         hud:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
         hudSummary:SetTextColor(0.8, 0.8, 0.75)
     elseif primary.castable then
         if primary.normal then
-            line2 = "Buff menor de 10 min · objetivo " .. primary.candidate.name
+            line2 = "Buff menor de 10 min Â· objetivo " .. primary.candidate.name
         else
-            line2 = string.format("Faltan %d · objetivo %s", primary.missing, primary.candidate.name)
+            line2 = string.format("Faltan %d Â· objetivo %s", primary.missing, primary.candidate.name)
         end
         hud:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
         hudSummary:SetTextColor(0.95, 0.9, 0.8)
@@ -2353,7 +2353,7 @@ local function UpdateHUD()
     end
 
     if primary.minExpiry > 0 then
-        line2 = line2 .. " · " .. FormatTime(primary.minExpiry)
+        line2 = line2 .. " Â· " .. FormatTime(primary.minExpiry)
     end
 
     hudSummary:SetText(line1 .. "\n" .. line2)
@@ -2418,13 +2418,13 @@ local function FormatAssignments(assign)
     if #parts == 0 then
         return "sin superiores"
     end
-    return table.concat(parts, " · ")
+    return table.concat(parts, " Â· ")
 end
 
 local function BuildPaladinRows()
     PruneOthers()
     local rows = {}
-    local selfName = UnitName("player") or "Tú"
+    local selfName = UnitName("player") or "TÃº"
 
     local normalCount = 0
     for _ in pairs(BuffBlessDB.normal or {}) do
@@ -2593,7 +2593,7 @@ local function UpdatePaladinsWindow()
     local conflicts = CountConflicts(rows)
 
     if #rows == 1 then
-        paladinsSummary:SetText("Solo tú")
+        paladinsSummary:SetText("Solo tÃº")
     else
         local paladinWord = "paladines"
         local conflictWord = (conflicts == 1) and "conflicto" or "conflictos"
@@ -2607,7 +2607,7 @@ local function UpdatePaladinsWindow()
         local data = rows[i]
 
         if data then
-            local label = data.isSelf and ("Tú (" .. data.name .. ")") or data.name
+            local label = data.isSelf and ("TÃº (" .. data.name .. ")") or data.name
             row.name:SetText(label)
 
             local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
@@ -2766,7 +2766,7 @@ castersTitle:SetText("BuffBless - Buffeadores")
 
 local castersSubtitle = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 castersSubtitle:SetPoint("TOP", castersTitle, "BOTTOM", 0, -6)
-castersSubtitle:SetText("Quién tiene puesto cada buff ahora. No requiere su addon.")
+castersSubtitle:SetText("QuiÃ©n tiene puesto cada buff ahora. No requiere su addon.")
 
 local castersSummary = castersFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 castersSummary:SetPoint("TOP", castersSubtitle, "BOTTOM", 0, -4)
@@ -2842,7 +2842,7 @@ local function UpdateCastersWindow()
         local data = rows[i]
 
         if data then
-            row.name:SetText(data.isSelf and "Tú" or tostring(data.caster))
+            row.name:SetText(data.isSelf and "TÃº" or tostring(data.caster))
 
             local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS.PALADIN
             if color then
@@ -2906,358 +2906,6 @@ closeAuxWindows = function()
         castersFrame:Hide()
     end
 end
-
-local function BuildBoard()
-local boardFrame = CreateFrame("Frame", nil, pageHost)
-boardFrame:SetPoint("TOPLEFT", pageHost, "TOPLEFT", 68, 0)
-boardFrame:SetWidth(520)
-boardFrame:SetHeight(424)
-boardFrame:Hide()
-
-local UpdateBoard
-
-boardFrame.headerName = boardFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-boardFrame.headerName:SetPoint("TOPLEFT", 16, -8)
-boardFrame.headerName:SetText("Clase")
-
-boardFrame.headerIcons = {}
-for index, id in ipairs(BUFF_ORDER) do
-    local buffId = id
-    local icon = CreateFrame("Frame", nil, boardFrame)
-    icon:SetWidth(30)
-    icon:SetHeight(30)
-    icon:SetPoint("TOPLEFT", 290 + (index - 1) * 52, -3)
-    icon:EnableMouse(true)
-    icon:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    icon:SetBackdropColor(0.05, 0.05, 0.07, 1)
-    icon:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
-
-    icon.texture = icon:CreateTexture(nil, "ARTWORK")
-    icon.texture:SetWidth(24)
-    icon.texture:SetHeight(24)
-    icon.texture:SetPoint("CENTER")
-    icon.texture:SetTexture(BLESSINGS[buffId].icon)
-
-    icon:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(BLESSINGS[buffId].label)
-        GameTooltip:AddLine("Bendición")
-        GameTooltip:Show()
-    end)
-    icon:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-
-    boardFrame.headerIcons[buffId] = icon
-end
-
-local boardRows = {}
-local boardNext
-local boardElapsed = 0
-
-for index, class in ipairs(CLASS_ORDER) do
-    local classToken = class
-    local row = CreateFrame("Frame", nil, boardFrame)
-    row:SetPoint("TOPLEFT", 10, -34 - (index - 1) * 34)
-    row:SetWidth(500)
-    row:SetHeight(32)
-
-    row.bg = row:CreateTexture(nil, "BACKGROUND")
-    row.bg:SetAllPoints(row)
-    row.baseAlpha = (index % 2 == 0) and 0.03 or 0.055
-    row.bg:SetTexture(1, 1, 1, row.baseAlpha)
-    AddRowHover(row)
-
-    row.classIcon = row:CreateTexture(nil, "ARTWORK")
-    row.classIcon:SetWidth(20)
-    row.classIcon:SetHeight(20)
-    row.classIcon:SetPoint("LEFT", 6, 0)
-    local classCoords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
-    if classCoords then
-        row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
-        row.classIcon:SetTexCoord(classCoords[1], classCoords[2], classCoords[3], classCoords[4])
-    else
-        row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-    end
-
-    row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    row.name:SetPoint("LEFT", 32, 0)
-    row.name:SetWidth(230)
-    row.name:SetText(PLAN_LABELS[class])
-    row.name:SetTextColor(0.95, 0.86, 0.6)
-
-    row.cells = {}
-    for slotIndex, id in ipairs(BUFF_ORDER) do
-        local buffId = id
-        local cell = CreateFrame("Button", nil, row)
-        cell:SetWidth(50)
-        cell:SetHeight(30)
-        cell:SetPoint("LEFT", 280 + (slotIndex - 1) * 52, 0)
-        cell:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true,
-            tileSize = 8,
-            edgeSize = 12,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 },
-        })
-        cell:SetBackdropColor(0.05, 0.05, 0.07, 1)
-        cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
-
-        cell.icon = cell:CreateTexture(nil, "ARTWORK")
-        cell.icon:SetWidth(22)
-        cell.icon:SetHeight(22)
-        cell.icon:SetPoint("LEFT", 4, 0)
-        cell.icon:SetTexture(BLESSINGS[buffId].icon)
-
-        cell.glow = cell:CreateTexture(nil, "OVERLAY")
-        cell.glow:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-        cell.glow:SetAllPoints(cell)
-        cell.glow:SetBlendMode("ADD")
-        cell.glow:SetAlpha(0)
-
-        cell.time = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        cell.time:SetPoint("TOPRIGHT", -2, -1)
-        cell.time:SetText("")
-        cell.time:SetTextColor(0.7, 0.7, 0.65)
-
-        cell.count = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        cell.count:SetPoint("BOTTOMRIGHT", -2, 1)
-        cell.count:SetText("")
-        cell.count:SetTextColor(0.9, 0.9, 0.9)
-
-        cell:SetScript("OnClick", function()
-            EnsureDB()
-            if BuffBlessDB.mine[classToken] == buffId then
-                BuffBlessDB.mine[classToken] = nil
-            else
-                BuffBlessDB.mine[classToken] = buffId
-            end
-            UpdateBoard()
-        end)
-
-        cell:SetScript("OnEnter", function(self)
-            self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(BLESSINGS[buffId].label)
-            GameTooltip:AddLine(PLAN_LABELS[classToken])
-            GameTooltip:AddLine("Click para asignarte esta bendición")
-            GameTooltip:Show()
-        end)
-
-        cell:SetScript("OnLeave", function(self)
-            UpdateBoard()
-            GameTooltip:Hide()
-        end)
-
-        row.cells[buffId] = cell
-    end
-
-    boardRows[class] = row
-end
-
-boardNext = boardFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-boardNext:SetPoint("BOTTOM", 0, 42)
-boardNext:SetWidth(480)
-boardNext:SetJustifyH("CENTER")
-boardNext:SetText("Click en una bendición de una clase")
-
-local boardCast = CreateFrame("Button", nil, castHost, "SecureActionButtonTemplate")
-boardCast:SetWidth(120)
-boardCast:SetHeight(22)
-boardCast:SetPoint("BOTTOM", boardFrame, "BOTTOM", 0, 10)
-boardCast:SetBackdrop({
-    bgFile = "Interface\\Buttons\\WHITE8X8",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = true,
-    tileSize = 8,
-    edgeSize = 12,
-    insets = { left = 3, right = 3, top = 3, bottom = 3 },
-})
-boardCast:SetBackdropColor(0.08, 0.08, 0.1, 1)
-boardCast:SetBackdropBorderColor(0.55, 0.5, 0.2, 1)
-boardCast:RegisterForClicks("LeftButtonUp")
-boardCast:SetAttribute("type", "spell")
-
-boardCast.label = boardCast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-boardCast.label:SetPoint("CENTER")
-boardCast.label:SetText("Castear")
-
-boardCast:SetScript("OnEnter", function(self)
-    if self.spellName then
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine("Castear " .. self.spellName)
-        GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
-        GameTooltip:AddLine("Click para buffear", 0.75, 0.75, 0.75)
-        GameTooltip:Show()
-    end
-end)
-boardCast:SetScript("OnLeave", function()
-    GameTooltip:Hide()
-end)
-boardCast:Hide()
-
-UpdateBoard = function()
-    if not main:IsShown() then
-        return
-    end
-
-    local scan = GetScan()
-    local members = {}
-    local covered = {}
-    local expiry = {}
-
-    for _, player in ipairs(scan.roster) do
-        local class = player.fileName
-        members[class] = (members[class] or 0) + 1
-        covered[class] = covered[class] or {}
-        expiry[class] = expiry[class] or {}
-        local buffs = scan.byName[player.name] or {}
-        for id, data in pairs(buffs) do
-            covered[class][id] = (covered[class][id] or 0) + 1
-            local exp = data.expiration or 0
-            if exp > 0 and (not expiry[class][id] or exp < expiry[class][id]) then
-                expiry[class][id] = exp
-            end
-        end
-    end
-
-    local nextText = "Click en el icono de una bendición dentro de la fila de la clase."
-    local nextEntry
-    local bestMissing = 0
-
-    for _, class in ipairs(CLASS_ORDER) do
-        local total = members[class] or 0
-        local selectedId = BuffBlessDB.mine[class]
-        local row = boardRows[class]
-        row.bg:SetTexture(1, 1, 1, selectedId and 0.09 or row.baseAlpha)
-        for _, id in ipairs(BUFF_ORDER) do
-            local cell = boardRows[class].cells[id]
-            local count = (covered[class] and covered[class][id]) or 0
-            local selected = (selectedId == id)
-            local minExpiry = (expiry[class] and expiry[class][id]) or 0
-            local seconds = 0
-            if minExpiry > 0 then
-                seconds = minExpiry - GetTime()
-            end
-
-            cell.icon:SetAlpha(selected and 1 or (count > 0 and 1 or 0.3))
-            cell.glow:SetAlpha(selected and 0.7 or 0)
-            cell.count:SetText(total > 0 and (count .. "/" .. total) or "0")
-            if count > 0 and minExpiry > 0 then
-                cell.time:SetText(FormatTime(minExpiry))
-                if seconds <= 60 then
-                    cell.time:SetTextColor(1, 0.3, 0.3)
-                elseif seconds <= 300 then
-                    cell.time:SetTextColor(1, 0.75, 0.25)
-                else
-                    cell.time:SetTextColor(0.8, 0.8, 0.75)
-                end
-            else
-                cell.time:SetText("")
-            end
-
-            if selected then
-                cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-            elseif count > 0 and seconds > 0 and seconds <= 300 then
-                cell:SetBackdropBorderColor(0.65, 0.45, 0.15, 1)
-            elseif count > 0 then
-                cell:SetBackdropBorderColor(0.2, 0.45, 0.2, 1)
-            else
-                cell:SetBackdropBorderColor(0.35, 0.2, 0.2, 1)
-            end
-
-            if selected and total > 0 and count < total then
-                local missing = total - count
-                if missing > bestMissing then
-                    bestMissing = missing
-                    local candidate
-                    for _, player in ipairs(scan.roster) do
-                        if player.fileName == class and not UnitIsDeadOrGhost(player.unit) then
-                            local playerBuffs = scan.byName[player.name] or {}
-                            if not playerBuffs[id] and not IsOutOfRange(player, id) then
-                                candidate = player
-                                break
-                            end
-                        end
-                    end
-                    nextEntry = candidate and { player = candidate, id = id } or nil
-                    nextText = string.format(
-                        "Mi próxima acción: %s a %s (%d/%d)%s%s",
-                        BLESSINGS[id].label,
-                        PLAN_LABELS[class],
-                        count,
-                        total,
-                        minExpiry > 0 and (" · vence " .. FormatTime(minExpiry)) or "",
-                        candidate and "" or " · sin objetivo en rango"
-                    )
-                end
-            end
-        end
-    end
-
-    if bestMissing == 0 then
-        local hasPlan = false
-        for _, class in ipairs(CLASS_ORDER) do
-            if BuffBlessDB.mine[class] then
-                hasPlan = true
-                break
-            end
-        end
-        if hasPlan then
-            nextText = "Mi plan está cubierto."
-        end
-    end
-
-    if boardCast then
-        if not nextEntry or InCombatLockdown() then
-            boardCast:Hide()
-        else
-            local spellID = BLESSINGS[nextEntry.id].spells[2]
-            local spellName = GetSpellInfo(spellID)
-            if spellName and (not IsSpellKnown or IsSpellKnown(spellID)) then
-                boardCast:SetAttribute("spell", spellName)
-                boardCast:SetAttribute("unit", nextEntry.player.unit)
-                boardCast.spellName = spellName
-                boardCast.unitName = nextEntry.player.name
-                boardCast:Show()
-            else
-                boardCast:Hide()
-            end
-        end
-    end
-
-    boardNext:SetText(nextText)
-end
-
-boardFrame:SetScript("OnShow", function()
-    UpdateBoard()
-end)
-boardFrame:SetScript("OnHide", function()
-    boardCast:Hide()
-end)
-boardFrame:SetScript("OnUpdate", function(_, elapsed)
-    if not main:IsShown() then
-        return
-    end
-    boardElapsed = boardElapsed + elapsed
-    if boardElapsed >= 1 then
-        boardElapsed = 0
-        UpdateBoard()
-    end
-end)
-
-BuffBlessBoard = { frame = boardFrame, cast = boardCast }
-end
-
-BuildBoard()
 
 local function BuildNewUI()
     BuffBlessUI = {}
@@ -3332,7 +2980,7 @@ local function BuildNewUI()
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine("Castear " .. self.spellName)
             GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
-            GameTooltip:AddLine("También podés asignarle una tecla en Key Bindings > BuffBless.", 0.7, 0.7, 0.7)
+            GameTooltip:AddLine("TambiÃ©n podÃ©s asignarle una tecla en Key Bindings > BuffBless.", 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end
     end)
@@ -3376,7 +3024,7 @@ local function BuildNewUI()
     part.empty:SetPoint("CENTER", 0, 40)
     part.empty:SetWidth(520)
     part.empty:SetJustifyH("CENTER")
-    part.empty:SetText("No tenés un plan personal todavía.")
+    part.empty:SetText("No tenÃ©s un plan personal todavÃ­a.")
 
     part.emptyButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
     part.emptyButton:SetWidth(140)
@@ -3403,7 +3051,7 @@ local function BuildNewUI()
         elseif #names == 2 then
             return names[1] .. " y " .. names[2]
         end
-        return names[1] .. ", " .. names[2] .. " y " .. (#names - 2) .. " más"
+        return names[1] .. ", " .. names[2] .. " y " .. (#names - 2) .. " mÃ¡s"
     end
 
     local function BuildPartTasks()
@@ -3595,7 +3243,7 @@ local function BuildNewUI()
             else
                 part.emptyButton:Hide()
             end
-            part.empty:SetText(coveredCount > 0 and "Todo cubierto." or "No tenés un plan personal todavía.")
+            part.empty:SetText(coveredCount > 0 and "Todo cubierto." or "No tenÃ©s un plan personal todavÃ­a.")
             part.covered:SetText("")
         else
             part.empty:Hide()
@@ -3614,19 +3262,19 @@ local function BuildNewUI()
             if primary.castable then
                 local extra = ""
                 if (primary.offline or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(primary.offlineNames or {}) .. " desconectado" .. (primary.offline == 1 and "" or "s")
+                    extra = extra .. " Â· " .. ListNames(primary.offlineNames or {}) .. " desconectado" .. (primary.offline == 1 and "" or "s")
                 end
                 if (primary.dead or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(primary.deadNames or {}) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                    extra = extra .. " Â· " .. ListNames(primary.deadNames or {}) .. " muerto" .. (primary.dead == 1 and "" or "s")
                 end
                 if (primary.out or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(primary.outNames or {}) .. " fuera de rango"
+                    extra = extra .. " Â· " .. ListNames(primary.outNames or {}) .. " fuera de rango"
                 end
 
                 if primary.normal then
-                    part.primary.detail:SetText("Buff menor de 10 min · objetivo " .. primary.candidate.name .. extra)
+                    part.primary.detail:SetText("Buff menor de 10 min Â· objetivo " .. primary.candidate.name .. extra)
                 else
-                    part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s%s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
+                    part.primary.detail:SetText(string.format("%d de %s sin buff Â· objetivo %s%s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
                 end
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
                 part.primary:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
@@ -3650,7 +3298,7 @@ local function BuildNewUI()
                     elseif normalKnown then
                         castID = normalID
                         castMenor = true
-                        part.primary.detail:SetText("No tenés la mayor; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                        part.primary.detail:SetText("No tenÃ©s la mayor; se usarÃ¡ la menor de 10 min Â· objetivo " .. primary.candidate.name)
                     end
 
                     local spellName = castID and GetSpellInfo(castID) or nil
@@ -3662,7 +3310,7 @@ local function BuildNewUI()
                         part.cast.label:SetText(castMenor and "Castear menor" or "Castear")
                         part.cast:Show()
                     else
-                        part.primary.detail:SetText("No conocés " .. BLESSINGS[primary.id].label .. " mayor ni menor.")
+                        part.primary.detail:SetText("No conocÃ©s " .. BLESSINGS[primary.id].label .. " mayor ni menor.")
                         part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
                     end
                 end
@@ -3695,13 +3343,13 @@ local function BuildNewUI()
                 end
                 local extra = ""
                 if (task.offline or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(task.offlineNames or {}) .. " desconectado" .. (task.offline == 1 and "" or "s")
+                    extra = extra .. " Â· " .. ListNames(task.offlineNames or {}) .. " desconectado" .. (task.offline == 1 and "" or "s")
                 end
                 if (task.dead or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(task.deadNames or {}) .. " muerto" .. (task.dead == 1 and "" or "s")
+                    extra = extra .. " Â· " .. ListNames(task.deadNames or {}) .. " muerto" .. (task.dead == 1 and "" or "s")
                 end
                 if (task.out or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(task.outNames or {}) .. " fuera de rango"
+                    extra = extra .. " Â· " .. ListNames(task.outNames or {}) .. " fuera de rango"
                 end
 
                 if task.castable then
@@ -3723,7 +3371,7 @@ local function BuildNewUI()
             end
 
             if coveredCount > 0 then
-                local nextText = nextExpiry > 0 and (" · próximo vencimiento " .. FormatTime(nextExpiry)) or ""
+                local nextText = nextExpiry > 0 and (" Â· prÃ³ximo vencimiento " .. FormatTime(nextExpiry)) or ""
                 part.covered:SetText(string.format("%d clases cubiertas%s", coveredCount, nextText))
             else
                 part.covered:SetText("")
@@ -3761,7 +3409,7 @@ local function BuildNewUI()
 
     plan.header = plan:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     plan.header:SetPoint("TOPLEFT", 10, -4)
-    plan.header:SetText("Cargá lo que pidió el raid leader. Una bendición por clase.")
+    plan.header:SetText("CargÃ¡ lo que pidiÃ³ el raid leader. Una bendiciÃ³n por clase.")
 
     plan.allLabel = plan:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     plan.allLabel:SetPoint("TOPLEFT", 10, -28)
@@ -3880,7 +3528,7 @@ local function BuildNewUI()
     plan.lastButton:SetWidth(150)
     plan.lastButton:SetHeight(24)
     plan.lastButton:SetPoint("BOTTOMLEFT", 10, 8)
-    plan.lastButton:SetText("Usar último plan")
+    plan.lastButton:SetText("Usar Ãºltimo plan")
     plan.lastButton:SetScript("OnClick", function()
         BuffBlessDB.mine = {}
         for class, value in pairs(BuffBlessDB.prevMine or {}) do
@@ -3925,7 +3573,7 @@ local function BuildNewUI()
 
     normalPanel.subtitle = normalPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     normalPanel.subtitle:SetPoint("TOPLEFT", 12, -32)
-    normalPanel.subtitle:SetText("Una excepción por jugador. Se aplican después de los mayores; un mayor pisa el menor.")
+    normalPanel.subtitle:SetText("Una excepciÃ³n por jugador. Se aplican despuÃ©s de los mayores; un mayor pisa el menor.")
 
     local normalScroll = CreateFrame("ScrollFrame", nil, normalPanel, "UIPanelScrollFrameTemplate")
     normalScroll:SetPoint("TOPLEFT", 8, -54)
@@ -4139,7 +3787,7 @@ local function BuildNewUI()
 
     raid.colBuff = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.colBuff:SetPoint("TOPLEFT", 180, -28)
-    raid.colBuff:SetText("Bendición")
+    raid.colBuff:SetText("BendiciÃ³n")
 
     raid.colReason = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.colReason:SetPoint("TOPLEFT", 310, -28)
@@ -4203,10 +3851,10 @@ local function BuildNewUI()
     local function UpdateRaid()
         local missing = BuildMissing()
         if #missing == 0 then
-            raid.header:SetText("Solo consulta · sin pendientes")
+            raid.header:SetText("Solo consulta Â· sin pendientes")
             raid.more:SetText("")
         else
-            raid.header:SetText(string.format("Solo consulta · %d pendiente%s", #missing, #missing == 1 and "" or "s"))
+            raid.header:SetText(string.format("Solo consulta Â· %d pendiente%s", #missing, #missing == 1 and "" or "s"))
             if #missing > #raid.rows then
                 raid.more:SetText(string.format("Mostrando %d de %d", #raid.rows, #missing))
             else
@@ -4268,9 +3916,9 @@ local function BuildNewUI()
                     summary = "sin asignaciones"
                 end
                 if paladin.isSelf then
-                    row.text:SetText("Tú · " .. summary)
+                    row.text:SetText("TÃº Â· " .. summary)
                 else
-                    row.text:SetText(tostring(paladin.name) .. " · " .. summary)
+                    row.text:SetText(tostring(paladin.name) .. " Â· " .. summary)
                 end
             else
                 row:Hide()
@@ -4308,9 +3956,6 @@ HideAllCastButtons = function()
         if row.cast then
             row.cast:Hide()
         end
-    end
-    if BuffBlessBoard and BuffBlessBoard.cast then
-        BuffBlessBoard.cast:Hide()
     end
     if BuffBlessUI and BuffBlessUI.part and BuffBlessUI.part.cast then
         BuffBlessUI.part.cast:Hide()

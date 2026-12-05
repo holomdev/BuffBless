@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.16 - 2026-12-05
+
+- Limpieza: eliminado el código del **Tablero viejo** y su botón de casteo.
+- `/buffbless board` sigue abriendo **Mi parte**.
+
 ## 0.25.15 - 2026-12-05
 
 - Los muertos se detectan con `UnitIsDeadOrGhost`, no con el campo `isDead` de la raid.
