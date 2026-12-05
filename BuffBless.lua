@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.12"
+local ADDON_VERSION = "0.25.13"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -260,8 +260,8 @@ local function GetRoster()
         for i = 1, numRaid do
             local name, _, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(i)
             local unit = "raid" .. i
-            local connected = name and UnitIsConnected(unit)
-            if name and online ~= false and online ~= 0 and connected then
+            if name then
+                local connected = UnitIsConnected(unit)
                 roster[#roster + 1] = {
                     name = name,
                     class = class,
@@ -270,6 +270,7 @@ local function GetRoster()
                     level = level,
                     online = online,
                     isDead = isDead,
+                    isOffline = (online == false or online == 0 or not connected),
                     unit = unit,
                 }
             end
@@ -281,18 +282,20 @@ local function GetRoster()
             class = playerClass,
             fileName = playerClass,
             unit = "player",
+            isOffline = false,
         }
 
         for i = 1, numParty do
             local unit = "party" .. i
             local name = UnitName(unit)
-            if name and UnitIsConnected(unit) then
+            if name then
                 local _, class = UnitClass(unit)
                 roster[#roster + 1] = {
                     name = name,
                     class = class,
                     fileName = class,
                     unit = unit,
+                    isOffline = not UnitIsConnected(unit),
                 }
             end
         end
@@ -303,6 +306,7 @@ local function GetRoster()
             class = class,
             fileName = class,
             unit = "player",
+            isOffline = false,
         }
     end
 
@@ -3415,8 +3419,10 @@ local function BuildNewUI()
                 local candidate = nil
                 local dead = 0
                 local out = 0
+                local offline = 0
                 local deadNames = {}
                 local outNames = {}
+                local offlineNames = {}
 
                 for _, player in ipairs(scan.roster) do
                     if player.fileName == class then
@@ -3429,6 +3435,9 @@ local function BuildNewUI()
                             if exp > 0 and (minExpiry == 0 or exp < minExpiry) then
                                 minExpiry = exp
                             end
+                        elseif player.isOffline then
+                            offline = offline + 1
+                            offlineNames[#offlineNames + 1] = player.name
                         elseif player.isDead then
                             dead = dead + 1
                             deadNames[#deadNames + 1] = player.name
@@ -3453,8 +3462,10 @@ local function BuildNewUI()
                         candidate = candidate,
                         dead = dead,
                         out = out,
+                        offline = offline,
                         deadNames = deadNames,
                         outNames = outNames,
+                        offlineNames = offlineNames,
                         covered = (missing == 0),
                     }
 
@@ -3462,12 +3473,20 @@ local function BuildNewUI()
                         if candidate then
                             task.castable = true
                         else
-                            if dead >= missing then
+                            if offline >= missing then
+                                task.reason = ListNames(offlineNames) .. " desconectado" .. (offline == 1 and "" or "s")
+                            elseif dead >= missing then
                                 task.reason = "todos muertos"
                             elseif out >= missing then
                                 task.reason = "nadie en rango"
+                            elseif offline > 0 and dead > 0 then
+                                task.reason = "desconectados y muertos"
+                            elseif offline > 0 and out > 0 then
+                                task.reason = "desconectados y fuera de rango"
                             elseif dead > 0 and out > 0 then
                                 task.reason = "muertos y fuera de rango"
+                            elseif offline > 0 then
+                                task.reason = "hay desconectados"
                             elseif dead > 0 then
                                 task.reason = "hay muertos"
                             elseif out > 0 then
@@ -3592,6 +3611,9 @@ local function BuildNewUI()
 
             if primary.castable then
                 local extra = ""
+                if (primary.offline or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(primary.offlineNames or {}) .. " desconectado" .. (primary.offline == 1 and "" or "s")
+                end
                 if (primary.dead or 0) > 0 then
                     extra = extra .. " · " .. ListNames(primary.deadNames or {}) .. " muerto" .. (primary.dead == 1 and "" or "s")
                 end
@@ -3670,6 +3692,9 @@ local function BuildNewUI()
                     row.title:SetText(BLESSINGS[task.id].label .. " a " .. PLAN_LABELS[task.class])
                 end
                 local extra = ""
+                if (task.offline or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(task.offlineNames or {}) .. " desconectado" .. (task.offline == 1 and "" or "s")
+                end
                 if (task.dead or 0) > 0 then
                     extra = extra .. " · " .. ListNames(task.deadNames or {}) .. " muerto" .. (task.dead == 1 and "" or "s")
                 end

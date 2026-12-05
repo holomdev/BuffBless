@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.25.13 - 2026-12-05
+
+- Los desconectados vuelven a aparecer en la interfaz, pero como bloqueados:
+  - “No se puede: Linkfix desconectado”;
+  - no cuentan como cubiertos;
+  - no se puede castear sobre ellos.
+- Raid también los muestra como pendientes.
+
 ## 0.25.12 - 2026-12-05
 
 - El feedback de rango ahora incluye el nombre:
