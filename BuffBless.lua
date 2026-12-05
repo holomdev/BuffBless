@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.13"
+local ADDON_VERSION = "0.25.14"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -3525,7 +3525,9 @@ local function BuildNewUI()
                         playerName = player.name,
                         covered = false,
                     }
-                    if player.isDead then
+                    if player.isOffline then
+                        task.reason = tostring(player.name) .. " desconectado"
+                    elseif player.isDead then
                         task.reason = "muerto"
                     elseif IsOutOfRange(player, id) then
                         task.reason = "fuera de rango"

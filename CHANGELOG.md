@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.14 - 2026-12-05
+
+- Las excepciones **Menores** también bloquean si el jugador está desconectado.
+
 ## 0.25.13 - 2026-12-05
 
 - Los desconectados vuelven a aparecer en la interfaz, pero como bloqueados:

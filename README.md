@@ -4,7 +4,7 @@ Addon de bendiciones de paladín para **WoW 3.3.5a (WotLK)**. El objetivo es que
 revisar buffs en una raid deje de ser un trabajo mental: quién da qué, quién perdió el buff y
 qué se puede hacer en ese momento.
 
-**Estado:** `0.25.13` (Mi parte + Mi plan + menores + Raid + HUD + binding; detección, casteo y sync existentes). El diseño de UX se documentará
+**Estado:** `0.25.14` (Mi parte + Mi plan + menores + Raid + HUD + binding; detección, casteo y sync existentes). El diseño de UX se documentará
 en `docs/` en la próxima iteración.
 
 **Repo:** https://github.com/holomdev/BuffBless
