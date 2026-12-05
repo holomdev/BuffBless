@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.4"
+local ADDON_VERSION = "0.23.5"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -722,18 +722,7 @@ local PLAN_LABELS = {
     ROGUE = "Pícaro",
 }
 
-local CLASS_ICONS = {
-    WARRIOR = "Interface\\Icons\\ClassIcon_Warrior",
-    PALADIN = "Interface\\Icons\\ClassIcon_Paladin",
-    PRIEST = "Interface\\Icons\\ClassIcon_Priest",
-    DRUID = "Interface\\Icons\\ClassIcon_Druid",
-    DEATHKNIGHT = "Interface\\Icons\\ClassIcon_DeathKnight",
-    HUNTER = "Interface\\Icons\\ClassIcon_Hunter",
-    MAGE = "Interface\\Icons\\ClassIcon_Mage",
-    WARLOCK = "Interface\\Icons\\ClassIcon_Warlock",
-    SHAMAN = "Interface\\Icons\\ClassIcon_Shaman",
-    ROGUE = "Interface\\Icons\\ClassIcon_Rogue",
-}
+local CLASS_ICON_TEXTURE = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
 
 local planFrame = CreateFrame("Frame", "BuffBlessPlanFrame", UIParent)
 local restoreMainOnPlanClose = false
@@ -880,7 +869,13 @@ for index, class in ipairs(CLASS_ORDER) do
     row.classIcon:SetWidth(22)
     row.classIcon:SetHeight(22)
     row.classIcon:SetPoint("LEFT", 12, 0)
-    row.classIcon:SetTexture(CLASS_ICONS[class])
+    local classCoords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+    if classCoords then
+        row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
+        row.classIcon:SetTexCoord(classCoords[1], classCoords[2], classCoords[3], classCoords[4])
+    else
+        row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+    end
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.name:SetPoint("LEFT", 42, 0)
