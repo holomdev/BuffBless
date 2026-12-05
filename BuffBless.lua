@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.9"
+local ADDON_VERSION = "0.25.10"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1143,22 +1143,31 @@ end
 local REASON_ORDER = { dead = 1, offline = 2, range = 3, expired = 4, lost = 5, never = 6, notgroup = 7 }
 
 local function IsOutOfRange(player, id)
-    if UnitInRange then
-        local ok, inRange = pcall(UnitInRange, player.unit)
-        if ok and inRange ~= nil then
-            return inRange == false
+    local buff = BLESSINGS and BLESSINGS[id]
+    local spellInRange = nil
+
+    if buff and IsSpellInRange then
+        local spellIDs = { buff.spells[2], buff.spells[1] }
+        for _, spellID in ipairs(spellIDs) do
+            local spellName = GetSpellInfo(spellID)
+            if spellName then
+                local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
+                if ok and inRange == 0 then
+                    return true
+                elseif ok and inRange == 1 then
+                    spellInRange = true
+                end
+            end
         end
     end
 
-    local spellID = id
-    if BLESSINGS and BLESSINGS[id] then
-        spellID = BLESSINGS[id].spells[2]
-    end
-    local spellName = GetSpellInfo(spellID)
-    if spellName and IsSpellInRange then
-        local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
-        if ok and inRange == 0 then
+    if UnitInRange then
+        local ok, inRange = pcall(UnitInRange, player.unit)
+        if ok and inRange == false then
             return true
+        end
+        if ok and inRange == true and spellInRange == nil then
+            return false
         end
     end
 
