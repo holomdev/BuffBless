@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.6"
+local ADDON_VERSION = "0.25.7"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -3996,6 +3996,11 @@ local function BuildNewUI()
     raid.header:SetPoint("TOPLEFT", 10, -4)
     raid.header:SetText("Solo consulta: jugadores con algo pendiente.")
 
+    raid.more = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    raid.more:SetPoint("TOPRIGHT", -10, -4)
+    raid.more:SetJustifyH("RIGHT")
+    raid.more:SetText("")
+
     raid.colPlayer = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.colPlayer:SetPoint("TOPLEFT", 10, -28)
     raid.colPlayer:SetText("Jugador")
@@ -4018,13 +4023,23 @@ local function BuildNewUI()
         row.bg:SetAllPoints(row)
         row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
 
+        row.classIcon = row:CreateTexture(nil, "ARTWORK")
+        row.classIcon:SetWidth(18)
+        row.classIcon:SetHeight(18)
+        row.classIcon:SetPoint("LEFT", 6, 0)
+
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        row.name:SetPoint("LEFT", 6, 0)
-        row.name:SetWidth(160)
+        row.name:SetPoint("LEFT", 28, 0)
+        row.name:SetWidth(140)
+
+        row.buffIcon = row:CreateTexture(nil, "ARTWORK")
+        row.buffIcon:SetWidth(18)
+        row.buffIcon:SetHeight(18)
+        row.buffIcon:SetPoint("LEFT", 174, 0)
 
         row.buff = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.buff:SetPoint("LEFT", 174, 0)
-        row.buff:SetWidth(130)
+        row.buff:SetPoint("LEFT", 196, 0)
+        row.buff:SetWidth(96)
 
         row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.reason:SetPoint("LEFT", 304, 0)
@@ -4055,6 +4070,18 @@ local function BuildNewUI()
 
     local function UpdateRaid()
         local missing = BuildMissing()
+        if #missing == 0 then
+            raid.header:SetText("Solo consulta · sin pendientes")
+            raid.more:SetText("")
+        else
+            raid.header:SetText(string.format("Solo consulta · %d pendiente%s", #missing, #missing == 1 and "" or "s"))
+            if #missing > #raid.rows then
+                raid.more:SetText(string.format("Mostrando %d de %d", #raid.rows, #missing))
+            else
+                raid.more:SetText("")
+            end
+        end
+
         for index, row in ipairs(raid.rows) do
             local entry = missing[index]
             if entry then
@@ -4066,6 +4093,19 @@ local function BuildNewUI()
                 else
                     row.name:SetTextColor(0.95, 0.86, 0.6)
                 end
+
+                local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[entry.player.fileName or ""]
+                if coords then
+                    row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
+                    row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+                else
+                    row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+                    row.classIcon:SetTexCoord(0, 1, 0, 1)
+                end
+                row.classIcon:Show()
+
+                row.buffIcon:SetTexture(BLESSINGS[entry.buffId].icon)
+                row.buffIcon:Show()
                 row.buff:SetText(BLESSINGS[entry.buffId].label)
                 row.reason:SetText(tostring(entry.text or ""))
             else
@@ -4077,6 +4117,8 @@ local function BuildNewUI()
             raid.rows[1]:Show()
             raid.rows[1].name:SetText("Nada pendiente")
             raid.rows[1].name:SetTextColor(0.6, 0.9, 0.6)
+            raid.rows[1].classIcon:Hide()
+            raid.rows[1].buffIcon:Hide()
             raid.rows[1].buff:SetText("")
             raid.rows[1].reason:SetText("")
             for index = 2, #raid.rows do

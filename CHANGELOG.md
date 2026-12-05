@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.7 - 2026-12-05
+
+- Raid más legible:
+  - icono de clase al lado del jugador;
+  - icono de la bendición;
+  - contador de pendientes y “Mostrando X de Y”.
+
 ## 0.25.6 - 2026-12-05
 
 - Binding **Castear Mi parte** en Key Bindings > BuffBless.
