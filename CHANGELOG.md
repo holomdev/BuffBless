@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.7 - 2026-12-04
+
+- Descripciones más claras: distinguen **Configuración**, **Vista** y **Acción**.
+- Mayores ahora explica que es un plan que se usa después en Buffs/Faltantes/Rebuff.
+
 ## 0.23.6 - 2026-12-04
 
 - La descripción de cada pestaña ahora está centrada.

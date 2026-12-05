@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.23.6"
+local ADDON_VERSION = "0.23.7"
 
 BuffBlessMaxRows = 40
 BuffBlessRowHeight = 32
@@ -545,13 +545,13 @@ local tabDescription
 local SelectTab
 
 local tabDescriptions = {
-    "Listado del grupo: qué bendiciones tiene cada personaje y cuánto les queda.",
-    "Asigná a cada clase su bendición mayor; la fila Todos aplica una a todas.",
-    "Lo que falta según el plan y el motivo: sin buff, muerto, desconectado o fuera de rango.",
-    "Bendiciones normales de 10 min por jugador para cuando no alcanzan las mayores.",
-    "Agrupado por clase y jugador: a quién rebuffear, con qué y por qué.",
-    "Qué mayores y normales tiene asignadas cada paladín y cuándo buffeó por última vez.",
-    "Quién tiene puesta cada bendición ahora, sin necesidad de que tengan el addon.",
+    "Vista del grupo: qué bendiciones tiene cada personaje y cuánto les queda.",
+    "Configuración del plan: elegí la bendición mayor de cada clase. No castea; se usa en Buffs, Faltantes y Rebuff.",
+    "Vista del plan: qué falta, a quién y por qué (sin buff, muerto, desconectado o fuera de rango).",
+    "Configuración: bendiciones normales de 10 min por jugador para cuando no alcanzan las mayores.",
+    "Acción: agrupado por clase y jugador, muestra a quién rebuffear, con qué y por qué.",
+    "Vista: qué mayores y normales tiene asignadas cada paladín y cuándo buffeó por última vez.",
+    "Vista: quién tiene puesta cada bendición ahora, sin necesidad de que tengan el addon.",
 }
 
 local content = CreateFrame("Frame", nil, scroll)
