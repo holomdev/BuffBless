@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.9 - 2026-12-05
+
+- Rango corregido: el fallback usa el hechizo de la bendición, no el ID del buff.
+- Mi parte muestra si hay muertos o gente fuera de rango.
+- Las tareas bloqueadas se ven atenuadas y con el motivo.
+- El objetivo principal se marca en rojo si no se puede castear.
+
 ## 0.25.8 - 2026-12-05
 
 - El botón **Castear** de Mi parte ahora queda por encima de la ventana.

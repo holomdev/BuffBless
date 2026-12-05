@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.8"
+local ADDON_VERSION = "0.25.9"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1150,7 +1150,11 @@ local function IsOutOfRange(player, id)
         end
     end
 
-    local spellName = GetSpellInfo(id)
+    local spellID = id
+    if BLESSINGS and BLESSINGS[id] then
+        spellID = BLESSINGS[id].spells[2]
+    end
+    local spellName = GetSpellInfo(spellID)
     if spellName and IsSpellInRange then
         local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
         if ok and inRange == 0 then
@@ -3419,6 +3423,8 @@ local function BuildNewUI()
                         missing = missing,
                         minExpiry = minExpiry,
                         candidate = candidate,
+                        dead = dead,
+                        out = out,
                         covered = (missing == 0),
                     }
 
@@ -3430,6 +3436,12 @@ local function BuildNewUI()
                                 task.reason = "todos muertos"
                             elseif out >= missing then
                                 task.reason = "nadie en rango"
+                            elseif dead > 0 and out > 0 then
+                                task.reason = "muertos y fuera de rango"
+                            elseif dead > 0 then
+                                task.reason = "hay muertos"
+                            elseif out > 0 then
+                                task.reason = "hay gente fuera de rango"
                             else
                                 task.reason = "sin objetivo disponible"
                             end
@@ -3549,12 +3561,22 @@ local function BuildNewUI()
             part.primary.time:SetText(primary.minExpiry > 0 and FormatTime(primary.minExpiry) or "")
 
             if primary.castable then
+                local extra = ""
+                if (primary.dead or 0) > 0 then
+                    extra = extra .. " · " .. primary.dead .. " muerto" .. (primary.dead == 1 and "" or "s")
+                end
+                if (primary.out or 0) > 0 then
+                    extra = extra .. " · " .. primary.out .. " fuera de rango"
+                end
+
                 if primary.normal then
-                    part.primary.detail:SetText("Buff menor de 10 min · objetivo " .. primary.candidate.name)
+                    part.primary.detail:SetText("Buff menor de 10 min · objetivo " .. primary.candidate.name .. extra)
                 else
-                    part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name))
+                    part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s%s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
                 end
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
+                part.primary:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+                part.primary.icon:SetAlpha(1)
 
                 if not InCombatLockdown() then
                     local normalID = BLESSINGS[primary.id].spells[1]
@@ -3593,6 +3615,8 @@ local function BuildNewUI()
             else
                 part.primary.detail:SetText("No se puede: " .. (primary.reason or "sin objetivo"))
                 part.primary.detail:SetTextColor(0.8, 0.65, 0.6)
+                part.primary:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
+                part.primary.icon:SetAlpha(0.45)
             end
 
             for index = 2, math.min(#actionable, 5) do
@@ -3605,12 +3629,22 @@ local function BuildNewUI()
                 else
                     row.title:SetText(BLESSINGS[task.id].label .. " a " .. PLAN_LABELS[task.class])
                 end
+                local extra = ""
+                if (task.dead or 0) > 0 then
+                    extra = extra .. " · " .. task.dead .. " muerto" .. (task.dead == 1 and "" or "s")
+                end
+                if (task.out or 0) > 0 then
+                    extra = extra .. " · " .. task.out .. " fuera de rango"
+                end
+
                 if task.castable then
-                    row.detail:SetText(task.normal and "Buff menor de 10 min" or string.format("%d sin buff", task.missing))
+                    row.detail:SetText(task.normal and ("Buff menor de 10 min" .. extra) or (string.format("%d sin buff", task.missing) .. extra))
                 else
                     row.detail:SetText("Bloqueado: " .. (task.reason or "sin objetivo"))
                 end
                 row.time:SetText(task.minExpiry > 0 and FormatTime(task.minExpiry) or "")
+                row.icon:SetAlpha(task.castable and 1 or 0.45)
+                row.title:SetTextColor(task.castable and 0.95 or 0.6, task.castable and 0.86 or 0.55, task.castable and 0.6 or 0.5)
                 row.detail:SetTextColor(task.castable and 0.8 or 0.65, task.castable and 0.8 or 0.6, task.castable and 0.7 or 0.55)
                 row.time:SetTextColor(0.8, 0.8, 0.75)
             end
