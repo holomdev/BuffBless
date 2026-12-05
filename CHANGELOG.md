@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.1 - 2026-12-05
+
+- Restauradas las tablas de nombres e iconos de clase que usaban las tres pestañas.
+- Corregidos textos con acentos después de la limpieza.
+
 ## 0.26.0 - 2026-12-05
 
 - Limpieza grande: eliminadas las páginas viejas.
