@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.1"
+local ADDON_VERSION = "0.26.2"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1075,6 +1075,71 @@ local function BuildNewUI()
         part.rows[index] = row
     end
 
+    part.coverageTitle = part:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    part.coverageTitle:SetPoint("BOTTOMLEFT", 10, 92)
+    part.coverageTitle:SetText("Cobertura")
+
+    part.coverage = {}
+    for index, class in ipairs(CLASS_ORDER) do
+        local classToken = class
+        local col = (index - 1) % 5
+        local rowIndex = math.floor((index - 1) / 5)
+        local cell = CreateFrame("Frame", nil, part)
+        cell:SetWidth(116)
+        cell:SetHeight(26)
+        cell:SetPoint("BOTTOMLEFT", 6 + col * 122, 34 + (1 - rowIndex) * 28)
+        cell:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true,
+            tileSize = 8,
+            edgeSize = 10,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        })
+        cell:SetBackdropColor(0.05, 0.05, 0.07, 0.85)
+        cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
+        cell:EnableMouse(true)
+
+        cell.classIcon = cell:CreateTexture(nil, "ARTWORK")
+        cell.classIcon:SetWidth(18)
+        cell.classIcon:SetHeight(18)
+        cell.classIcon:SetPoint("LEFT", 4, 0)
+        local coords = CLASS_ICON_TCOORDS[classToken]
+        if coords then
+            cell.classIcon:SetTexture(CLASS_ICON_TEXTURE)
+            cell.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+        end
+
+        cell.buffIcon = cell:CreateTexture(nil, "ARTWORK")
+        cell.buffIcon:SetWidth(18)
+        cell.buffIcon:SetHeight(18)
+        cell.buffIcon:SetPoint("LEFT", 26, 0)
+        cell.buffIcon:Hide()
+
+        cell.text = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        cell.text:SetPoint("LEFT", 48, 0)
+        cell.text:SetWidth(62)
+        cell.text:SetJustifyH("LEFT")
+
+        cell.className = classToken
+        cell:SetScript("OnClick", function()
+            SelectTab(2)
+        end)
+        cell:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(PLAN_LABELS[classToken] or classToken)
+            if self.tooltip then
+                GameTooltip:AddLine(self.tooltip, 0.9, 0.85, 0.7)
+            end
+            GameTooltip:Show()
+        end)
+        cell:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+
+        part.coverage[class] = cell
+    end
+
     part.empty = part:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     part.empty:SetPoint("CENTER", 0, 40)
     part.empty:SetWidth(520)
@@ -1290,6 +1355,56 @@ local function BuildNewUI()
             row:Hide()
         end
         part.cast:Hide()
+
+        local byClass = {}
+        for _, task in ipairs(tasks) do
+            if task.class and (not byClass[task.class] or not task.normal) then
+                byClass[task.class] = task
+            end
+        end
+
+        for class, cell in pairs(part.coverage) do
+            local id = BuffBlessDB.mine[class]
+            local task = byClass[class]
+
+            if not id then
+                cell.buffIcon:Hide()
+                cell.text:SetText("sin plan")
+                cell.text:SetTextColor(0.55, 0.55, 0.55)
+                cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
+                cell.tooltip = "Sin asignación."
+            elseif not task then
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText("sin grupo")
+                cell.text:SetTextColor(0.55, 0.55, 0.55)
+                cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
+                cell.tooltip = BLESSINGS[id].label .. " · no hay nadie de esa clase."
+            elseif task.covered then
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText(string.format("%d/%d", task.count, task.total))
+                cell.text:SetTextColor(0.65, 0.9, 0.65)
+                cell:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
+                local expiry = task.minExpiry > 0 and (" · " .. FormatTime(task.minExpiry)) or ""
+                cell.tooltip = BLESSINGS[id].label .. " · cubierto" .. expiry
+            elseif task.castable then
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText("falta " .. task.missing)
+                cell.text:SetTextColor(0.95, 0.8, 0.5)
+                cell:SetBackdropBorderColor(0.7, 0.55, 0.2, 1)
+                cell.tooltip = BLESSINGS[id].label .. " · faltan " .. task.missing
+            else
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText("bloqueado")
+                cell.text:SetTextColor(0.8, 0.55, 0.5)
+                cell:SetBackdropBorderColor(0.45, 0.22, 0.2, 1)
+                cell.tooltip = BLESSINGS[id].label .. " · " .. (task.reason or "sin objetivo")
+            end
+        end
+
 
         if #actionable == 0 then
             part.empty:Show()

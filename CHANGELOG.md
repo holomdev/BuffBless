@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.26.2 - 2026-12-05
+
+- **Mi parte** usa el espacio inferior para una tira de **Cobertura**:
+  - una celda por clase;
+  - icono de clase y de bendición;
+  - cubierto / falta / bloqueado / sin plan;
+  - click abre **Mi plan**.
+- También se actualiza cuando está todo cubierto.
+
 ## 0.26.1 - 2026-12-05
 
 - Restauradas las tablas de nombres e iconos de clase que usaban las tres pestañas.
