@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.11"
+local ADDON_VERSION = "0.25.12"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -3391,6 +3391,17 @@ local function BuildNewUI()
     part.combat:SetPoint("BOTTOMRIGHT", -10, 10)
     part.combat:SetText("")
 
+    local function ListNames(names)
+        if #names == 0 then
+            return ""
+        elseif #names == 1 then
+            return names[1]
+        elseif #names == 2 then
+            return names[1] .. " y " .. names[2]
+        end
+        return names[1] .. ", " .. names[2] .. " y " .. (#names - 2) .. " más"
+    end
+
     local function BuildPartTasks()
         local scan = GetScan()
         local tasks = {}
@@ -3404,6 +3415,8 @@ local function BuildNewUI()
                 local candidate = nil
                 local dead = 0
                 local out = 0
+                local deadNames = {}
+                local outNames = {}
 
                 for _, player in ipairs(scan.roster) do
                     if player.fileName == class then
@@ -3418,8 +3431,10 @@ local function BuildNewUI()
                             end
                         elseif player.isDead then
                             dead = dead + 1
+                            deadNames[#deadNames + 1] = player.name
                         elseif IsOutOfRange(player, id) then
                             out = out + 1
+                            outNames[#outNames + 1] = player.name
                         elseif not candidate then
                             candidate = player
                         end
@@ -3438,6 +3453,8 @@ local function BuildNewUI()
                         candidate = candidate,
                         dead = dead,
                         out = out,
+                        deadNames = deadNames,
+                        outNames = outNames,
                         covered = (missing == 0),
                     }
 
@@ -3576,10 +3593,10 @@ local function BuildNewUI()
             if primary.castable then
                 local extra = ""
                 if (primary.dead or 0) > 0 then
-                    extra = extra .. " · " .. primary.dead .. " muerto" .. (primary.dead == 1 and "" or "s")
+                    extra = extra .. " · " .. ListNames(primary.deadNames or {}) .. " muerto" .. (primary.dead == 1 and "" or "s")
                 end
                 if (primary.out or 0) > 0 then
-                    extra = extra .. " · " .. primary.out .. " fuera de rango"
+                    extra = extra .. " · " .. ListNames(primary.outNames or {}) .. " fuera de rango"
                 end
 
                 if primary.normal then
@@ -3626,7 +3643,17 @@ local function BuildNewUI()
                     end
                 end
             else
-                part.primary.detail:SetText("No se puede: " .. (primary.reason or "sin objetivo"))
+                local blocked = primary.reason or "sin objetivo"
+                if (primary.out or 0) >= (primary.missing or 0) and (primary.outNames or {})[1] then
+                    blocked = ListNames(primary.outNames) .. " fuera de rango"
+                elseif (primary.dead or 0) >= (primary.missing or 0) and (primary.deadNames or {})[1] then
+                    blocked = ListNames(primary.deadNames) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                elseif (primary.outNames or {})[1] then
+                    blocked = ListNames(primary.outNames) .. " fuera de rango"
+                elseif (primary.deadNames or {})[1] then
+                    blocked = ListNames(primary.deadNames) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                end
+                part.primary.detail:SetText("No se puede: " .. blocked)
                 part.primary.detail:SetTextColor(0.8, 0.65, 0.6)
                 part.primary:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
                 part.primary.icon:SetAlpha(0.45)
@@ -3644,16 +3671,22 @@ local function BuildNewUI()
                 end
                 local extra = ""
                 if (task.dead or 0) > 0 then
-                    extra = extra .. " · " .. task.dead .. " muerto" .. (task.dead == 1 and "" or "s")
+                    extra = extra .. " · " .. ListNames(task.deadNames or {}) .. " muerto" .. (task.dead == 1 and "" or "s")
                 end
                 if (task.out or 0) > 0 then
-                    extra = extra .. " · " .. task.out .. " fuera de rango"
+                    extra = extra .. " · " .. ListNames(task.outNames or {}) .. " fuera de rango"
                 end
 
                 if task.castable then
                     row.detail:SetText(task.normal and ("Buff menor de 10 min" .. extra) or (string.format("%d sin buff", task.missing) .. extra))
                 else
-                    row.detail:SetText("Bloqueado: " .. (task.reason or "sin objetivo"))
+                    local blocked = task.reason or "sin objetivo"
+                    if (task.outNames or {})[1] then
+                        blocked = ListNames(task.outNames) .. " fuera de rango"
+                    elseif (task.deadNames or {})[1] then
+                        blocked = ListNames(task.deadNames) .. " muerto" .. (task.dead == 1 and "" or "s")
+                    end
+                    row.detail:SetText("Bloqueado: " .. blocked)
                 end
                 row.time:SetText(task.minExpiry > 0 and FormatTime(task.minExpiry) or "")
                 row.icon:SetAlpha(task.castable and 1 or 0.45)

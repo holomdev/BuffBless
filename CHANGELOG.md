@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.12 - 2026-12-05
+
+- El feedback de rango ahora incluye el nombre:
+  - “No se puede: Linkfix fuera de rango”;
+  - “Linkfix muerto”;
+  - si hay varios, lista hasta dos y “N más”.
+
 ## 0.25.11 - 2026-12-05
 
 - Rango: se agrega `UnitIsVisible` como señal de “no está visible / no llega”, igual que Grid.
