@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.25.14"
+local ADDON_VERSION = "0.25.15"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -269,7 +269,7 @@ local function GetRoster()
                     subgroup = subgroup,
                     level = level,
                     online = online,
-                    isDead = isDead,
+                    isDead = isDead or UnitIsDeadOrGhost(unit),
                     isOffline = (online == false or online == 0 or not connected),
                     unit = unit,
                 }
@@ -3180,7 +3180,7 @@ UpdateBoard = function()
                     bestMissing = missing
                     local candidate
                     for _, player in ipairs(scan.roster) do
-                        if player.fileName == class and not player.isDead then
+                        if player.fileName == class and not UnitIsDeadOrGhost(player.unit) then
                             local playerBuffs = scan.byName[player.name] or {}
                             if not playerBuffs[id] and not IsOutOfRange(player, id) then
                                 candidate = player
@@ -3438,7 +3438,7 @@ local function BuildNewUI()
                         elseif player.isOffline then
                             offline = offline + 1
                             offlineNames[#offlineNames + 1] = player.name
-                        elseif player.isDead then
+                        elseif UnitIsDeadOrGhost(player.unit) then
                             dead = dead + 1
                             deadNames[#deadNames + 1] = player.name
                         elseif IsOutOfRange(player, id) then
@@ -3527,7 +3527,7 @@ local function BuildNewUI()
                     }
                     if player.isOffline then
                         task.reason = tostring(player.name) .. " desconectado"
-                    elseif player.isDead then
+                    elseif UnitIsDeadOrGhost(player.unit) then
                         task.reason = "muerto"
                     elseif IsOutOfRange(player, id) then
                         task.reason = "fuera de rango"

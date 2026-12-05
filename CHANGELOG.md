@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.15 - 2026-12-05
+
+- Los muertos se detectan con `UnitIsDeadOrGhost`, no con el campo `isDead` de la raid.
+- Ahora “muerto en rango” bloquea la tarea y no ofrece Castear.
+
 ## 0.25.14 - 2026-12-05
 
 - Las excepciones **Menores** también bloquean si el jugador está desconectado.
