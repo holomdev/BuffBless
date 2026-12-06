@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.5"
+local ADDON_VERSION = "0.26.6"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1389,56 +1389,68 @@ local function BuildNewUI()
             cell:Hide()
         end
 
-        local visibleIndex = 0
+        local visibleClasses = {}
         for _, class in ipairs(CLASS_ORDER) do
             if present[class] then
-                visibleIndex = visibleIndex + 1
-                local col = (visibleIndex - 1) % 5
-                local rowIndex = math.floor((visibleIndex - 1) / 5)
-                local cell = part.coverage[class]
-                local id = BuffBlessDB.mine[class]
-                local task = byClass[class]
+                visibleClasses[#visibleClasses + 1] = class
+            end
+        end
 
-                cell:ClearAllPoints()
-                cell:SetPoint("BOTTOMLEFT", 6 + col * 122, 34 + (1 - rowIndex) * 28)
-                cell:Show()
+        local totalVisible = #visibleClasses
+        for visibleIndex, class in ipairs(visibleClasses) do
+            local col = (visibleIndex - 1) % 5
+            local rowIndex = math.floor((visibleIndex - 1) / 5)
+            local rowCount = math.min(5, totalVisible - rowIndex * 5)
+            local rowWidth = rowCount * 122 - 6
+            local partWidth = part:GetWidth()
+            if not partWidth or partWidth <= 0 then
+                partWidth = 628
+            end
+            local startX = math.max(6, (partWidth - rowWidth) / 2)
 
-                if not id then
-                    cell.buffIcon:Hide()
-                    cell.text:SetText("sin plan")
-                    cell.text:SetTextColor(0.55, 0.55, 0.55)
-                    cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
-                    cell.tooltip = "Sin asignación."
-                elseif not task then
-                    cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                    cell.buffIcon:Show()
-                    cell.text:SetText("sin datos")
-                    cell.text:SetTextColor(0.55, 0.55, 0.55)
-                    cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
-                    cell.tooltip = BLESSINGS[id].label .. " · sin datos de la clase."
-                elseif task.covered then
-                    cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                    cell.buffIcon:Show()
-                    cell.text:SetText(string.format("%d/%d", task.count, task.total))
-                    cell.text:SetTextColor(0.65, 0.9, 0.65)
-                    cell:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
-                    local expiry = task.minExpiry > 0 and (" · " .. FormatTime(task.minExpiry)) or ""
-                    cell.tooltip = BLESSINGS[id].label .. " · cubierto" .. expiry
-                elseif task.castable then
-                    cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                    cell.buffIcon:Show()
-                    cell.text:SetText("falta " .. task.missing)
-                    cell.text:SetTextColor(0.95, 0.8, 0.5)
-                    cell:SetBackdropBorderColor(0.7, 0.55, 0.2, 1)
-                    cell.tooltip = BLESSINGS[id].label .. " · faltan " .. task.missing
-                else
-                    cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                    cell.buffIcon:Show()
-                    cell.text:SetText("bloqueado")
-                    cell.text:SetTextColor(0.8, 0.55, 0.5)
-                    cell:SetBackdropBorderColor(0.45, 0.22, 0.2, 1)
-                    cell.tooltip = BLESSINGS[id].label .. " · " .. (task.reason or "sin objetivo")
-                end
+            local cell = part.coverage[class]
+            local id = BuffBlessDB.mine[class]
+            local task = byClass[class]
+
+            cell:ClearAllPoints()
+            cell:SetPoint("BOTTOMLEFT", startX + col * 122, 34 + (1 - rowIndex) * 28)
+            cell:Show()
+
+            if not id then
+                cell.buffIcon:Hide()
+                cell.text:SetText("sin plan")
+                cell.text:SetTextColor(0.55, 0.55, 0.55)
+                cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
+                cell.tooltip = "Sin asignación."
+            elseif not task then
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText("sin datos")
+                cell.text:SetTextColor(0.55, 0.55, 0.55)
+                cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
+                cell.tooltip = BLESSINGS[id].label .. " · sin datos de la clase."
+            elseif task.covered then
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText(string.format("%d/%d", task.count, task.total))
+                cell.text:SetTextColor(0.65, 0.9, 0.65)
+                cell:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
+                local expiry = task.minExpiry > 0 and (" · " .. FormatTime(task.minExpiry)) or ""
+                cell.tooltip = BLESSINGS[id].label .. " · cubierto" .. expiry
+            elseif task.castable then
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText("falta " .. task.missing)
+                cell.text:SetTextColor(0.95, 0.8, 0.5)
+                cell:SetBackdropBorderColor(0.7, 0.55, 0.2, 1)
+                cell.tooltip = BLESSINGS[id].label .. " · faltan " .. task.missing
+            else
+                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
+                cell.buffIcon:Show()
+                cell.text:SetText("bloqueado")
+                cell.text:SetTextColor(0.8, 0.55, 0.5)
+                cell:SetBackdropBorderColor(0.45, 0.22, 0.2, 1)
+                cell.tooltip = BLESSINGS[id].label .. " · " .. (task.reason or "sin objetivo")
             end
         end
 

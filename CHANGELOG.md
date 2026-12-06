@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.6 - 2026-12-05
+
+- Las celdas de **Cobertura** se centran según cuántas clases hay.
+- Con una sola clase, la celda queda centrada en vez de pegada a la izquierda.
+
 ## 0.26.5 - 2026-12-05
 
 - La tira de **Cobertura** muestra solo las clases que existen en el grupo/banda.
