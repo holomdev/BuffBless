@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.29.0 - 2026-12-06
+
+- **HUD compacto de 24 px**:
+  - `Buffs · falta N` con borde rojo;
+  - `Buffs · 1:42` con borde ámbar si está por vencer;
+  - `Buffs · OK` si todo está cubierto;
+  - `Buffs` en combate.
+- Click izquierdo abre **Buffear**; click derecho oculta.
+- **X** para cerrar el HUD.
+- **Mayús + arrastrar** para moverlo.
+- **Icono en el minimapa**, estilo Grid:
+  - click izquierdo abre Buffear;
+  - click derecho muestra/oculta el HUD;
+  - arrastrar lo mueve alrededor del minimapa.
+- El HUD ya no castea; el casteo queda solo en Buffear.
+
 ## 0.28.1 - 2026-12-05
 
 - Se restauraron los **iconos de clase** en Mi plan.

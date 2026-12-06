@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.28.1"
+local ADDON_VERSION = "0.29.0"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -736,39 +736,93 @@ local function PrintMissing()
 end
 
 local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
-hud:SetWidth(300)
-hud:SetHeight(58)
+hud:SetWidth(196)
+hud:SetHeight(26)
 hud:SetFrameStrata("MEDIUM")
 ApplySolidBackground(hud)
+hud:SetBackdropColor(0.02, 0.02, 0.03, 0.92)
+hud:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
 hud:SetMovable(true)
-hud:EnableMouse(true)
 hud:SetClampedToScreen(true)
 hud:Hide()
 
-local hudDrag = CreateFrame("Frame", nil, hud)
-hudDrag:SetPoint("TOPLEFT", 0, 0)
-hudDrag:SetPoint("TOPRIGHT", 0, 0)
-hudDrag:SetHeight(24)
-hudDrag:SetFrameLevel(hud:GetFrameLevel() + 2)
-hudDrag:EnableMouse(true)
-hudDrag:RegisterForDrag("LeftButton")
-hudDrag:SetScript("OnDragStart", function()
-    hud:StartMoving()
-end)
-hudDrag:SetScript("OnDragStop", function()
-    hud:StopMovingOrSizing()
-    local point, _, _, x, y = hud:GetPoint(1)
-    if point then
-        BuffBlessDB.hud.point = point
-        BuffBlessDB.hud.x = x
-        BuffBlessDB.hud.y = y
+local function SetHudShown(shown)
+    EnsureDB()
+    BuffBlessDB.hud.shown = shown and true or false
+    if shown then
+        hud:Show()
+    else
+        hud:Hide()
     end
-end)
-hudDrag:SetScript("OnMouseUp", function()
-    hud:StopMovingOrSizing()
+end
+
+local OpenMyPart
+
+hud.button = CreateFrame("Button", nil, hud)
+hud.button:SetAllPoints(hud)
+hud.button:SetFrameLevel(hud:GetFrameLevel() + 1)
+hud.button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+hud.text = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+hud.text:SetPoint("LEFT", 10, 0)
+hud.text:SetWidth(155)
+hud.text:SetJustifyH("LEFT")
+hud.text:SetText("Buffs")
+
+hud.close = CreateFrame("Button", nil, hud, "UIPanelCloseButton")
+hud.close:SetScale(0.55)
+hud.close:SetPoint("TOPRIGHT", -2, 0)
+hud.close:SetFrameLevel(hud:GetFrameLevel() + 3)
+hud.close:SetScript("OnClick", function()
+    SetHudShown(false)
 end)
 
-local function OpenMyPart()
+hud.button:SetScript("OnClick", function(_, mouseButton)
+    if hud.justMoved then
+        hud.justMoved = false
+        return
+    end
+    if mouseButton == "RightButton" then
+        SetHudShown(false)
+    else
+        OpenMyPart()
+    end
+end)
+
+hud.button:SetScript("OnMouseDown", function()
+    if IsShiftKeyDown() then
+        hud.moving = true
+        hud:StartMoving()
+    end
+end)
+
+hud.button:SetScript("OnMouseUp", function()
+    if hud.moving then
+        hud:StopMovingOrSizing()
+        hud.moving = false
+        hud.justMoved = true
+        local point, _, _, x, y = hud:GetPoint(1)
+        if point then
+            BuffBlessDB.hud.point = point
+            BuffBlessDB.hud.x = x
+            BuffBlessDB.hud.y = y
+        end
+    end
+end)
+
+hud.button:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("BuffBless")
+    GameTooltip:AddLine("Click: abrir Buffear", 0.9, 0.85, 0.7)
+    GameTooltip:AddLine("Click derecho: ocultar", 0.8, 0.8, 0.75)
+    GameTooltip:AddLine("Mayús + arrastrar: mover", 0.8, 0.8, 0.75)
+    GameTooltip:Show()
+end)
+hud.button:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+end)
+
+OpenMyPart = function()
     if SelectTab then
         local ok = pcall(SelectTab, 1, true)
         if ok then
@@ -778,78 +832,31 @@ local function OpenMyPart()
     main:Show()
 end
 
-local hudOpen = CreateFrame("Button", nil, hud)
-hudOpen:SetPoint("TOPLEFT", 0, -24)
-hudOpen:SetPoint("BOTTOMRIGHT", 0, 0)
-hudOpen:SetFrameLevel(hud:GetFrameLevel() + 1)
-hudOpen:SetScript("OnClick", OpenMyPart)
-
-local hudTitle = hud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-hudTitle:SetPoint("TOPLEFT", 12, -8)
-hudTitle:SetText("BuffBless")
-hudTitle:Hide()
-
-local hudSummary = hud:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-hudSummary:SetPoint("TOPLEFT", 12, -8)
-hudSummary:SetWidth(276)
-hudSummary:SetJustifyH("LEFT")
-hudSummary:SetText("Sin datos")
-
-local hudRebuffButton = CreateFrame("Button", nil, hud)
-hudRebuffButton:SetWidth(276)
-hudRebuffButton:SetHeight(18)
-hudRebuffButton:SetPoint("BOTTOMLEFT", 12, 6)
-hudRebuffButton:SetFrameLevel(hud:GetFrameLevel() + 3)
-hudRebuffButton:SetBackdrop({
-    bgFile = "Interface\\Buttons\\WHITE8X8",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = true,
-    tileSize = 8,
-    edgeSize = 12,
-    insets = { left = 3, right = 3, top = 3, bottom = 3 },
-})
-hudRebuffButton:SetBackdropColor(0.10, 0.10, 0.12, 1)
-hudRebuffButton:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
-
-local hudRebuffLabel = hudRebuffButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-hudRebuffLabel:SetPoint("CENTER")
-hudRebuffLabel:SetText("Abrir Buffear")
-hudRebuffLabel:SetTextColor(0.95, 0.85, 0.55)
-
-hudRebuffButton:SetScript("OnClick", OpenMyPart)
-
-hudRebuffButton:SetScript("OnEnter", function(self)
-    self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-    self:SetBackdropColor(0.14, 0.14, 0.16, 1)
-end)
-hudRebuffButton:SetScript("OnLeave", function(self)
-    self:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
-    self:SetBackdropColor(0.10, 0.10, 0.12, 1)
-end)
-
 local function UpdateHUD()
     if BuffBlessUIError then
-        hudSummary:SetText("Error UI: " .. tostring(BuffBlessUIError))
-        hudSummary:SetTextColor(0.95, 0.55, 0.5)
+        hud.text:SetText("Buffs · error")
+        hud.text:SetTextColor(0.95, 0.55, 0.5)
         hud:SetBackdropBorderColor(0.55, 0.2, 0.2, 1)
         return
     end
     if not IsPlayerPaladin() then
-        hudSummary:SetText("Solo consulta · no paladín")
-        hudSummary:SetTextColor(0.7, 0.7, 0.65)
+        hud.text:SetText("Buffs · consulta")
+        hud.text:SetTextColor(0.7, 0.7, 0.65)
         hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
         return
     end
     if not BuffBlessUI or not BuffBlessUI.getTasks then
-        hudSummary:SetText("v" .. ADDON_VERSION .. " · Sin datos")
+        hud.text:SetText("Buffs")
+        hud.text:SetTextColor(0.7, 0.7, 0.65)
+        hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
         return
     end
 
     local tasks = BuffBlessUI.getTasks()
     local actionable = {}
     local covered = 0
+    local missingPlayers = 0
     local nextExpiry = 0
-
     for _, task in ipairs(tasks) do
         if task.covered then
             covered = covered + 1
@@ -858,65 +865,41 @@ local function UpdateHUD()
             end
         else
             actionable[#actionable + 1] = task
+            missingPlayers = missingPlayers + (task.missing or 0)
         end
     end
 
-    if #actionable == 0 then
-        if covered > 0 then
-            local nextText = nextExpiry > 0 and (" · próxima " .. FormatTime(nextExpiry)) or ""
-            hudSummary:SetText("Todo cubierto" .. nextText)
-            hudSummary:SetTextColor(0.62, 0.88, 0.62)
-            hud:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
+    if InCombatLockdown() then
+        hud.text:SetText("Buffs")
+        hud.text:SetTextColor(0.8, 0.8, 0.75)
+        hud:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+        return
+    end
+
+    if #actionable > 0 then
+        hud.text:SetText("Buffs · falta " .. (missingPlayers > 0 and missingPlayers or #actionable))
+        hud.text:SetTextColor(1, 0.55, 0.45)
+        hud:SetBackdropBorderColor(0.7, 0.25, 0.22, 1)
+        return
+    end
+
+    if covered > 0 then
+        local remaining = nextExpiry > 0 and (nextExpiry - GetTime()) or 9999
+        if nextExpiry > 0 and remaining <= 300 then
+            hud.text:SetText("Buffs · " .. FormatTime(nextExpiry))
+            hud.text:SetTextColor(0.95, 0.75, 0.35)
+            hud:SetBackdropBorderColor(0.65, 0.5, 0.2, 1)
         else
-            hudSummary:SetText("Sin plan personal")
-            hudSummary:SetTextColor(0.75, 0.75, 0.7)
-            hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+            hud.text:SetText("Buffs · OK")
+            hud.text:SetTextColor(0.62, 0.88, 0.62)
+            hud:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
         end
         return
     end
 
-    local primary = actionable[1]
-    local line1
-    if primary.normal then
-        line1 = BLESSINGS[primary.id].label .. " (normal) a " .. primary.playerName
-    else
-        line1 = BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class]
-    end
-    local line2
-
-    if InCombatLockdown() then
-        line2 = string.format("En combate · %d pendiente%s al salir", #actionable, #actionable == 1 and "" or "s")
-        hud:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
-        hudSummary:SetTextColor(0.8, 0.8, 0.75)
-    elseif primary.castable then
-        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
-        local greaterKnown = not IsSpellKnown or IsSpellKnown(BLESSINGS[primary.id].spells[2])
-        local noSymbol = not primary.normal and greaterKnown and symbols == 0
-        if primary.normal then
-            line2 = "Buff menor de 10 min · objetivo " .. primary.candidate.name
-        elseif noSymbol and primary.missing > 1 then
-            line2 = "Sin Símbolo de Reyes · faltan " .. primary.missing
-        elseif noSymbol then
-            line2 = "Sin Símbolo · objetivo " .. primary.candidate.name
-        else
-            line2 = string.format("Faltan %d · objetivo %s", primary.missing, primary.candidate.name)
-        end
-        if (primary.minorCount or 0) > 0 then
-            line2 = line2 .. " · " .. primary.minorCount .. " con menor"
-        end
-        hud:SetBackdropBorderColor(noSymbol and 0.65 or 0.85, noSymbol and 0.4 or 0.65, noSymbol and 0.2 or 0.2, 1)
-        hudSummary:SetTextColor(0.95, 0.9, 0.8)
-    else
-        line2 = "No se puede: " .. (primary.reason or "sin objetivo")
-        hud:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
-        hudSummary:SetTextColor(0.85, 0.7, 0.65)
-    end
-
-    if primary.minExpiry > 0 then
-        line2 = line2 .. " · " .. FormatTime(primary.minExpiry)
-    end
-
-    hudSummary:SetText(line1 .. "\n" .. line2)
+    hud.text:SetText("Buffs · sin plan")
+    hud.text:SetTextColor(0.75, 0.75, 0.7)
+    hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
 end
 
 hud:SetScript("OnShow", function()
@@ -959,6 +942,84 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
         end
     end
 end)
+
+local minimapButton
+local function UpdateMinimapButton()
+    if not minimapButton then
+        return
+    end
+    local angle = BuffBlessDB.minimapAngle or 220
+    local radius = 80
+    minimapButton:ClearAllPoints()
+    minimapButton:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+end
+
+if Minimap then
+    minimapButton = CreateFrame("Button", "BuffBlessMinimapButton", Minimap)
+    minimapButton:SetWidth(32)
+    minimapButton:SetHeight(32)
+    minimapButton:SetFrameStrata("MEDIUM")
+    minimapButton:SetFrameLevel(Minimap:GetFrameLevel() + 8)
+    minimapButton:RegisterForDrag("LeftButton")
+
+    local border = minimapButton:CreateTexture(nil, "OVERLAY")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    border:SetWidth(54)
+    border:SetHeight(54)
+    border:SetPoint("TOPLEFT", 0, 0)
+
+    local icon = minimapButton:CreateTexture(nil, "BACKGROUND")
+    icon:SetTexture("Interface\\Icons\\Spell_Holy_GreaterBlessingofKings")
+    icon:SetPoint("TOPLEFT", 5, -5)
+    icon:SetPoint("BOTTOMRIGHT", -5, 5)
+
+    minimapButton:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+    minimapButton:SetScript("OnDragStart", function(self)
+        self.justMoved = false
+        self:SetScript("OnUpdate", function()
+            self.justMoved = true
+            local mx, my = Minimap:GetCenter()
+            if not mx then
+                return
+            end
+            local scale = UIParent:GetEffectiveScale()
+            local px, py = GetCursorPosition()
+            local angle = math.atan2((py / scale) - my, (px / scale) - mx)
+            BuffBlessDB.minimapAngle = angle
+            UpdateMinimapButton()
+        end)
+    end)
+    minimapButton:SetScript("OnDragStop", function(self)
+        self:SetScript("OnUpdate", nil)
+    end)
+
+    minimapButton:SetScript("OnClick", function(self, mouseButton)
+        if self.justMoved then
+            self.justMoved = false
+            return
+        end
+        if mouseButton == "RightButton" then
+            SetHudShown(not hud:IsShown())
+        else
+            OpenMyPart()
+        end
+    end)
+
+    minimapButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("BuffBless")
+        GameTooltip:AddLine("Click: abrir Buffear", 0.9, 0.85, 0.7)
+        GameTooltip:AddLine("Click derecho: mostrar/ocultar HUD", 0.8, 0.8, 0.75)
+        GameTooltip:AddLine("Arrastrar: mover el icono", 0.8, 0.8, 0.75)
+        GameTooltip:Show()
+    end)
+    minimapButton:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    UpdateMinimapButton()
+end
 
 local CLASS_SHORT = {
     WARRIOR = "Gue",
