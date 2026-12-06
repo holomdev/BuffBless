@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.4 - 2026-12-05
+
+- Corregido el error de la tira de Cobertura: las celdas se creaban como `Frame`, pero usaban `OnClick`; ahora son `Button`.
+- Esto arregla el **Error UI**, el **Sin datos** del HUD y el botón **Abrir Mi parte**.
+
 ## 0.26.3 - 2026-12-05
 
 - **Abrir Mi parte** del HUD ahora responde al click; antes el botón de abajo bloqueaba el click.

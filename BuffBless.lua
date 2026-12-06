@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.3"
+local ADDON_VERSION = "0.26.4"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1097,7 +1097,7 @@ local function BuildNewUI()
         local classToken = class
         local col = (index - 1) % 5
         local rowIndex = math.floor((index - 1) / 5)
-        local cell = CreateFrame("Frame", nil, part)
+        local cell = CreateFrame("Button", nil, part)
         cell:SetWidth(116)
         cell:SetHeight(26)
         cell:SetPoint("BOTTOMLEFT", 6 + col * 122, 34 + (1 - rowIndex) * 28)
