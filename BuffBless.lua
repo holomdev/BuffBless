@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.0"
+local ADDON_VERSION = "0.27.1"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -274,6 +274,11 @@ local function CasterName(caster)
     end
 
     return "desconocido"
+end
+
+local function IsPlayerPaladin()
+    local _, class = UnitClass("player")
+    return class == "PALADIN"
 end
 
 local function GetRoster()
@@ -793,6 +798,12 @@ local function UpdateHUD()
         hud:SetBackdropBorderColor(0.55, 0.2, 0.2, 1)
         return
     end
+    if not IsPlayerPaladin() then
+        hudSummary:SetText("Solo consulta · no paladín")
+        hudSummary:SetTextColor(0.7, 0.7, 0.65)
+        hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        return
+    end
     if not BuffBlessUI or not BuffBlessUI.getTasks then
         hudSummary:SetText("v" .. ADDON_VERSION .. " · Sin datos")
         return
@@ -1251,6 +1262,9 @@ local function BuildNewUI()
     end
 
     local function BuildPartTasks()
+        if not IsPlayerPaladin() then
+            return {}
+        end
         local scan = GetScan()
         local tasks = {}
 
@@ -1422,6 +1436,34 @@ local function BuildNewUI()
     local function UpdatePart()
         if not main:IsShown() then
             part.cast:Hide()
+            return
+        end
+
+        if not IsPlayerPaladin() then
+            part.primary:Hide()
+            for _, row in ipairs(part.rows) do
+                row:Hide()
+            end
+            for _, row in ipairs(part.coverageRows) do
+                row:Hide()
+            end
+            part.coverageHeader:Hide()
+            part.coverageCount:Hide()
+            part.coverageDivider:Hide()
+            part.symbolFrame:Hide()
+            part.covered:SetText("")
+            part.cast:Hide()
+            part.empty:Show()
+            part.emptyButton:Show()
+            part.emptyButton:SetText("Abrir Mi plan")
+            part.empty:SetText("Este personaje no es paladín.\nModo consulta: mirá Mi plan o Raid.")
+            part.combat:SetText("Solo consulta")
+            part.combat:SetTextColor(0.7, 0.7, 0.65)
+            part:SetHeight(260)
+            part.pageHeight = 260
+            if activeTab == 1 then
+                main:SetHeight(372)
+            end
             return
         end
 

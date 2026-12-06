@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.27.1 - 2026-12-05
+
+- **Modo consulta en personajes que no son paladín**:
+  - no muestra tareas de casteo;
+  - no dice “no conocés Reyes”;
+  - Mi parte muestra “Este personaje no es paladín”;
+  - Mi plan y Raid siguen disponibles;
+  - el HUD muestra “Solo consulta · no paladín”.
+- Se mantiene `IsSpellKnown` para paladines; no se usa `GetSpellInfo` como detección de hechizo aprendido.
+
 ## 0.27.0 - 2026-12-05
 
 - **Cobertura nueva por filas**:
