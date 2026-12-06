@@ -71,10 +71,10 @@ Click izquierdo abre o cierra la ventana. Click derecho lo oculta. La **X** tamb
 
 ### 4. Usá el minimapa
 
-El icono del minimapa funciona como el de Grid:
+El icono del minimapa sirve para abrir el addon y su HUD sin buscar una tecla:
 
-- click izquierdo abre **Buffear**;
-- click derecho muestra u oculta el HUD;
+- click izquierdo abre la ventana de **Buffear**;
+- click derecho muestra u oculta el **HUD**;
 - arrastralo para moverlo alrededor del minimapa.
 
 ![Icono de BuffBless en el minimapa](docs/minimap.png)
