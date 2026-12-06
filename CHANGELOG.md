@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.28.0 - 2026-12-05
+
+- **Mi plan renovado**:
+  - una sola línea de ayuda;
+  - encabezados de columna (`Reyes`, `Poder`, `Sabid.`, `Salvag.`);
+  - columna **Elegida** con el nombre en dorado;
+  - nombre de clase con su color y cuadro de color como icono;
+  - clase sin jugadores atenuada;
+  - **A todas** resalta la última usada;
+  - pie con **Excepciones** y **Listo** más grande y dorado.
+
 ## 0.27.14 - 2026-12-05
 
 - La pestaña **Mi parte** ahora se llama **Buffear**.

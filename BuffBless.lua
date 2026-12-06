@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.14"
+local ADDON_VERSION = "0.28.0"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -587,7 +587,7 @@ local SelectTab
 
 local tabDescriptions = {
     "",
-    "Cargá lo que pidió el raid leader. Una bendición por clase.",
+    "",
     "Consulta: quién tiene algo pendiente y qué cubre cada paladín.",
 }
 
@@ -1946,50 +1946,79 @@ local function BuildNewUI()
                 BuffBlessDB.mine[class] = buffId
                 BuffBlessDB.assign[class] = buffId
             end
+            plan.lastAllId = buffId
             BroadcastPlan(true)
             UpdatePlan()
         end)
         plan.allButtons[buffId] = button
     end
 
+    plan.colClass = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    plan.colClass:SetPoint("TOPLEFT", 8, -54)
+    plan.colClass:SetText("Clase")
+
+    plan.colChosen = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    plan.colChosen:SetPoint("TOPLEFT", 200, -54)
+    plan.colChosen:SetText("Elegida")
+
+    local columnLabels = { "Reyes", "Poder", "Sabid.", "Salvag." }
+    plan.colHeaders = {}
+    for slotIndex = 1, 4 do
+        local header = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        header:SetPoint("TOPLEFT", 396 + (slotIndex - 1) * 50, -54)
+        header:SetWidth(50)
+        header:SetJustifyH("CENTER")
+        header:SetText(columnLabels[slotIndex])
+        plan.colHeaders[slotIndex] = header
+    end
+
     plan.rows = {}
     for index, class in ipairs(CLASS_ORDER) do
         local classToken = class
         local row = CreateFrame("Frame", nil, plan)
-        row:SetPoint("TOPLEFT", 8, -54 - (index - 1) * 32)
+        row:SetPoint("TOPLEFT", 8, -74 - (index - 1) * 27)
         row:SetWidth(624)
-        row:SetHeight(30)
+        row:SetHeight(26)
         row.bg = row:CreateTexture(nil, "BACKGROUND")
         row.bg:SetAllPoints(row)
         row.baseAlpha = (index % 2 == 0) and 0.03 or 0.055
         row.bg:SetTexture(1, 1, 1, row.baseAlpha)
         AddRowHover(row)
 
+        local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         row.classIcon = row:CreateTexture(nil, "ARTWORK")
-        row.classIcon:SetWidth(20)
-        row.classIcon:SetHeight(20)
+        row.classIcon:SetWidth(18)
+        row.classIcon:SetHeight(18)
         row.classIcon:SetPoint("LEFT", 6, 0)
-        local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
-        if coords then
-            row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
-            row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+        row.classIcon:SetTexture(1, 1, 1, 1)
+        if color then
+            row.classIcon:SetVertexColor(color.r, color.g, color.b)
         else
-            row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+            row.classIcon:SetVertexColor(0.8, 0.8, 0.8)
         end
 
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        row.name:SetPoint("LEFT", 34, 0)
-        row.name:SetWidth(250)
+        row.name:SetPoint("LEFT", 32, 0)
+        row.name:SetWidth(160)
         row.name:SetText(PLAN_LABELS[class])
-        row.name:SetTextColor(0.95, 0.86, 0.6)
+        if color then
+            row.name:SetTextColor(color.r, color.g, color.b)
+        else
+            row.name:SetTextColor(0.95, 0.86, 0.6)
+        end
+
+        row.chosen = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.chosen:SetPoint("LEFT", 200, 0)
+        row.chosen:SetWidth(160)
+        row.chosen:SetText("")
 
         row.cells = {}
         for slotIndex, id in ipairs(BUFF_ORDER) do
             local buffId = id
             local cell = CreateFrame("Button", nil, row)
-            cell:SetWidth(26)
+            cell:SetWidth(28)
             cell:SetHeight(26)
-            cell:SetPoint("LEFT", 420 + (slotIndex - 1) * 34, 0)
+            cell:SetPoint("LEFT", 396 + (slotIndex - 1) * 50, 0)
             cell:SetBackdrop({
                 bgFile = "Interface\\Buttons\\WHITE8X8",
                 edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -2055,10 +2084,15 @@ local function BuildNewUI()
     end)
 
     plan.doneButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
-    plan.doneButton:SetWidth(100)
-    plan.doneButton:SetHeight(24)
-    plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 8)
+    plan.doneButton:SetWidth(120)
+    plan.doneButton:SetHeight(28)
+    plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 6)
     plan.doneButton:SetText("Listo")
+    plan.doneButton:SetBackdropColor(0.2, 0.16, 0.06, 1)
+    plan.doneButton:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    if plan.doneButton:GetFontString() then
+        plan.doneButton:GetFontString():SetTextColor(0.95, 0.82, 0.45)
+    end
     plan.doneButton:SetScript("OnClick", function()
         SelectTab(1)
     end)
@@ -2238,20 +2272,36 @@ local function BuildNewUI()
     end)
 
     plan.normalButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
-    plan.normalButton:SetWidth(110)
+    plan.normalButton:SetWidth(120)
     plan.normalButton:SetHeight(24)
     plan.normalButton:SetPoint("BOTTOM", 0, 8)
-    plan.normalButton:SetText("Menores")
+    plan.normalButton:SetText("Excepciones")
     plan.normalButton:SetScript("OnClick", function()
         normalPanel:Show()
         UpdateNormalPanel()
     end)
 
     UpdatePlan = function()
+        local scan = GetScan()
+        local present = {}
+        for _, player in ipairs(scan.roster or {}) do
+            if player.fileName then
+                present[player.fileName] = true
+            end
+        end
+
         for _, class in ipairs(CLASS_ORDER) do
             local selectedId = BuffBlessDB.mine[class]
             local row = plan.rows[class]
+            local hasPlayers = present[class]
+            row:SetAlpha(hasPlayers and 1 or 0.45)
             row.bg:SetTexture(1, 1, 1, selectedId and 0.09 or row.baseAlpha)
+            row.chosen:SetText(selectedId and BLESSINGS[selectedId].label or "-")
+            if selectedId then
+                row.chosen:SetTextColor(0.95, 0.82, 0.45)
+            else
+                row.chosen:SetTextColor(0.55, 0.55, 0.55)
+            end
             for _, id in ipairs(BUFF_ORDER) do
                 local cell = row.cells[id]
                 local selected = (selectedId == id)
@@ -2260,6 +2310,20 @@ local function BuildNewUI()
                     cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
                 else
                     cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+                end
+            end
+        end
+
+        for _, id in ipairs(BUFF_ORDER) do
+            local button = plan.allButtons[id]
+            local isLast = (plan.lastAllId == id)
+            button:SetBackdropBorderColor(isLast and 0.85 or 0.3, isLast and 0.65 or 0.3, isLast and 0.2 or 0.35, 1)
+            local font = button:GetFontString()
+            if font then
+                if isLast then
+                    font:SetTextColor(0.95, 0.82, 0.45)
+                else
+                    font:SetTextColor(0.95, 0.85, 0.6)
                 end
             end
         end
