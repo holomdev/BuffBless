@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.10"
+local ADDON_VERSION = "0.26.11"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1105,7 +1105,7 @@ local function BuildNewUI()
     end
 
     part.coverageTitle = part:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    part.coverageTitle:SetPoint("BOTTOMLEFT", 10, 92)
+    part.coverageTitle:SetPoint("BOTTOMLEFT", 14, 92)
     part.coverageTitle:SetText("Cobertura")
 
     part.coverage = {}
@@ -1183,23 +1183,23 @@ local function BuildNewUI()
     end)
 
     part.covered = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.covered:SetPoint("BOTTOM", 0, 10)
+    part.covered:SetPoint("BOTTOM", 0, 8)
     part.covered:SetWidth(340)
     part.covered:SetJustifyH("CENTER")
     part.covered:SetText("")
 
     part.combat = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.combat:SetPoint("BOTTOMRIGHT", -10, 10)
+    part.combat:SetPoint("BOTTOMRIGHT", -14, 8)
     part.combat:SetText("")
 
     part.symbolFrame = CreateFrame("Frame", nil, part)
     part.symbolFrame:SetWidth(120)
     part.symbolFrame:SetHeight(18)
-    part.symbolFrame:SetPoint("BOTTOMLEFT", 10, 10)
+    part.symbolFrame:SetPoint("BOTTOMLEFT", 10, 4)
     part.symbolFrame:EnableMouse(true)
 
-    part.symbolText = part.symbolFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.symbolText:SetPoint("LEFT", 0, 0)
+    part.symbolText = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.symbolText:SetPoint("BOTTOMLEFT", 14, 8)
     part.symbolText:SetText("Símbolos: 0")
 
     part.symbolFrame:SetScript("OnEnter", function(self)
@@ -1217,7 +1217,7 @@ local function BuildNewUI()
         line:SetPoint("BOTTOMLEFT", 12, y)
         line:SetPoint("BOTTOMRIGHT", -12, y)
         line:SetHeight(1)
-        line:SetTexture(0.7, 0.6, 0.35, 0.35)
+        line:SetTexture(0.55, 0.48, 0.3, 0.45)
         return line
     end
 

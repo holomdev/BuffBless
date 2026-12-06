@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.11 - 2026-12-05
+
+- Alineados **Símbolos**, resumen de cobertura y **Fuera de combate** en la misma línea del pie.
+- **Símbolos** queda a la izquierda con el mismo margen; sin icono.
+- Separadores más neutros.
+
 ## 0.26.10 - 2026-12-05
 
 - **Separadores** sutiles entre la lista de tareas, Cobertura y el pie.
