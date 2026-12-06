@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.9"
+local ADDON_VERSION = "0.27.10"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -504,28 +504,27 @@ dragBar:EnableMouse(true)
 dragBar:RegisterForDrag("LeftButton")
 local function FinishWindowMove()
     main:StopMovingOrSizing()
+    dragBar:SetScript("OnUpdate", nil)
     if not InCombatLockdown() and castHost then
         castHost:Show()
     end
     if BuffBlessUI then
+        if BuffBlessUI.positionCast then
+            BuffBlessUI.positionCast()
+        end
         if BuffBlessUI.updatePart then
             BuffBlessUI.updatePart()
-        elseif BuffBlessUI.positionCast then
-            BuffBlessUI.positionCast()
         end
     end
 end
 
-dragBar:SetScript("OnMouseDown", function()
-    if not InCombatLockdown() and castHost then
-        castHost:Hide()
-    end
-end)
 dragBar:SetScript("OnDragStart", function()
     main:StartMoving()
-    if not InCombatLockdown() and castHost then
-        castHost:Hide()
-    end
+    dragBar:SetScript("OnUpdate", function()
+        if not InCombatLockdown() and BuffBlessUI and BuffBlessUI.positionCast then
+            BuffBlessUI.positionCast()
+        end
+    end)
 end)
 dragBar:SetScript("OnDragStop", FinishWindowMove)
 dragBar:SetScript("OnMouseUp", FinishWindowMove)

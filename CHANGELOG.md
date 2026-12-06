@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.10 - 2026-12-05
+
+- Mientras arrastrás la ventana, **Castear sigue a la tarjeta** en tiempo real.
+- Ya no se oculta ni queda pegado: se recalcula la posición en cada frame del arrastre.
+
 ## 0.27.9 - 2026-12-05
 
 - Al arrastrar la ventana se oculta **castHost**, no solo el botón.
