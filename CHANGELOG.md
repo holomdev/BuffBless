@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.30.0 - 2026-12-06
+
+- **Raid observacional**, sin depender de que otros tengan el addon:
+  - detecta todos los paladines de la raid;
+  - hasta **6 paladines** visibles, sin el límite de 3;
+  - los paladines sin addon muestran qué bendiciones han casteado, según el caster del buff;
+  - los que sí tienen addon muestran su plan;
+  - el jugador propio muestra su plan.
+- Encabezado aclara que los paladines sin addon se detectan por sus buffs.
+- Pendientes sigue mostrando el motivo de cada faltante.
+
 ## 0.29.3 - 2026-12-06
 
 - Click izquierdo en el HUD ahora **abre o cierra** la ventana.

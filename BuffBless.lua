@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.29.3"
+local ADDON_VERSION = "0.30.0"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -1063,32 +1063,57 @@ local function FormatAssignments(assign)
     return table.concat(parts, " · ")
 end
 
+local function FormatBuffCounts(counts)
+    local parts = {}
+    for _, id in ipairs(BUFF_ORDER) do
+        local n = counts and counts[id] or 0
+        if n > 0 then
+            parts[#parts + 1] = BLESSINGS[id].label .. " " .. n
+        end
+    end
+    return table.concat(parts, " · ")
+end
+
 local function BuildPaladinRows()
     PruneOthers()
-    local rows = {}
+    local scan = GetScan()
     local selfName = UnitName("player") or "Tú"
+    local rows = {}
+    local byName = {}
 
-    local normalCount = 0
-    for _ in pairs(BuffBlessDB.normal or {}) do
-        normalCount = normalCount + 1
+    for _, player in ipairs(scan.roster or {}) do
+        if player.fileName == "PALADIN" then
+            local row = {
+                name = player.name,
+                unit = player.unit,
+                isSelf = (player.name == selfName),
+                castCounts = {},
+                assign = nil,
+                hasAddon = false,
+            }
+            if row.isSelf then
+                row.assign = BuffBlessDB.assign or {}
+            else
+                local other = BuffBlessDB.others and BuffBlessDB.others[player.name]
+                if other then
+                    row.assign = other.assign or {}
+                    row.hasAddon = true
+                end
+            end
+            rows[#rows + 1] = row
+            byName[player.name] = row
+        end
     end
 
-    rows[#rows + 1] = {
-        name = selfName,
-        assign = BuffBlessDB.assign or {},
-        normalCount = normalCount,
-        updated = GetTime(),
-        isSelf = true,
-    }
-
-    for name, data in pairs(BuffBlessDB.others or {}) do
-        rows[#rows + 1] = {
-            name = name,
-            assign = data.assign or {},
-            normalCount = data.normalCount or 0,
-            updated = data.updated or 0,
-            isSelf = false,
-        }
+    for _, player in ipairs(scan.roster or {}) do
+        local buffs = scan.byName[player.name] or {}
+        for id, data in pairs(buffs) do
+            local casterName = data.caster and CasterName(data.caster)
+            local casterRow = casterName and byName[casterName]
+            if casterRow then
+                casterRow.castCounts[id] = (casterRow.castCounts[id] or 0) + 1
+            end
+        end
     end
 
     table.sort(rows, function(a, b)
@@ -1099,6 +1124,29 @@ local function BuildPaladinRows()
     end)
 
     return rows
+end
+
+local function FormatPaladinSummary(row)
+    if row.isSelf then
+        local counts = {}
+        for _, id in pairs(row.assign or {}) do
+            counts[id] = (counts[id] or 0) + 1
+        end
+        local text = FormatBuffCounts(counts)
+        return text ~= "" and ("Plan: " .. text) or "Sin plan"
+    end
+
+    if row.hasAddon then
+        local counts = {}
+        for _, id in pairs(row.assign or {}) do
+            counts[id] = (counts[id] or 0) + 1
+        end
+        local text = FormatBuffCounts(counts)
+        return text ~= "" and ("Addon: " .. text) or "Addon · sin asignaciones"
+    end
+
+    local text = FormatBuffCounts(row.castCounts)
+    return text ~= "" and ("Sin addon · " .. text) or "Sin addon · sin buffs vistos"
 end
 
 local function CountConflicts(rows)
@@ -2427,7 +2475,7 @@ local function BuildNewUI()
 
     raid.header = raid:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     raid.header:SetPoint("TOPLEFT", 10, -4)
-    raid.header:SetText("Solo consulta: jugadores con algo pendiente.")
+    raid.header:SetText("Cobertura real · paladines sin addon se detectan por sus buffs.")
 
     raid.more = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.more:SetPoint("TOPRIGHT", -10, -4)
@@ -2483,14 +2531,19 @@ local function BuildNewUI()
 
     raid.paladinTitle = raid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     raid.paladinTitle:SetPoint("TOPLEFT", 10, -258)
-    raid.paladinTitle:SetText("Paladines")
+    raid.paladinTitle:SetText("Paladines detectados")
+
+    raid.paladinMore = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    raid.paladinMore:SetPoint("TOPRIGHT", -10, -258)
+    raid.paladinMore:SetJustifyH("RIGHT")
+    raid.paladinMore:SetText("")
 
     raid.paladinRows = {}
-    for index = 1, 3 do
+    for index = 1, 6 do
         local row = CreateFrame("Frame", nil, raid)
-        row:SetPoint("TOPLEFT", 8, -276 - (index - 1) * 30)
+        row:SetPoint("TOPLEFT", 8, -276 - (index - 1) * 24)
         row:SetWidth(624)
-        row:SetHeight(28)
+        row:SetHeight(24)
         row.bg = row:CreateTexture(nil, "BACKGROUND")
         row.bg:SetAllPoints(row)
         row.bg:SetTexture(1, 1, 1, 0.04)
@@ -2504,14 +2557,13 @@ local function BuildNewUI()
     local function UpdateRaid()
         local missing = BuildMissing()
         if #missing == 0 then
-            raid.header:SetText("Solo consulta · sin pendientes")
+            raid.header:SetText("Cobertura real · sin pendientes.")
             raid.more:SetText("")
         else
-            raid.header:SetText(string.format("Solo consulta · %d pendiente%s", #missing, #missing == 1 and "" or "s"))
+            raid.header:SetText("Cobertura real · paladines sin addon se detectan por sus buffs.")
+            raid.more:SetText(string.format("%d pendiente%s", #missing, #missing == 1 and "" or "s"))
             if #missing > #raid.rows then
                 raid.more:SetText(string.format("Mostrando %d de %d", #raid.rows, #missing))
-            else
-                raid.more:SetText("")
             end
         end
 
@@ -2560,14 +2612,16 @@ local function BuildNewUI()
         end
 
         local paladins = BuildPaladinRows()
+        if #paladins > #raid.paladinRows then
+            raid.paladinMore:SetText(string.format("Mostrando %d de %d", #raid.paladinRows, #paladins))
+        else
+            raid.paladinMore:SetText(string.format("%d en raid", #paladins))
+        end
         for index, row in ipairs(raid.paladinRows) do
             local paladin = paladins[index]
             if paladin then
                 row:Show()
-                local summary = FormatAssignments(paladin.assign)
-                if summary == "" then
-                    summary = "sin asignaciones"
-                end
+                local summary = FormatPaladinSummary(paladin)
                 if paladin.isSelf then
                     row.text:SetText("Tú · " .. summary)
                 else
