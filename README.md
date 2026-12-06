@@ -37,6 +37,10 @@ Andá a **Mi plan** y elegí una bendición por clase:
 
 Podés usar **A todas** para asignar la misma a todas las clases, o **Excepciones** para cambiar casos puntuales.
 
+![Mi plan de BuffBless](docs/plan.png)
+
+*La bendición elegida queda en dorado, las demás atenuadas, y las clases sin jugadores se ven más apagadas.*
+
 ### 2. Buffeá
 
 En **Buffear** ves:
