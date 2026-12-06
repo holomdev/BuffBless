@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.6"
+local ADDON_VERSION = "0.27.7"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -909,6 +909,7 @@ end
 local hudEvents = CreateFrame("Frame")
 hudEvents:RegisterEvent("ADDON_LOADED")
 hudEvents:RegisterEvent("PLAYER_LOGIN")
+hudEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 hudEvents:SetScript("OnEvent", function(_, event, arg1)
     if (event == "ADDON_LOADED" and arg1 == ADDON_NAME) or event == "PLAYER_LOGIN" then
         EnsureDB()
@@ -917,6 +918,11 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
             hud:Show()
         else
             hud:Hide()
+        end
+    elseif event == "PLAYER_REGEN_ENABLED" and not main:IsShown() then
+        HideAllCastButtons()
+        if castHost then
+            castHost:Hide()
         end
     end
 end)

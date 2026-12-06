@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.7 - 2026-12-05
+
+- Corregido el **Castear flotante** al cerrar la ventana en combate:
+  - al terminar el combate, si la ventana está cerrada, se ocultan el botón y `castHost`;
+  - el state driver volvía a mostrar `castHost` al salir de combate aunque la ventana estuviera cerrada.
+
 ## 0.27.6 - 2026-12-05
 
 - **Cerrar la ventana en combate**:
