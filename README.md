@@ -63,6 +63,10 @@ El HUD es una línea chica:
 - `Buffs · OK` → verde;
 - `Buffs` → gris en combate.
 
+![HUD de BuffBless mostrando un buff faltante](docs/hud.png)
+
+*Así se ve cuando falta una bendición.*
+
 Click izquierdo abre o cierra la ventana. Click derecho lo oculta. La **X** también lo cierra.
 
 ### 4. Usá el minimapa
