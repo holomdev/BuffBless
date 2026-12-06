@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.7"
+local ADDON_VERSION = "0.26.8"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -837,12 +837,22 @@ local function UpdateHUD()
         hud:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
         hudSummary:SetTextColor(0.8, 0.8, 0.75)
     elseif primary.castable then
+        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
+        local greaterKnown = not IsSpellKnown or IsSpellKnown(BLESSINGS[primary.id].spells[2])
+        local noSymbol = not primary.normal and greaterKnown and symbols == 0
         if primary.normal then
             line2 = "Buff menor de 10 min · objetivo " .. primary.candidate.name
+        elseif noSymbol and primary.missing > 1 then
+            line2 = "Sin Símbolo de Reyes · faltan " .. primary.missing
+        elseif noSymbol then
+            line2 = "Sin Símbolo · objetivo " .. primary.candidate.name
         else
             line2 = string.format("Faltan %d · objetivo %s", primary.missing, primary.candidate.name)
         end
-        hud:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+        if (primary.minorCount or 0) > 0 then
+            line2 = line2 .. " · " .. primary.minorCount .. " con menor"
+        end
+        hud:SetBackdropBorderColor(noSymbol and 0.65 or 0.85, noSymbol and 0.4 or 0.65, noSymbol and 0.2 or 0.2, 1)
         hudSummary:SetTextColor(0.95, 0.9, 0.8)
     else
         line2 = "No se puede: " .. (primary.reason or "sin objetivo")
@@ -1199,32 +1209,40 @@ local function BuildNewUI()
                 local dead = 0
                 local out = 0
                 local offline = 0
+                local minorCount = 0
                 local deadNames = {}
                 local outNames = {}
                 local offlineNames = {}
+                local minorNames = {}
 
                 for _, player in ipairs(scan.roster) do
                     if player.fileName == class then
                         total = total + 1
                         local buffs = scan.byName[player.name] or {}
                         local data = buffs[id]
-                        if data then
+                        if data and data.greater then
                             count = count + 1
                             local exp = data.expiration or 0
                             if exp > 0 and (minExpiry == 0 or exp < minExpiry) then
                                 minExpiry = exp
                             end
-                        elseif player.isOffline then
-                            offline = offline + 1
-                            offlineNames[#offlineNames + 1] = player.name
-                        elseif UnitIsDeadOrGhost(player.unit) then
-                            dead = dead + 1
-                            deadNames[#deadNames + 1] = player.name
-                        elseif IsOutOfRange(player, id) then
-                            out = out + 1
-                            outNames[#outNames + 1] = player.name
-                        elseif not candidate then
-                            candidate = player
+                        else
+                            if data then
+                                minorCount = minorCount + 1
+                                minorNames[#minorNames + 1] = player.name
+                            end
+                            if player.isOffline then
+                                offline = offline + 1
+                                offlineNames[#offlineNames + 1] = player.name
+                            elseif UnitIsDeadOrGhost(player.unit) then
+                                dead = dead + 1
+                                deadNames[#deadNames + 1] = player.name
+                            elseif IsOutOfRange(player, id) then
+                                out = out + 1
+                                outNames[#outNames + 1] = player.name
+                            elseif not candidate then
+                                candidate = player
+                            end
                         end
                     end
                 end
@@ -1242,9 +1260,11 @@ local function BuildNewUI()
                         dead = dead,
                         out = out,
                         offline = offline,
+                        minorCount = minorCount,
                         deadNames = deadNames,
                         outNames = outNames,
                         offlineNames = offlineNames,
+                        minorNames = minorNames,
                         covered = (missing == 0),
                     }
 
@@ -1270,6 +1290,8 @@ local function BuildNewUI()
                                 task.reason = "hay muertos"
                             elseif out > 0 then
                                 task.reason = "hay gente fuera de rango"
+                            elseif minorCount > 0 then
+                                task.reason = "solo tienen la menor"
                             else
                                 task.reason = "sin objetivo disponible"
                             end
@@ -1440,7 +1462,8 @@ local function BuildNewUI()
                 cell.text:SetText("falta " .. task.missing)
                 cell.text:SetTextColor(0.95, 0.8, 0.5)
                 cell:SetBackdropBorderColor(0.7, 0.55, 0.2, 1)
-                cell.tooltip = BLESSINGS[id].label .. " · faltan " .. task.missing
+                local minorText = (task.minorCount or 0) > 0 and (" · " .. task.minorCount .. " con menor") or ""
+                cell.tooltip = BLESSINGS[id].label .. " · faltan " .. task.missing .. minorText
             else
                 cell.buffIcon:SetTexture(BLESSINGS[id].icon)
                 cell.buffIcon:Show()
@@ -1486,6 +1509,9 @@ local function BuildNewUI()
                 if (primary.out or 0) > 0 then
                     extra = extra .. " · " .. ListNames(primary.outNames or {}) .. " fuera de rango"
                 end
+                if (primary.minorCount or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(primary.minorNames or {}) .. " con menor"
+                end
 
                 if primary.normal then
                     part.primary.detail:SetText("Buff menor de 10 min · objetivo " .. primary.candidate.name .. extra)
@@ -1501,6 +1527,7 @@ local function BuildNewUI()
                     local greaterID = BLESSINGS[primary.id].spells[2]
                     local normalKnown = not IsSpellKnown or IsSpellKnown(normalID)
                     local greaterKnown = not IsSpellKnown or IsSpellKnown(greaterID)
+                    local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
                     local castID
                     local castMenor = false
 
@@ -1509,12 +1536,16 @@ local function BuildNewUI()
                             castID = normalID
                             castMenor = true
                         end
-                    elseif greaterKnown then
+                    elseif greaterKnown and symbols > 0 then
                         castID = greaterID
-                    elseif normalKnown then
+                    elseif normalKnown and (not greaterKnown or primary.missing == 1) then
                         castID = normalID
                         castMenor = true
-                        part.primary.detail:SetText("No tenés la mayor; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                        if greaterKnown then
+                            part.primary.detail:SetText("Sin Símbolo de Reyes; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                        else
+                            part.primary.detail:SetText("No tenés la mayor; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                        end
                     end
 
                     local spellName = castID and GetSpellInfo(castID) or nil
@@ -1525,9 +1556,17 @@ local function BuildNewUI()
                         part.cast.unitName = primary.candidate.name
                         part.cast.label:SetText(castMenor and "Castear menor" or "Castear")
                         part.cast:Show()
+                    elseif greaterKnown and symbols == 0 then
+                        local missingText = primary.missing > 1 and (" · faltan " .. primary.missing) or ""
+                        part.primary.detail:SetText("Sin Símbolo de Reyes" .. missingText)
+                        part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
+                        part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
+                        part.primary.icon:SetAlpha(0.55)
                     else
                         part.primary.detail:SetText("No conocés " .. BLESSINGS[primary.id].label .. " mayor ni menor.")
                         part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
+                        part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
+                        part.primary.icon:SetAlpha(0.55)
                     end
                 end
             else
@@ -1566,6 +1605,9 @@ local function BuildNewUI()
                 end
                 if (task.out or 0) > 0 then
                     extra = extra .. " · " .. ListNames(task.outNames or {}) .. " fuera de rango"
+                end
+                if (task.minorCount or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(task.minorNames or {}) .. " con menor"
                 end
 
                 if task.castable then

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.26.8 - 2026-12-05
+
+- **Sin Símbolo de Reyes**:
+  - avisa y no ofrece la mayor;
+  - si falta uno solo, ofrece **Castear menor**;
+  - si faltan varios, bloquea para no dejar media clase sin buff.
+- **Mayor vs menor**:
+  - la cobertura solo cuenta la **mayor**;
+  - si alguien tiene la menor, se muestra **“con menor”** y sigue pendiente;
+  - esas personas pueden ser objetivo de la mayor.
+
 ## 0.26.7 - 2026-12-05
 
 - **Cobertura** queda solo como información: se quitó el click que abría Mi plan.
