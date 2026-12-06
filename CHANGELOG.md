@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.1 - 2026-12-05
+
+- Se restauraron los **iconos de clase** en Mi plan.
+- Se quitaron los cuadros de color.
+
 ## 0.28.0 - 2026-12-05
 
 - **Mi plan renovado**:

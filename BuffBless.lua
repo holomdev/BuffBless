@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.28.0"
+local ADDON_VERSION = "0.28.1"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -1987,14 +1987,15 @@ local function BuildNewUI()
 
         local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         row.classIcon = row:CreateTexture(nil, "ARTWORK")
-        row.classIcon:SetWidth(18)
-        row.classIcon:SetHeight(18)
+        row.classIcon:SetWidth(20)
+        row.classIcon:SetHeight(20)
         row.classIcon:SetPoint("LEFT", 6, 0)
-        row.classIcon:SetTexture(1, 1, 1, 1)
-        if color then
-            row.classIcon:SetVertexColor(color.r, color.g, color.b)
+        local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+        if coords then
+            row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
+            row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
         else
-            row.classIcon:SetVertexColor(0.8, 0.8, 0.8)
+            row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
         end
 
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
