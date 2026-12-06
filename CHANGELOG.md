@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.14 - 2026-12-05
+
+- La pestaña **Mi parte** ahora se llama **Buffear**.
+- También se renombraron:
+  - **Cobertura de Buffear**;
+  - **Abrir Buffear** en el HUD;
+  - **Castear Buffear** en Key Bindings.
+
 ## 0.27.13 - 2026-12-05
 
 - El primer frame de **Castear** espera a que la ventana termine de recalcular su posición.

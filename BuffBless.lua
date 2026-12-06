@@ -1,8 +1,8 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.13"
+local ADDON_VERSION = "0.27.14"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
-_G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
+_G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
 
 local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduría, Salvaguardia
 
@@ -813,7 +813,7 @@ hudRebuffButton:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
 
 local hudRebuffLabel = hudRebuffButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 hudRebuffLabel:SetPoint("CENTER")
-hudRebuffLabel:SetText("Abrir Mi parte")
+hudRebuffLabel:SetText("Abrir Buffear")
 hudRebuffLabel:SetTextColor(0.95, 0.85, 0.55)
 
 hudRebuffButton:SetScript("OnClick", OpenMyPart)
@@ -1192,7 +1192,7 @@ local function BuildNewUI()
     end
 
     part.coverageHeader = part:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    part.coverageHeader:SetText("Cobertura de mi parte")
+    part.coverageHeader:SetText("Cobertura de Buffear")
 
     part.coverageCount = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     part.coverageCount:SetJustifyH("RIGHT")
@@ -2540,7 +2540,7 @@ if main.closeButton then
 end
 
 local mainTabs = {
-    { "Mi parte", function() SelectTab(1) end, 96, true },
+    { "Buffear", function() SelectTab(1) end, 96, true },
     { "Mi plan", function() SelectTab(2) end, 96 },
     { "Raid", function() SelectTab(3) end, 78 },
 }
