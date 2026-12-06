@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.13 - 2026-12-05
+
+- El primer frame de **Castear** espera a que la ventana termine de recalcular su posición.
+- Se evita el instante en que aparecía en la posición vieja al volver de **Mi plan**.
+- No hay parpadeo en las actualizaciones normales.
+
 ## 0.27.12 - 2026-12-05
 
 - Castear se posiciona **antes** de mostrarse, no después.

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.12"
+local ADDON_VERSION = "0.27.13"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -456,6 +456,7 @@ end
 
 local castHost
 local HideAllCastButtons
+local AfterFrame
 
 ApplySolidBackground(main)
 main:SetBackdrop({
@@ -510,7 +511,9 @@ local function FinishWindowMove()
     end
     if BuffBlessUI then
         if BuffBlessUI.positionCast then
-            BuffBlessUI.positionCast()
+            AfterFrame(function()
+                BuffBlessUI.positionCast()
+            end)
         end
     end
 end
@@ -556,6 +559,25 @@ castHost:SetFrameStrata("DIALOG")
 castHost:EnableMouse(false)
 if RegisterStateDriver then
     RegisterStateDriver(castHost, "visibility", "[combat] hide; [nocombat] show")
+end
+
+local afterFrame
+local afterFrameCallback
+AfterFrame = function(callback)
+    afterFrameCallback = callback
+    if not afterFrame then
+        afterFrame = CreateFrame("Frame")
+        afterFrame:Hide()
+        afterFrame:SetScript("OnUpdate", function(self)
+            self:Hide()
+            local pending = afterFrameCallback
+            afterFrameCallback = nil
+            if pending then
+                pending()
+            end
+        end)
+    end
+    afterFrame:Show()
 end
 
 local activeTab = 1
@@ -1511,7 +1533,9 @@ local function BuildNewUI()
         for _, row in ipairs(part.rows) do
             row:Hide()
         end
+        local castWasShown = part.cast:IsShown()
         part.cast:Hide()
+        part.castWanted = false
         part.primary.warning:Hide()
         part.idleButton:Hide()
 
@@ -1812,8 +1836,19 @@ local function BuildNewUI()
                         else
                             part.cast:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
                         end
-                        PositionPartCast()
-                        part.cast:Show()
+                        part.castWanted = true
+                        if castWasShown then
+                            PositionPartCast()
+                            part.cast:Show()
+                        else
+                            AfterFrame(function()
+                                if part.castWanted and activeTab == 1 and part:IsShown()
+                                    and part.primary:IsShown() and not InCombatLockdown() then
+                                    PositionPartCast()
+                                    part.cast:Show()
+                                end
+                            end)
+                        end
                     elseif greaterKnown and symbols == 0 then
                         local missingText = primary.missing > 1 and (" · faltan " .. primary.missing) or ""
                         part.primary.detail:SetText("Sin Símbolo de Reyes" .. missingText)
