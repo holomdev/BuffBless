@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.5"
+local ADDON_VERSION = "0.27.6"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -507,6 +507,9 @@ dragBar:SetScript("OnDragStart", function()
 end)
 dragBar:SetScript("OnDragStop", function()
     main:StopMovingOrSizing()
+    if BuffBlessUI and BuffBlessUI.positionCast then
+        BuffBlessUI.positionCast()
+    end
 end)
 dragBar:SetScript("OnMouseUp", function()
     main:StopMovingOrSizing()
@@ -1060,7 +1063,7 @@ local function BuildNewUI()
     part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
     part.cast:SetWidth(150)
     part.cast:SetHeight(30)
-    part.cast:SetPoint("RIGHT", part.primary, "RIGHT", -12, 0)
+    part.cast:SetPoint("CENTER", castHost, "CENTER")
     part.cast:SetFrameStrata("DIALOG")
     part.cast:SetFrameLevel(100)
     part.cast:SetBackdrop({
@@ -1091,6 +1094,23 @@ local function BuildNewUI()
         GameTooltip:Hide()
     end)
     part.cast:Hide()
+
+    local function PositionPartCast()
+        if not part.primary:IsShown() then
+            return
+        end
+        local left = part.primary:GetLeft()
+        local right = part.primary:GetRight()
+        local top = part.primary:GetTop()
+        local bottom = part.primary:GetBottom()
+        if not left or not right or not top or not bottom then
+            return
+        end
+        local width = part.cast:GetWidth() or 150
+        castHost:ClearAllPoints()
+        castHost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", right - 12 - width / 2, (top + bottom) / 2)
+    end
+    BuffBlessUI.positionCast = PositionPartCast
 
     part.idleButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
     part.idleButton:SetWidth(150)
@@ -1776,6 +1796,7 @@ local function BuildNewUI()
                             part.cast:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
                         end
                         part.cast:Show()
+                        PositionPartCast()
                     elseif greaterKnown and symbols == 0 then
                         local missingText = primary.missing > 1 and (" · faltan " .. primary.missing) or ""
                         part.primary.detail:SetText("Sin Símbolo de Reyes" .. missingText)

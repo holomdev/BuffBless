@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.6 - 2026-12-05
+
+- **Cerrar la ventana en combate**:
+  - el botón Castear dejó de estar anclado a la ventana;
+  - ahora se posiciona sobre `castHost`/`UIParent`;
+  - eso evita que la ventana quede protegida por el botón seguro.
+- La posición se actualiza al mover la ventana.
+
 ## 0.27.5 - 2026-12-05
 
 - Se eliminó la línea blanca de **“Cubiertas: …”** también cuando falta una clase.
