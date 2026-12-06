@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.2 - 2026-12-06
+
+- HUD con **borde plano de 1 px**, sin el marco de diálogo que parecía tubos.
+- Altura reducida a **24 px**.
+- Se mantienen los colores de estado: rojo, ámbar, verde y gris.
+
 ## 0.29.1 - 2026-12-06
 
 - **Click derecho en el icono del minimapa** vuelve a funcionar para mostrar u ocultar el HUD.

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.29.1"
+local ADDON_VERSION = "0.29.2"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -737,9 +737,15 @@ end
 
 local hud = CreateFrame("Frame", "BuffBlessHud", UIParent)
 hud:SetWidth(196)
-hud:SetHeight(26)
+hud:SetHeight(24)
 hud:SetFrameStrata("MEDIUM")
-ApplySolidBackground(hud)
+hud:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8",
+    edgeFile = "Interface\\Buttons\\WHITE8X8",
+    tile = false,
+    edgeSize = 1,
+    insets = { left = 1, right = 1, top = 1, bottom = 1 },
+})
 hud:SetBackdropColor(0.02, 0.02, 0.03, 0.92)
 hud:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
 hud:SetMovable(true)
