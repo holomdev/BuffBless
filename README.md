@@ -50,6 +50,10 @@ En **Buffear** ves:
 - quiénes están fuera de rango, muertos o desconectados;
 - el estado de las demás clases.
 
+![Buffear mostrando la próxima bendición y la cobertura](docs/buffear.png)
+
+*La tarjeta de arriba es la próxima acción; abajo, lo que falta por clase.*
+
 El botón **Castear** usa la bendición mayor. Si te queda poca o ninguna **Símbolo de Reyes**, el addon te avisa.
 
 También podés asignarle una tecla desde **Key Bindings → BuffBless**.
