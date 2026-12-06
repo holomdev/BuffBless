@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.3 - 2026-12-06
+
+- Tema nuevo estilo **steampunk/MIDI**: caja de música, bajo mecánico y percusión de reloj.
+- MP3 **estéreo, 44.1 kHz, 128 kbps**, 549 KB.
+- Si el volumen de música está en 0, se sube temporalmente para reproducir y se restaura al detener.
+- `PlayMusic` en loop; `StopMusic` detiene de verdad.
+
 ## 0.31.2 - 2026-12-06
 
 - MP3 recodificado a **44.1 kHz**, formato MPEG-1, para que `PlayMusic` lo reproduzca en 3.3.5.

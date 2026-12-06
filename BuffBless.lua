@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.31.2"
+local ADDON_VERSION = "0.31.3"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -2713,6 +2713,11 @@ local function BuildNewUI()
                 StopMusic()
             end
         end
+        if credits.boostedMusic and SetCVar then
+            SetCVar("Sound_MusicVolume", credits.savedMusicVolume or "0.4")
+        end
+        credits.boostedMusic = false
+        credits.savedMusicVolume = nil
         credits.soundHandle = nil
         credits.playing = false
         credits.status:SetText("Música detenida")
@@ -2722,6 +2727,14 @@ local function BuildNewUI()
         StopChiptune()
         local path = "Interface\\AddOns\\BuffBless\\Media\\chiptune.mp3"
         if PlayMusic then
+            if GetCVar and SetCVar then
+                local volume = tonumber(GetCVar("Sound_MusicVolume") or "")
+                if volume and volume <= 0.001 then
+                    credits.savedMusicVolume = GetCVar("Sound_MusicVolume")
+                    credits.boostedMusic = true
+                    SetCVar("Sound_MusicVolume", "0.4")
+                end
+            end
             PlayMusic(path)
             credits.playing = true
             credits.status:SetText("Reproduciendo música...")
