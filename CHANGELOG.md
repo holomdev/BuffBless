@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.1 - 2026-12-06
+
+- **Click derecho en el icono del minimapa** vuelve a funcionar para mostrar u ocultar el HUD.
+- El HUD se puede **arrastrar con click izquierdo** otra vez, sin Mayús.
+- Se evita que el arrastre cuente como click y abra la ventana.
+
 ## 0.29.0 - 2026-12-06
 
 - **HUD compacto de 24 px**:

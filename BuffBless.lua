@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.29.0"
+local ADDON_VERSION = "0.29.1"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -789,24 +789,25 @@ hud.button:SetScript("OnClick", function(_, mouseButton)
     end
 end)
 
-hud.button:SetScript("OnMouseDown", function()
-    if IsShiftKeyDown() then
-        hud.moving = true
-        hud:StartMoving()
-    end
+hud.button:RegisterForDrag("LeftButton")
+
+hud.button:SetScript("OnDragStart", function()
+    hud.moving = true
+    hud:StartMoving()
 end)
 
-hud.button:SetScript("OnMouseUp", function()
-    if hud.moving then
-        hud:StopMovingOrSizing()
-        hud.moving = false
-        hud.justMoved = true
-        local point, _, _, x, y = hud:GetPoint(1)
-        if point then
-            BuffBlessDB.hud.point = point
-            BuffBlessDB.hud.x = x
-            BuffBlessDB.hud.y = y
-        end
+hud.button:SetScript("OnDragStop", function()
+    hud:StopMovingOrSizing()
+    hud.moving = false
+    hud.justMoved = true
+    AfterFrame(function()
+        hud.justMoved = false
+    end)
+    local point, _, _, x, y = hud:GetPoint(1)
+    if point then
+        BuffBlessDB.hud.point = point
+        BuffBlessDB.hud.x = x
+        BuffBlessDB.hud.y = y
     end
 end)
 
@@ -815,7 +816,7 @@ hud.button:SetScript("OnEnter", function(self)
     GameTooltip:AddLine("BuffBless")
     GameTooltip:AddLine("Click: abrir Buffear", 0.9, 0.85, 0.7)
     GameTooltip:AddLine("Click derecho: ocultar", 0.8, 0.8, 0.75)
-    GameTooltip:AddLine("Mayús + arrastrar: mover", 0.8, 0.8, 0.75)
+    GameTooltip:AddLine("Arrastrar: mover", 0.8, 0.8, 0.75)
     GameTooltip:Show()
 end)
 hud.button:SetScript("OnLeave", function()
@@ -960,6 +961,7 @@ if Minimap then
     minimapButton:SetHeight(32)
     minimapButton:SetFrameStrata("MEDIUM")
     minimapButton:SetFrameLevel(Minimap:GetFrameLevel() + 8)
+    minimapButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     minimapButton:RegisterForDrag("LeftButton")
 
     local border = minimapButton:CreateTexture(nil, "OVERLAY")
@@ -992,6 +994,11 @@ if Minimap then
     end)
     minimapButton:SetScript("OnDragStop", function(self)
         self:SetScript("OnUpdate", nil)
+        AfterFrame(function()
+            if minimapButton then
+                minimapButton.justMoved = false
+            end
+        end)
     end)
 
     minimapButton:SetScript("OnClick", function(self, mouseButton)
