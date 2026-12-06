@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.26.9 - 2026-12-05
+
+- **Mi parte** muestra **Símbolos: N** abajo, con icono y color:
+  - rojo en 0;
+  - naranja con menos de 5;
+  - verde con 5 o más.
+- Cuando falta el símbolo, la tarjeta muestra **SIN SÍMBOLO**, el detalle en naranja y el botón con borde rojo.
+- Así se distingue de un casteo menor normal.
+
 ## 0.26.8 - 2026-12-05
 
 - **Sin Símbolo de Reyes**:

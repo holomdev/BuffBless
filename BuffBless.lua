@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.8"
+local ADDON_VERSION = "0.26.9"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1032,6 +1032,12 @@ local function BuildNewUI()
     part.primary.time:SetPoint("TOPRIGHT", -14, -14)
     part.primary.time:SetText("")
 
+    part.primary.warning = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    part.primary.warning:SetPoint("BOTTOMRIGHT", -14, 44)
+    part.primary.warning:SetText("SIN SÍMBOLO")
+    part.primary.warning:SetTextColor(1, 0.4, 0.3)
+    part.primary.warning:Hide()
+
     part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
     part.cast:SetWidth(150)
     part.cast:SetHeight(30)
@@ -1183,6 +1189,32 @@ local function BuildNewUI()
     part.combat = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     part.combat:SetPoint("BOTTOMRIGHT", -10, 10)
     part.combat:SetText("")
+
+    part.symbolFrame = CreateFrame("Frame", nil, part)
+    part.symbolFrame:SetWidth(120)
+    part.symbolFrame:SetHeight(18)
+    part.symbolFrame:SetPoint("BOTTOM", 0, 10)
+    part.symbolFrame:EnableMouse(true)
+
+    part.symbolIcon = part.symbolFrame:CreateTexture(nil, "ARTWORK")
+    part.symbolIcon:SetWidth(16)
+    part.symbolIcon:SetHeight(16)
+    part.symbolIcon:SetPoint("LEFT", 0, 0)
+    part.symbolIcon:SetTexture("Interface\\Icons\\INV_Misc_SymbolofKings_01")
+
+    part.symbolText = part.symbolFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.symbolText:SetPoint("LEFT", 20, 0)
+    part.symbolText:SetText("Símbolos: 0")
+
+    part.symbolFrame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Símbolo de Reyes")
+        GameTooltip:AddLine("Cada bendición mayor consume 1.", 0.8, 0.8, 0.75)
+        GameTooltip:Show()
+    end)
+    part.symbolFrame:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
 
     local function ListNames(names)
         if #names == 0 then
@@ -1388,6 +1420,21 @@ local function BuildNewUI()
             row:Hide()
         end
         part.cast:Hide()
+        part.primary.warning:Hide()
+
+        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
+        local _, _, _, _, _, _, _, _, _, symbolIcon = GetItemInfo and GetItemInfo(21177) or nil
+        if symbolIcon then
+            part.symbolIcon:SetTexture(symbolIcon)
+        end
+        part.symbolText:SetText("Símbolos: " .. symbols)
+        if symbols == 0 then
+            part.symbolText:SetTextColor(1, 0.4, 0.3)
+        elseif symbols < 5 then
+            part.symbolText:SetTextColor(0.95, 0.7, 0.35)
+        else
+            part.symbolText:SetTextColor(0.7, 0.85, 0.65)
+        end
 
         local scan = GetScan()
         local present = {}
@@ -1530,6 +1577,12 @@ local function BuildNewUI()
                     local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
                     local castID
                     local castMenor = false
+                    local noSymbolFallback = false
+                    local noSymbol = greaterKnown and symbols == 0 and not primary.normal
+
+                    if noSymbol then
+                        part.primary.warning:Show()
+                    end
 
                     if primary.normal then
                         if normalKnown then
@@ -1542,7 +1595,9 @@ local function BuildNewUI()
                         castID = normalID
                         castMenor = true
                         if greaterKnown then
+                            noSymbolFallback = true
                             part.primary.detail:SetText("Sin Símbolo de Reyes; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                            part.primary.detail:SetTextColor(1, 0.55, 0.35)
                         else
                             part.primary.detail:SetText("No tenés la mayor; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
                         end
@@ -1555,11 +1610,17 @@ local function BuildNewUI()
                         part.cast.spellName = spellName
                         part.cast.unitName = primary.candidate.name
                         part.cast.label:SetText(castMenor and "Castear menor" or "Castear")
+                        if noSymbolFallback then
+                            part.cast:SetBackdropBorderColor(0.8, 0.3, 0.2, 1)
+                        else
+                            part.cast:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+                        end
                         part.cast:Show()
                     elseif greaterKnown and symbols == 0 then
                         local missingText = primary.missing > 1 and (" · faltan " .. primary.missing) or ""
                         part.primary.detail:SetText("Sin Símbolo de Reyes" .. missingText)
-                        part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
+                        part.primary.detail:SetTextColor(1, 0.55, 0.35)
+                        part.primary.warning:Show()
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                         part.primary.icon:SetAlpha(0.55)
                     else
