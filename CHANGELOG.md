@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.2 - 2026-12-06
+
+- MP3 recodificado a **44.1 kHz**, formato MPEG-1, para que `PlayMusic` lo reproduzca en 3.3.5.
+- `PlayMusic` reproduce en loop y `StopMusic` lo detiene.
+- El MP3 anterior a 22.05 kHz no sonaba en el cliente.
+
 ## 0.31.1 - 2026-12-06
 
 - Autor de créditos: **Felposo**.
