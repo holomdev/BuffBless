@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.27.0 - 2026-12-05
+
+- **Cobertura nueva por filas**:
+  - una fila por clase presente;
+  - nombre de clase con su color;
+  - bendición, barra de progreso, `2/3` y estado (`Falta 1`, `Vence en 1:42`, `Bloqueado`);
+  - orden por urgencia: falta, luego por vencer, luego cubierto;
+  - tooltip con nombres de quienes faltan o tienen el buff.
+- **Mi parte crece o se achica** según las filas; Mi plan y Raid mantienen su tamaño.
+- **Castear** centrado en la tarjeta y muestra la tecla asignada.
+- Fondo más opaco.
+- Se quitó el subtítulo de Mi parte.
+- Símbolos abajo a la izquierda, sin icono.
+
 ## 0.26.11 - 2026-12-05
 
 - Alineados **Símbolos**, resumen de cobertura y **Fuera de combate** en la misma línea del pie.

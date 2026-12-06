@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.11"
+local ADDON_VERSION = "0.27.0"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -463,6 +463,11 @@ main:SetBackdrop({
 })
 main:SetBackdropColor(1, 1, 1, 1)
 
+main.solidBg = main:CreateTexture(nil, "BACKGROUND")
+main.solidBg:SetPoint("TOPLEFT", 12, -12)
+main.solidBg:SetPoint("BOTTOMRIGHT", -12, 12)
+main.solidBg:SetTexture(0.012, 0.012, 0.018, 1)
+
 local mainHeader = main:CreateTexture(nil, "ARTWORK")
 mainHeader:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
 mainHeader:SetWidth(425)
@@ -540,7 +545,7 @@ local tabDescription
 local SelectTab
 
 local tabDescriptions = {
-    "Tu tarea: qué castear ahora, qué sigue y qué está cubierto.",
+    "",
     "Cargá lo que pidió el raid leader. Una bendición por clase.",
     "Consulta: quién tiene algo pendiente y qué cubre cada paladín.",
 }
@@ -998,6 +1003,7 @@ local function BuildNewUI()
     end
 
     local part = NewPage()
+    part.pageHeight = 424
     BuffBlessUI.part = part
 
     part.primary = CreateFrame("Frame", nil, part)
@@ -1022,10 +1028,12 @@ local function BuildNewUI()
 
     part.primary.title = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     part.primary.title:SetPoint("TOPLEFT", 72, -14)
+    part.primary.title:SetWidth(360)
     part.primary.title:SetText("")
 
     part.primary.detail = part.primary:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     part.primary.detail:SetPoint("TOPLEFT", 72, -38)
+    part.primary.detail:SetWidth(360)
     part.primary.detail:SetText("")
 
     part.primary.time = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -1041,7 +1049,7 @@ local function BuildNewUI()
     part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
     part.cast:SetWidth(150)
     part.cast:SetHeight(30)
-    part.cast:SetPoint("BOTTOMRIGHT", part.primary, "BOTTOMRIGHT", -12, 10)
+    part.cast:SetPoint("RIGHT", part.primary, "RIGHT", -12, 0)
     part.cast:SetFrameStrata("DIALOG")
     part.cast:SetFrameLevel(100)
     part.cast:SetBackdrop({
@@ -1104,67 +1112,75 @@ local function BuildNewUI()
         part.rows[index] = row
     end
 
-    part.coverageTitle = part:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    part.coverageTitle:SetPoint("BOTTOMLEFT", 14, 92)
-    part.coverageTitle:SetText("Cobertura")
+    part.coverageHeader = part:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    part.coverageHeader:SetText("Cobertura de mi parte")
 
-    part.coverage = {}
-    for index, class in ipairs(CLASS_ORDER) do
-        local classToken = class
-        local col = (index - 1) % 5
-        local rowIndex = math.floor((index - 1) / 5)
-        local cell = CreateFrame("Button", nil, part)
-        cell:SetWidth(116)
-        cell:SetHeight(26)
-        cell:SetPoint("BOTTOMLEFT", 6 + col * 122, 34 + (1 - rowIndex) * 28)
-        cell:SetBackdrop({
-            bgFile = "Interface\\Buttons\\WHITE8X8",
-            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-            tile = true,
-            tileSize = 8,
-            edgeSize = 10,
-            insets = { left = 2, right = 2, top = 2, bottom = 2 },
-        })
-        cell:SetBackdropColor(0.05, 0.05, 0.07, 0.85)
-        cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
-        cell:EnableMouse(true)
+    part.coverageCount = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.coverageCount:SetJustifyH("RIGHT")
+    part.coverageCount:SetText("")
 
-        cell.classIcon = cell:CreateTexture(nil, "ARTWORK")
-        cell.classIcon:SetWidth(18)
-        cell.classIcon:SetHeight(18)
-        cell.classIcon:SetPoint("LEFT", 4, 0)
-        local coords = CLASS_ICON_TCOORDS[classToken]
-        if coords then
-            cell.classIcon:SetTexture(CLASS_ICON_TEXTURE)
-            cell.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-        end
+    part.coverageDivider = part:CreateTexture(nil, "BACKGROUND")
+    part.coverageDivider:SetHeight(1)
+    part.coverageDivider:SetTexture(0.55, 0.48, 0.3, 0.45)
 
-        cell.buffIcon = cell:CreateTexture(nil, "ARTWORK")
-        cell.buffIcon:SetWidth(18)
-        cell.buffIcon:SetHeight(18)
-        cell.buffIcon:SetPoint("LEFT", 26, 0)
-        cell.buffIcon:Hide()
+    part.coverageRows = {}
+    for index = 1, 10 do
+        local row = CreateFrame("Frame", nil, part)
+        row:SetWidth(628)
+        row:SetHeight(26)
+        row:Hide()
 
-        cell.text = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        cell.text:SetPoint("LEFT", 48, 0)
-        cell.text:SetWidth(62)
-        cell.text:SetJustifyH("LEFT")
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
 
-        cell.className = classToken
-        cell:Hide()
-        cell:SetScript("OnEnter", function(self)
+        row.className = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        row.className:SetPoint("LEFT", 8, 0)
+        row.className:SetWidth(120)
+
+        row.buffIcon = row:CreateTexture(nil, "ARTWORK")
+        row.buffIcon:SetWidth(18)
+        row.buffIcon:SetHeight(18)
+        row.buffIcon:SetPoint("LEFT", 132, 0)
+
+        row.buffName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.buffName:SetPoint("LEFT", 154, 0)
+        row.buffName:SetWidth(74)
+
+        row.barBg = row:CreateTexture(nil, "ARTWORK")
+        row.barBg:SetPoint("LEFT", 235, 0)
+        row.barBg:SetWidth(180)
+        row.barBg:SetHeight(7)
+        row.barBg:SetTexture(0.16, 0.16, 0.18, 0.9)
+
+        row.barFill = row:CreateTexture(nil, "OVERLAY")
+        row.barFill:SetPoint("LEFT", 235, 0)
+        row.barFill:SetHeight(7)
+        row.barFill:SetWidth(1)
+        row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
+
+        row.count = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.count:SetPoint("LEFT", 422, 0)
+        row.count:SetWidth(40)
+
+        row.status = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        row.status:SetPoint("RIGHT", -8, 0)
+        row.status:SetWidth(160)
+        row.status:SetJustifyH("RIGHT")
+
+        row:EnableMouse(true)
+        row:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(PLAN_LABELS[classToken] or classToken)
-            if self.tooltip then
-                GameTooltip:AddLine(self.tooltip, 0.9, 0.85, 0.7)
+            for _, line in ipairs(self.tooltipLines or {}) do
+                GameTooltip:AddLine(line.text, line.r or 1, line.g or 1, line.b or 1, true)
             end
             GameTooltip:Show()
         end)
-        cell:SetScript("OnLeave", function()
+        row:SetScript("OnLeave", function()
             GameTooltip:Hide()
         end)
 
-        part.coverage[class] = cell
+        part.coverageRows[index] = row
     end
 
     part.empty = part:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -1221,7 +1237,6 @@ local function BuildNewUI()
         return line
     end
 
-    part.dividerCoverage = MakeSectionDivider(118)
     part.dividerFooter = MakeSectionDivider(28)
 
     local function ListNames(names)
@@ -1254,6 +1269,7 @@ local function BuildNewUI()
                 local outNames = {}
                 local offlineNames = {}
                 local minorNames = {}
+                local coveredNames = {}
 
                 for _, player in ipairs(scan.roster) do
                     if player.fileName == class then
@@ -1262,6 +1278,7 @@ local function BuildNewUI()
                         local data = buffs[id]
                         if data and data.greater then
                             count = count + 1
+                            coveredNames[#coveredNames + 1] = player.name
                             local exp = data.expiration or 0
                             if exp > 0 and (minExpiry == 0 or exp < minExpiry) then
                                 minExpiry = exp
@@ -1305,6 +1322,7 @@ local function BuildNewUI()
                         outNames = outNames,
                         offlineNames = offlineNames,
                         minorNames = minorNames,
+                        coveredNames = coveredNames,
                         covered = (missing == 0),
                     }
 
@@ -1448,92 +1466,160 @@ local function BuildNewUI()
             end
         end
 
-        local byClass = {}
+        local entries = {}
         for _, task in ipairs(tasks) do
-            if task.class and (not byClass[task.class] or not task.normal) then
-                byClass[task.class] = task
+            if task.class and not task.normal and present[task.class] then
+                entries[#entries + 1] = task
             end
         end
 
-        for _, cell in pairs(part.coverage) do
-            cell:Hide()
+        table.sort(entries, function(a, b)
+            if a.covered ~= b.covered then
+                return not a.covered
+            end
+            if not a.covered then
+                if a.castable ~= b.castable then
+                    return a.castable and true or false
+                end
+                if a.missing ~= b.missing then
+                    return a.missing > b.missing
+                end
+            end
+            local ea = a.minExpiry > 0 and a.minExpiry or 999999
+            local eb = b.minExpiry > 0 and b.minExpiry or 999999
+            return ea < eb
+        end)
+
+        local coveredPlayers = 0
+        local totalPlayers = 0
+        for _, row in ipairs(part.coverageRows) do
+            row:Hide()
         end
 
-        local visibleClasses = {}
-        for _, class in ipairs(CLASS_ORDER) do
-            if present[class] then
-                visibleClasses[#visibleClasses + 1] = class
+        for index, task in ipairs(entries) do
+            local row = part.coverageRows[index]
+            if row then
+                row:Show()
+                local id = task.id
+                local class = task.class
+                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+                row.className:SetText(PLAN_LABELS[class] or class)
+                if color then
+                    row.className:SetTextColor(color.r, color.g, color.b)
+                else
+                    row.className:SetTextColor(0.95, 0.86, 0.6)
+                end
+
+                row.buffIcon:SetTexture(BLESSINGS[id].icon)
+                row.buffName:SetText(BLESSINGS[id].label)
+                row.count:SetText(string.format("%d/%d", task.count, task.total))
+                row.barFill:SetWidth(math.max(1, 180 * (task.count / math.max(1, task.total))))
+
+                local lines = {
+                    { text = (PLAN_LABELS[class] or class) .. " · " .. BLESSINGS[id].label, r = 1, g = 0.9, b = 0.7 },
+                }
+
+                if task.covered then
+                    local expiry = task.minExpiry > 0 and ("Vence en " .. FormatTime(task.minExpiry)) or "Cubierto"
+                    row.status:SetText(expiry)
+                    row.status:SetTextColor(0.65, 0.9, 0.65)
+                    row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
+                    lines[#lines + 1] = { text = "Cubierto " .. task.count .. "/" .. task.total, r = 0.65, g = 0.9, b = 0.65 }
+                    if (task.coveredNames or {})[1] then
+                        lines[#lines + 1] = { text = "Con buff: " .. ListNames(task.coveredNames), r = 0.65, g = 0.85, b = 0.65 }
+                    end
+                else
+                    row.barFill:SetTexture(task.castable and 0.85 or 0.55, task.castable and 0.45 or 0.25, 0.2, 1)
+                    if task.castable then
+                        row.status:SetText("Falta " .. task.missing)
+                        row.status:SetTextColor(1, 0.75, 0.35)
+                        lines[#lines + 1] = { text = "Faltan " .. task.missing, r = 1, g = 0.75, b = 0.35 }
+                    else
+                        row.status:SetText("Bloqueado")
+                        row.status:SetTextColor(0.85, 0.55, 0.5)
+                        lines[#lines + 1] = { text = task.reason or "Sin objetivo", r = 0.85, g = 0.55, b = 0.5 }
+                    end
+
+                    if (task.outNames or {})[1] then
+                        lines[#lines + 1] = { text = "Fuera de rango: " .. ListNames(task.outNames), r = 0.85, g = 0.7, b = 0.55 }
+                    end
+                    if (task.deadNames or {})[1] then
+                        lines[#lines + 1] = { text = "Muertos: " .. ListNames(task.deadNames), r = 0.85, g = 0.55, b = 0.5 }
+                    end
+                    if (task.offlineNames or {})[1] then
+                        lines[#lines + 1] = { text = "Desconectados: " .. ListNames(task.offlineNames), r = 0.7, g = 0.7, b = 0.7 }
+                    end
+                    if (task.minorNames or {})[1] then
+                        lines[#lines + 1] = { text = "Con menor: " .. ListNames(task.minorNames), r = 0.85, g = 0.7, b = 0.45 }
+                    end
+                end
+
+                row.tooltipLines = lines
+                coveredPlayers = coveredPlayers + task.count
+                totalPlayers = totalPlayers + task.total
             end
         end
 
-        local totalVisible = #visibleClasses
-        for visibleIndex, class in ipairs(visibleClasses) do
-            local col = (visibleIndex - 1) % 5
-            local rowIndex = math.floor((visibleIndex - 1) / 5)
-            local rowCount = math.min(5, totalVisible - rowIndex * 5)
-            local rowWidth = rowCount * 122 - 6
-            local partWidth = part:GetWidth()
-            if not partWidth or partWidth <= 0 then
-                partWidth = 628
+        if totalPlayers > 0 then
+            part.coverageCount:SetText(string.format("%d de %d jugadores", coveredPlayers, totalPlayers))
+        else
+            part.coverageCount:SetText("")
+        end
+
+        local taskCount = #actionable
+        local contentBottom
+        if taskCount <= 1 then
+            contentBottom = 100
+        else
+            contentBottom = 108 + (math.min(taskCount, 5) - 2) * 44 + 38
+        end
+        local headerY = contentBottom + 16
+        local rowsTop = headerY + 22
+        local pageHeight = rowsTop + #entries * 28 + 58
+        if pageHeight < 260 then
+            pageHeight = 260
+        end
+
+        part:SetHeight(pageHeight)
+        part.pageHeight = pageHeight
+        part.coverageHeader:ClearAllPoints()
+        part.coverageHeader:SetPoint("TOPLEFT", 10, -headerY)
+        part.coverageCount:ClearAllPoints()
+        part.coverageCount:SetPoint("TOPRIGHT", -10, -headerY)
+        part.coverageDivider:ClearAllPoints()
+        part.coverageDivider:SetPoint("TOPLEFT", 12, -(headerY - 10))
+        part.coverageDivider:SetPoint("TOPRIGHT", -12, -(headerY - 10))
+        if #entries > 0 then
+            part.coverageHeader:Show()
+            part.coverageCount:Show()
+            part.coverageDivider:Show()
+        else
+            part.coverageHeader:Hide()
+            part.coverageCount:Hide()
+            part.coverageDivider:Hide()
+        end
+
+        for index, row in ipairs(part.coverageRows) do
+            if index <= #entries then
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", 6, -(rowsTop + (index - 1) * 28))
             end
-            local startX = math.max(6, (partWidth - rowWidth) / 2)
+        end
 
-            local cell = part.coverage[class]
-            local id = BuffBlessDB.mine[class]
-            local task = byClass[class]
-
-            cell:ClearAllPoints()
-            cell:SetPoint("BOTTOMLEFT", startX + col * 122, 34 + (1 - rowIndex) * 28)
-            cell:Show()
-
-            if not id then
-                cell.buffIcon:Hide()
-                cell.text:SetText("sin plan")
-                cell.text:SetTextColor(0.55, 0.55, 0.55)
-                cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
-                cell.tooltip = "Sin asignación."
-            elseif not task then
-                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                cell.buffIcon:Show()
-                cell.text:SetText("sin datos")
-                cell.text:SetTextColor(0.55, 0.55, 0.55)
-                cell:SetBackdropBorderColor(0.25, 0.25, 0.3, 1)
-                cell.tooltip = BLESSINGS[id].label .. " · sin datos de la clase."
-            elseif task.covered then
-                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                cell.buffIcon:Show()
-                cell.text:SetText(string.format("%d/%d", task.count, task.total))
-                cell.text:SetTextColor(0.65, 0.9, 0.65)
-                cell:SetBackdropBorderColor(0.25, 0.5, 0.28, 1)
-                local expiry = task.minExpiry > 0 and (" · " .. FormatTime(task.minExpiry)) or ""
-                cell.tooltip = BLESSINGS[id].label .. " · cubierto" .. expiry
-            elseif task.castable then
-                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                cell.buffIcon:Show()
-                cell.text:SetText("falta " .. task.missing)
-                cell.text:SetTextColor(0.95, 0.8, 0.5)
-                cell:SetBackdropBorderColor(0.7, 0.55, 0.2, 1)
-                local minorText = (task.minorCount or 0) > 0 and (" · " .. task.minorCount .. " con menor") or ""
-                cell.tooltip = BLESSINGS[id].label .. " · faltan " .. task.missing .. minorText
-            else
-                cell.buffIcon:SetTexture(BLESSINGS[id].icon)
-                cell.buffIcon:Show()
-                cell.text:SetText("bloqueado")
-                cell.text:SetTextColor(0.8, 0.55, 0.5)
-                cell:SetBackdropBorderColor(0.45, 0.22, 0.2, 1)
-                cell.tooltip = BLESSINGS[id].label .. " · " .. (task.reason or "sin objetivo")
-            end
+        if activeTab == 1 then
+            main:SetHeight(pageHeight + 112)
         end
 
 
         if #actionable == 0 then
-            part.empty:Show()
-            if coveredCount == 0 then
-                part.emptyButton:Show()
-            else
+            if #entries > 0 then
+                part.empty:Hide()
                 part.emptyButton:Hide()
+            else
+                part.empty:Show()
+                part.emptyButton:Show()
+                part.empty:SetText("No tenés un plan personal todavía.")
             end
-            part.empty:SetText(coveredCount > 0 and "Todo cubierto." or "No tenés un plan personal todavía.")
             part.covered:SetText("")
         else
             part.empty:Hide()
@@ -1613,7 +1699,14 @@ local function BuildNewUI()
                         part.cast:SetAttribute("unit", primary.candidate.unit)
                         part.cast.spellName = spellName
                         part.cast.unitName = primary.candidate.name
-                        part.cast.label:SetText(castMenor and "Castear menor" or "Castear")
+                        local bindingKey = GetBindingKey and GetBindingKey("CLICK BuffBlessPartCast:LeftButton") or nil
+                        if castMenor then
+                            part.cast.label:SetText("Castear menor")
+                        elseif bindingKey then
+                            part.cast.label:SetText("Castear · " .. bindingKey)
+                        else
+                            part.cast.label:SetText("Castear")
+                        end
                         if noSymbolFallback then
                             part.cast:SetBackdropBorderColor(0.8, 0.3, 0.2, 1)
                         else
@@ -1693,12 +1786,7 @@ local function BuildNewUI()
                 row.time:SetTextColor(0.8, 0.8, 0.75)
             end
 
-            if coveredCount > 0 then
-                local nextText = nextExpiry > 0 and (" · próximo vencimiento " .. FormatTime(nextExpiry)) or ""
-                part.covered:SetText(string.format("%d clases cubiertas%s", coveredCount, nextText))
-            else
-                part.covered:SetText("")
-            end
+            part.covered:SetText("")
         end
 
         if InCombatLockdown() then
@@ -2308,6 +2396,12 @@ SelectTab = function(index, showMain)
     ShowFrame(BuffBlessUI.part, index == 1)
     ShowFrame(BuffBlessUI.plan, index == 2)
     ShowFrame(BuffBlessUI.raid, index == 3)
+
+    if index == 1 then
+        main:SetHeight((BuffBlessUI.part.pageHeight or 424) + 112)
+    else
+        main:SetHeight(540)
+    end
 
     if index == 1 and BuffBlessUI.updatePart then
         BuffBlessUI.updatePart()
