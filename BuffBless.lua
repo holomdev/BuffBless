@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.2"
+local ADDON_VERSION = "0.26.3"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -722,13 +722,21 @@ hudDrag:SetScript("OnMouseUp", function()
     hud:StopMovingOrSizing()
 end)
 
+local function OpenMyPart()
+    if SelectTab then
+        local ok = pcall(SelectTab, 1, true)
+        if ok then
+            return
+        end
+    end
+    main:Show()
+end
+
 local hudOpen = CreateFrame("Button", nil, hud)
 hudOpen:SetPoint("TOPLEFT", 0, -24)
 hudOpen:SetPoint("BOTTOMRIGHT", 0, 0)
 hudOpen:SetFrameLevel(hud:GetFrameLevel() + 1)
-hudOpen:SetScript("OnClick", function()
-    SelectTab(1, true)
-end)
+hudOpen:SetScript("OnClick", OpenMyPart)
 
 local hudTitle = hud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 hudTitle:SetPoint("TOPLEFT", 12, -8)
@@ -762,6 +770,8 @@ hudRebuffLabel:SetPoint("CENTER")
 hudRebuffLabel:SetText("Abrir Mi parte")
 hudRebuffLabel:SetTextColor(0.95, 0.85, 0.55)
 
+hudRebuffButton:SetScript("OnClick", OpenMyPart)
+
 hudRebuffButton:SetScript("OnEnter", function(self)
     self:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
     self:SetBackdropColor(0.14, 0.14, 0.16, 1)
@@ -770,13 +780,16 @@ hudRebuffButton:SetScript("OnLeave", function(self)
     self:SetBackdropBorderColor(0.42, 0.36, 0.20, 1)
     self:SetBackdropColor(0.10, 0.10, 0.12, 1)
 end)
-hudRebuffButton:SetScript("OnClick", function()
-    SelectTab(1, true)
-end)
 
 local function UpdateHUD()
+    if BuffBlessUIError then
+        hudSummary:SetText("Error UI: " .. tostring(BuffBlessUIError))
+        hudSummary:SetTextColor(0.95, 0.55, 0.5)
+        hud:SetBackdropBorderColor(0.55, 0.2, 0.2, 1)
+        return
+    end
     if not BuffBlessUI or not BuffBlessUI.getTasks then
-        hudSummary:SetText("Sin datos")
+        hudSummary:SetText("v" .. ADDON_VERSION .. " · Sin datos")
         return
     end
 
@@ -2111,7 +2124,17 @@ local function BuildNewUI()
     end)
 end
 
-BuildNewUI()
+local ok, err = pcall(BuildNewUI)
+if not ok then
+    BuffBlessUIError = tostring(err)
+    Print("|cffff5555BuffBless UI error:|r " .. BuffBlessUIError)
+else
+    local okHud, errHud = pcall(UpdateHUD)
+    if not okHud then
+        BuffBlessUIError = tostring(errHud)
+        Print("|cffff5555BuffBless HUD error:|r " .. BuffBlessUIError)
+    end
+end
 
 HideAllCastButtons = function()
     if InCombatLockdown() then
@@ -2123,6 +2146,12 @@ HideAllCastButtons = function()
 end
 
 SelectTab = function(index, showMain)
+    if not BuffBlessUI or not BuffBlessUI.part or not BuffBlessUI.plan or not BuffBlessUI.raid then
+        if showMain then
+            main:Show()
+        end
+        return
+    end
     activeTab = index
     if showMain then
         main:Show()

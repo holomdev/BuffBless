@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.3 - 2026-12-05
+
+- **Abrir Mi parte** del HUD ahora responde al click; antes el botón de abajo bloqueaba el click.
+- El HUD muestra **Error UI** si la interfaz no termina de cargar.
+- Se fuerza una actualización del HUD al terminar de crear la interfaz.
+
 ## 0.26.2 - 2026-12-05
 
 - **Mi parte** usa el espacio inferior para una tira de **Cobertura**:
