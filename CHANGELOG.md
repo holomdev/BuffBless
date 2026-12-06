@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.5 - 2026-12-05
+
+- Se eliminó la línea blanca de **“Cubiertas: …”** también cuando falta una clase.
+- Las clases cubiertas ahora se muestran como filas, igual que las pendientes:
+  - nombre de clase, icono, bendición y tiempo a la derecha;
+  - sin texto corrido.
+- La lista contiene todas las clases presentes menos la de la tarjeta principal.
+
 ## 0.27.4 - 2026-12-05
 
 - Estado **Todo cubierto** rediseñado:

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.4"
+local ADDON_VERSION = "0.27.5"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1527,19 +1527,8 @@ local function BuildNewUI()
             entries = allEntries
         else
             for _, task in ipairs(allEntries) do
-                if not task.covered and not (primaryTask and not primaryTask.normal and task.class == primaryTask.class) then
+                if not (primaryTask and not primaryTask.normal and task.class == primaryTask.class) then
                     entries[#entries + 1] = task
-                end
-            end
-        end
-
-        local coveredParts = {}
-        if not allCovered then
-            for _, task in ipairs(allEntries) do
-                if task.covered then
-                    local classLabel = PLAN_LABELS[task.class] or task.class
-                    local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or "cubierto"
-                    coveredParts[#coveredParts + 1] = classLabel .. " " .. timeText
                 end
             end
         end
@@ -1628,9 +1617,7 @@ local function BuildNewUI()
         local contentBottom = (allCovered or primaryTask) and 100 or 40
         local headerY = contentBottom + 16
         local rowsTop = (not allCovered and #allEntries > 0) and (headerY + 22) or (contentBottom + 16)
-        local hasSummary = not allCovered and #coveredParts > 0
-        local summaryY = rowsTop + #entries * 24 + 6
-        local pageHeight = rowsTop + #entries * 24 + (hasSummary and 22 or 0) + 58
+        local pageHeight = rowsTop + #entries * 24 + 58
         if pageHeight < 260 then
             pageHeight = 260
         end
@@ -1661,15 +1648,8 @@ local function BuildNewUI()
             end
         end
 
-        if hasSummary then
-            part.coverageSummary:ClearAllPoints()
-            part.coverageSummary:SetPoint("TOPLEFT", 10, -summaryY)
-            part.coverageSummary:SetText("Cubiertas: " .. table.concat(coveredParts, " · "))
-            part.coverageSummary:Show()
-        else
-            part.coverageSummary:Hide()
-            part.coverageSummary:SetText("")
-        end
+        part.coverageSummary:Hide()
+        part.coverageSummary:SetText("")
 
 
         if #actionable == 0 then
