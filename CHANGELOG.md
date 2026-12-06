@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.27.4 - 2026-12-05
+
+- Estado **Todo cubierto** rediseñado:
+  - tarjeta verde con “Todo cubierto” y la próxima expiración;
+  - botón desactivado **Nada que castear**;
+  - una fila por clase con su color, icono, nombre y tiempo;
+  - orden por vencimiento y color del tiempo según urgencia;
+  - se eliminó la línea blanca de “Cubiertas: …”.
+- La ventana se ajusta a la cantidad de filas.
+
 ## 0.27.3 - 2026-12-05
 
 - **Una sola lista** en Mi parte:

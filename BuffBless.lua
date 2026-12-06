@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.3"
+local ADDON_VERSION = "0.27.4"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1092,6 +1092,15 @@ local function BuildNewUI()
     end)
     part.cast:Hide()
 
+    part.idleButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
+    part.idleButton:SetWidth(150)
+    part.idleButton:SetHeight(30)
+    part.idleButton:SetPoint("RIGHT", part.primary, "RIGHT", -12, 0)
+    part.idleButton:SetFrameLevel(part:GetFrameLevel() + 3)
+    part.idleButton:SetText("Nada que castear")
+    part.idleButton:Disable()
+    part.idleButton:Hide()
+
     part.rows = {}
     for index = 1, 4 do
         local row = CreateFrame("Frame", nil, part)
@@ -1467,6 +1476,7 @@ local function BuildNewUI()
         end
         part.cast:Hide()
         part.primary.warning:Hide()
+        part.idleButton:Hide()
 
         local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
         part.symbolText:SetText("Símbolos: " .. symbols)
@@ -1512,18 +1522,25 @@ local function BuildNewUI()
         end)
 
         local entries = {}
-        for _, task in ipairs(allEntries) do
-            if not task.covered and not (primaryTask and not primaryTask.normal and task.class == primaryTask.class) then
-                entries[#entries + 1] = task
+        local allCovered = (#actionable == 0 and #allEntries > 0)
+        if allCovered then
+            entries = allEntries
+        else
+            for _, task in ipairs(allEntries) do
+                if not task.covered and not (primaryTask and not primaryTask.normal and task.class == primaryTask.class) then
+                    entries[#entries + 1] = task
+                end
             end
         end
 
         local coveredParts = {}
-        for _, task in ipairs(allEntries) do
-            if task.covered then
-                local classLabel = PLAN_LABELS[task.class] or task.class
-                local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or "cubierto"
-                coveredParts[#coveredParts + 1] = classLabel .. " " .. timeText
+        if not allCovered then
+            for _, task in ipairs(allEntries) do
+                if task.covered then
+                    local classLabel = PLAN_LABELS[task.class] or task.class
+                    local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or "cubierto"
+                    coveredParts[#coveredParts + 1] = classLabel .. " " .. timeText
+                end
             end
         end
 
@@ -1554,13 +1571,28 @@ local function BuildNewUI()
 
                 row.buffIcon:SetTexture(BLESSINGS[id].icon)
                 row.buffName:SetText(BLESSINGS[id].label)
-                row.count:SetText(string.format("%d/%d", task.count, task.total))
+                row.count:SetText(task.covered and "" or string.format("%d/%d", task.count, task.total))
 
                 local lines = {
                     { text = (PLAN_LABELS[class] or class) .. " · " .. BLESSINGS[id].label, r = 1, g = 0.9, b = 0.7 },
                 }
 
-                if task.castable then
+                if task.covered then
+                    local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or "Cubierto"
+                    row.status:SetText(timeText)
+                    local remaining = task.minExpiry > 0 and (task.minExpiry - GetTime()) or 9999
+                    if remaining <= 60 then
+                        row.status:SetTextColor(1, 0.45, 0.35)
+                    elseif remaining <= 300 then
+                        row.status:SetTextColor(0.95, 0.75, 0.35)
+                    else
+                        row.status:SetTextColor(0.65, 0.9, 0.65)
+                    end
+                    lines[#lines + 1] = { text = "Cubierto " .. task.count .. "/" .. task.total, r = 0.65, g = 0.9, b = 0.65 }
+                    if (task.coveredNames or {})[1] then
+                        lines[#lines + 1] = { text = "Con buff: " .. ListNames(task.coveredNames), r = 0.65, g = 0.85, b = 0.65 }
+                    end
+                elseif task.castable then
                     row.status:SetText("Falta " .. task.missing)
                     row.status:SetTextColor(1, 0.75, 0.35)
                     lines[#lines + 1] = { text = "Faltan " .. task.missing, r = 1, g = 0.75, b = 0.35 }
@@ -1593,10 +1625,10 @@ local function BuildNewUI()
             part.coverageCount:SetText("")
         end
 
-        local contentBottom = primaryTask and 100 or 40
+        local contentBottom = (allCovered or primaryTask) and 100 or 40
         local headerY = contentBottom + 16
-        local rowsTop = headerY + 22
-        local hasSummary = #coveredParts > 0
+        local rowsTop = (not allCovered and #allEntries > 0) and (headerY + 22) or (contentBottom + 16)
+        local hasSummary = not allCovered and #coveredParts > 0
         local summaryY = rowsTop + #entries * 24 + 6
         local pageHeight = rowsTop + #entries * 24 + (hasSummary and 22 or 0) + 58
         if pageHeight < 260 then
@@ -1612,7 +1644,7 @@ local function BuildNewUI()
         part.coverageDivider:ClearAllPoints()
         part.coverageDivider:SetPoint("TOPLEFT", 12, -(headerY - 10))
         part.coverageDivider:SetPoint("TOPRIGHT", -12, -(headerY - 10))
-        if #allEntries > 0 then
+        if not allCovered and #allEntries > 0 then
             part.coverageHeader:Show()
             part.coverageCount:Show()
             part.coverageDivider:Show()
@@ -1641,10 +1673,31 @@ local function BuildNewUI()
 
 
         if #actionable == 0 then
-            if #allEntries > 0 then
+            if allCovered then
+                local first = allEntries[1]
                 part.empty:Hide()
                 part.emptyButton:Hide()
+                part.primary:Show()
+                part.primary.icon:SetTexture(BLESSINGS[first.id].icon)
+                part.primary.title:SetText("Todo cubierto")
+                part.primary.title:SetTextColor(0.62, 0.9, 0.62)
+                part.primary.detail:SetText(string.format("%d de %d jugadores · La próxima vence en %s",
+                    coveredPlayers, totalPlayers,
+                    first.minExpiry > 0 and FormatTime(first.minExpiry) or "??:??"))
+                part.primary.detail:SetTextColor(0.72, 0.88, 0.7)
+                part.primary.time:SetText("")
+                part.primary:SetBackdropBorderColor(0.3, 0.6, 0.32, 1)
+                part.primary.icon:SetAlpha(1)
+                part.cast:Hide()
+                part.idleButton:Show()
+            elseif #allEntries > 0 then
+                part.empty:Hide()
+                part.emptyButton:Hide()
+                part.primary:Hide()
+                part.idleButton:Hide()
             else
+                part.primary:Hide()
+                part.idleButton:Hide()
                 part.empty:Show()
                 part.emptyButton:Show()
                 part.empty:SetText("No tenés un plan personal todavía.")
@@ -1656,6 +1709,7 @@ local function BuildNewUI()
 
             local primary = actionable[1]
             part.primary:Show()
+            part.primary.title:SetTextColor(0.95, 0.85, 0.6)
             part.primary.icon:SetTexture(BLESSINGS[primary.id].icon)
             if primary.normal then
                 part.primary.title:SetText(BLESSINGS[primary.id].label .. " (normal) a " .. primary.playerName)
