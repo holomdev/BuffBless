@@ -1,185 +1,105 @@
-# BuffBless
+<p align="center">
+  <img src="docs/tauren.png" width="140" alt="Tauren de BuffBless">
+</p>
 
-Addon de bendiciones de paladín para **WoW 3.3.5a (WotLK)**. El objetivo es que asignar y
-revisar buffs en una raid deje de ser un trabajo mental: quién da qué, quién perdió el buff y
-qué se puede hacer en ese momento.
+<h1 align="center">BuffBless</h1>
 
-**Estado:** `0.31.6` (Buffear + Mi plan + menores + Raid + HUD + Créditos + binding). El diseño de UX se documentará
-en `docs/` en la próxima iteración.
+<p align="center"><b>Bendiciones de paladín, sin perder la cabeza.</b></p>
 
-**Repo:** https://github.com/holomdev/BuffBless
+BuffBless es un addon para **WoW 3.3.5a** que te dice qué bendición dar, a quién le falta y quién ya está cubierto. Pensado para raids donde el raid leader reparte y cada paladín ejecuta.
 
-## Requisitos
+## Lo que hace
 
-- Cliente 3.3.5a con `## Interface: 30300`.
-- Ningún otro addon obligatorio. No usa Ace2/Ace3.
+- Te arma una **lista de tareas** con lo que tenés que buffear.
+- Te muestra **quién sigue sin buff** y por qué.
+- Te avisa cuando una bendición **está por vencer**.
+- Te deja ver **qué cubre cada paladín** de la raid.
+- Incluye un **HUD chico** y un **icono en el minimapa**.
 
-## Instalación (desarrollo)
+No hace planes automáticos ni decide por vos: el raid leader dice qué va a cada clase y BuffBless te ayuda a ejecutarlo.
 
-El repo **es** la carpeta del addon (`BuffBless.toc` en la raíz), así que se puede enlazar
-directo a `Interface\AddOns`.
+## Cómo se usa
 
-`deploy.ps1` no trae una ruta fija: pasale `-WowPath` o definí la variable de entorno `WOW_PATH`.
+### 1. Armá tu plan
 
-### Opción A: junction (recomendada)
+Abrí el addon con:
 
-Desde PowerShell, en la raíz del repo:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -WowPath "C:\Path\To\WoW"
+```text
+/buffbless
 ```
 
-Crea `<WoW>\Interface\AddOns\BuffBless` como junction a este repo. Los cambios que hagas acá se
-ven en el juego con `/reload` (o reiniciando el cliente si tocaste el `.toc`).
+Andá a **Mi plan** y elegí una bendición por clase:
 
-### Opción B: copia
+- **Reyes**
+- **Poder**
+- **Sabiduría**
+- **Salvaguardia**
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Copy -WowPath "C:\Path\To\WoW"
-```
+Podés usar **A todas** para asignar la misma a todas las clases, o **Excepciones** para cambiar casos puntuales.
 
-Copia el addon (sin `.git`) a `Interface\AddOns\BuffBless`. Hay que volver a copiar después de
-cada cambio.
+### 2. Buffeá
 
-### Opción C: manual
+En **Buffear** ves:
 
-Copiá esta carpeta a:
+- la próxima bendición que tenés que dar;
+- cuántos jugadores les falta;
+- quiénes están fuera de rango, muertos o desconectados;
+- el estado de las demás clases.
 
-```
-<WoW>\Interface\AddOns\BuffBless
-```
+El botón **Castear** usa la bendición mayor. Si te queda poca o ninguna **Símbolo de Reyes**, el addon te avisa.
 
-y asegurate de que `BuffBless.toc` quede dentro de `BuffBless`.
+También podés asignarle una tecla desde **Key Bindings → BuffBless**.
 
-### Opción D: clonar el repo
+### 3. Mirá el HUD
 
-En otra máquina, o si no usás junction:
+El HUD es una línea chica:
 
-```powershell
-cd "C:\Path\To\WoW\Interface\AddOns"
-git clone https://github.com/holomdev/BuffBless.git
-```
+- `Buffs · falta 1` → rojo;
+- `Buffs · 1:42` → ámbar, por vencer;
+- `Buffs · OK` → verde;
+- `Buffs` → gris en combate.
 
-El `.git` extra no molesta al juego. No combines esta opción con el junction en la misma carpeta.
+Click izquierdo abre o cierra la ventana. Click derecho lo oculta. La **X** también lo cierra.
 
-### Desinstalar el junction
+### 4. Usá el minimapa
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Remove -WowPath "C:\Path\To\WoW"
-```
+El icono del minimapa funciona como el de Grid:
 
-Solo borra el junction; **no** borra el repo.
+- click izquierdo abre **Buffear**;
+- click derecho muestra u oculta el HUD;
+- arrastralo para moverlo alrededor del minimapa.
 
-## Push a GitHub
+### 5. Revisá la raid
 
-Si `git push` falla con `SEC_E_NO_CREDENTIALS` (schannel en Windows), usá:
+En **Raid** ves:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\push.ps1
-```
+- los jugadores que todavía tienen algo pendiente;
+- los paladines de la raid;
+- qué está cubriendo cada uno.
 
-Toma el token de `gh` en runtime, pushea `main` y deja el remoto limpio (sin token).
-Alternativa: `gh auth setup-git` y reintentar `git push`.
+Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones casteó por el buff real. No puede saber qué piensa hacer, pero sí lo que ya está puesto.
 
-## Uso
+## Detalles importantes
 
-```
-/buffbless                          open/close
-/buffbless assign <buff> <class>    greater assignment
-/buffbless normal <buff> <player>   normal assignment
-/buffbless normals                  open Normals window
-/buffbless paladins                 open Paladins sync window
-/buffbless buffers                  open Buffeadores window
-/buffbless hud                      show/hide HUD
-/buffbless rebuff                   open Rebuff by class
-/buffbless plan                     open Plan window
-/buffbless planchat                 print plan in chat
-/buffbless missing                  open Missing window
-/buffbless missingchat              print missing in chat
-/buffbless clear                    clear plan
-/buffbless scan                     refresh table
-/buffbless debug                    list player buffs and mapping
-/buffbless dump                     dump saved assignments
-/buffbless help                     help
-/buffbless resetpos                 center window
-/buffbless reset                    reset BuffBlessDB
-```
+- Solo un **paladín** puede castear bendiciones. En otra clase, el addon queda en modo consulta.
+- Las bendiciones mayores consumen **1 Símbolo de Reyes**.
+- Los demás paladines no necesitan tener el addon.
+- No requiere otros addons.
 
-Buffs: `kings`, `might`, `wisdom`, `sanctuary`.
-Classes: `warrior`, `paladin`, `priest`, `druid`, `deathknight`, `hunter`, `mage`, `warlock`, `shaman`, `rogue`.
+## Instalación
 
-Examples:
+1. Descargá el addon.
+2. Copiá la carpeta **BuffBless** a:
+   ```text
+   World of Warcraft\Interface\AddOns\
+   ```
+3. Cerrá y abrí el juego.
+4. Escribí `/buffbless`.
 
-```
-/buffbless assign kings warrior
-/buffbless normal wisdom Thalos
-```
+## Créditos
 
-`/bbl` es alias de `/buffbless`.
+Hecho por **Felposo**.
 
-La ventana se arrastra **solo desde la barra de título**. Si quedó en un lugar raro, usá el botón
-**Centrar** o `/buffbless resetpos`.
+Arte y música originales del addon.
 
-El fondo es **sólido** (sin transparencia).
-
-Si `/bb` te abre el buscador de mazmorra, es otro addon: BuffBless ya no usa `/bb`.
-
-En la pantalla de personajes, activá **BuffBless** en la lista de addons. Si no aparece,
-revisá que la carpeta se llame `BuffBless` y que el `.toc` esté adentro.
-
-## Flujo de desarrollo
-
-1. Editá `BuffBless.lua` (o agregá archivos y sumalos al `.toc`).
-2. En el juego: `/reload`.
-3. Probá `/buffbless` y `/buffbless scan`.
-4. Si hay errores de Lua: `/console scriptErrors 1` y mirá el chat; también podés usar
-   `BugSack`/`!BugGrabber` si ya los tenés.
-5. Si tocaste el `.toc` (nuevo archivo, versión, Interface), reiniciá el cliente.
-
-### Probar en raid
-
-- Creá una raid de prueba con alts o amigos y verificá `GetNumRaidMembers`,
-  `GetRaidRosterInfo` y los nombres.
-- Probá también en grupo y solo: el escaneo debe funcionar en los tres casos.
-- Para la UI de asignación, el próximo paso es la ventana **Plan**; el modelo local ya funciona por comandos.
-
-## Estructura
-
-```
-BuffBless/
-  BuffBless.toc
-  BuffBless.lua
-  deploy.ps1
-  push.ps1
-  README.md
-  CHANGELOG.md
-  LICENSE
-```
-
-## Roadmap
-
-- [x] Esqueleto que carga en 3.3.5a.
-- [x] `/buffbless`, `/buffbless scan`, frame básico.
-- [x] Detección de buffs con `UnitBuff` y casteador.
-- [x] Tabla por jugador con tiempo restante y S/N.
-- [x] Modelo local de assignments + normales (comandos).
-- [x] Ventana **Plan** (10 clases, ciclo de buff).
-- [x] Faltantes por comando, con motivo.
-- [x] Ventana de faltantes.
-- [x] Vista de normales por jugador.
-- [x] Botones para castear desde Faltantes (fuera de combate).
-- [ ] Cola de casteo en combate.
-- [x] HUD de un vistazo.
-- [x] Rebuff agrupado por clase.
-- [x] Sync entre paladines.
-- [x] Vista Buffeadores (quién buffea, sin su addon).
-- [x] Plan "Todos" para un solo buff a todas las clases.
-- [ ] Cola de casteo en combate.
-- [ ] Pulido final.
-- [ ] HUD de faltantes.
-- [ ] Asignador simple (presets + excepciones).
-- [ ] Sync `PLPWR`-style con versión y secuencia.
-
-## Licencia
-
-MIT. Ver [LICENSE](LICENSE).
+Repo: [github.com/holomdev/BuffBless](https://github.com/holomdev/BuffBless)
