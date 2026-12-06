@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.11"
+local ADDON_VERSION = "0.27.12"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1812,8 +1812,8 @@ local function BuildNewUI()
                         else
                             part.cast:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
                         end
-                        part.cast:Show()
                         PositionPartCast()
+                        part.cast:Show()
                     elseif greaterKnown and symbols == 0 then
                         local missingText = primary.missing > 1 and (" · faltan " .. primary.missing) or ""
                         part.primary.detail:SetText("Sin Símbolo de Reyes" .. missingText)
@@ -2465,6 +2465,9 @@ SelectTab = function(index, showMain)
 
     if index == 1 then
         main:SetHeight((BuffBlessUI.part.pageHeight or 424) + 112)
+        if BuffBlessUI.positionCast then
+            BuffBlessUI.positionCast()
+        end
     else
         main:SetHeight(540)
     end

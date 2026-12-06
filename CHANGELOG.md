@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.12 - 2026-12-05
+
+- Castear se posiciona **antes** de mostrarse, no después.
+- Al volver de **Mi plan** a **Mi parte**, el botón ya no aparece un instante en la posición vieja.
+
 ## 0.27.11 - 2026-12-05
 
 - El botón **Castear** ya no aparece sobre **Mi plan** al mover la ventana.
