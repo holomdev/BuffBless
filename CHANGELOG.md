@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.29.3 - 2026-12-06
+
+- Click izquierdo en el HUD ahora **abre o cierra** la ventana.
+- Si Buffear ya está abierta, el click la oculta.
+
 ## 0.29.2 - 2026-12-06
 
 - HUD con **borde plano de 1 px**, sin el marco de diálogo que parecía tubos.

@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.29.2"
+local ADDON_VERSION = "0.29.3"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -790,6 +790,8 @@ hud.button:SetScript("OnClick", function(_, mouseButton)
     end
     if mouseButton == "RightButton" then
         SetHudShown(false)
+    elseif main:IsShown() then
+        main:Hide()
     else
         OpenMyPart()
     end
