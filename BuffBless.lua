@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.30.0"
+local ADDON_VERSION = "0.31.0"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -531,6 +531,9 @@ dragBar:SetScript("OnMouseUp", FinishWindowMove)
 
 main:SetScript("OnHide", function()
     main:StopMovingOrSizing()
+    if BuffBlessUI and BuffBlessUI.stopChiptune then
+        BuffBlessUI.stopChiptune()
+    end
     if not InCombatLockdown() then
         if HideAllCastButtons then
             HideAllCastButtons()
@@ -589,6 +592,7 @@ local tabDescriptions = {
     "",
     "",
     "Consulta: quién tiene algo pendiente y qué cubre cada paladín.",
+    "",
 }
 
 local REASON_ORDER = { dead = 1, offline = 2, range = 3, expired = 4, lost = 5, never = 6, notgroup = 7 }
@@ -2646,6 +2650,108 @@ local function BuildNewUI()
             UpdateRaid()
         end
     end)
+
+    local credits = NewPage()
+    BuffBlessUI.credits = credits
+
+    credits.imageFrame = CreateFrame("Frame", nil, credits)
+    credits.imageFrame:SetWidth(236)
+    credits.imageFrame:SetHeight(236)
+    credits.imageFrame:SetPoint("TOPLEFT", 18, -14)
+    credits.imageFrame:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    credits.imageFrame:SetBackdropColor(0.03, 0.03, 0.04, 0.9)
+    credits.imageFrame:SetBackdropBorderColor(0.55, 0.45, 0.22, 1)
+
+    credits.image = credits.imageFrame:CreateTexture(nil, "ARTWORK")
+    credits.image:SetPoint("TOPLEFT", 7, -7)
+    credits.image:SetPoint("BOTTOMRIGHT", -7, 7)
+    credits.image:SetTexture("Interface\\AddOns\\BuffBless\\Media\\credits.tga")
+
+    credits.title = credits:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    credits.title:SetPoint("TOPLEFT", 278, -18)
+    credits.title:SetText("Créditos")
+
+    credits.version = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    credits.version:SetPoint("TOPLEFT", 278, -50)
+    credits.version:SetText("BuffBless " .. ADDON_VERSION)
+
+    credits.author = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    credits.author:SetPoint("TOPLEFT", 278, -78)
+    credits.author:SetText("Hecho por holomdev")
+
+    credits.art = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    credits.art:SetPoint("TOPLEFT", 278, -102)
+    credits.art:SetText("Arte: tauren original")
+
+    credits.music = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    credits.music:SetPoint("TOPLEFT", 278, -126)
+    credits.music:SetText("Música: chiptune original")
+
+    credits.note = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    credits.note:SetPoint("TOPLEFT", 278, -158)
+    credits.note:SetWidth(330)
+    credits.note:SetJustifyH("LEFT")
+    credits.note:SetText("Inspirado en la UI clásica y en los chiptunes de los crackmes de los 90.")
+
+    credits.status = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    credits.status:SetPoint("TOPLEFT", 278, -238)
+    credits.status:SetText("Música detenida")
+
+    local function StopChiptune()
+        if credits.playing or credits.soundHandle then
+            if StopSound and credits.soundHandle then
+                pcall(StopSound, credits.soundHandle)
+            end
+            if StopMusic then
+                StopMusic()
+            end
+        end
+        credits.soundHandle = nil
+        credits.playing = false
+        credits.status:SetText("Música detenida")
+    end
+
+    local function PlayChiptune()
+        StopChiptune()
+        local path = "Interface\\AddOns\\BuffBless\\Media\\chiptune.wav"
+        if PlaySoundFile then
+            local willPlay, handle = PlaySoundFile(path, "Music")
+            if willPlay then
+                credits.soundHandle = handle
+                credits.playing = true
+                credits.status:SetText("Reproduciendo música...")
+                return
+            end
+        end
+        credits.status:SetText("No se pudo reproducir el audio")
+    end
+
+    credits.playButton = CreateFrame("Button", nil, credits, "OptionsButtonTemplate")
+    credits.playButton:SetWidth(120)
+    credits.playButton:SetHeight(26)
+    credits.playButton:SetPoint("TOPLEFT", 278, -204)
+    credits.playButton:SetText("Reproducir")
+    credits.playButton:SetScript("OnClick", PlayChiptune)
+
+    credits.stopButton = CreateFrame("Button", nil, credits, "OptionsButtonTemplate")
+    credits.stopButton:SetWidth(100)
+    credits.stopButton:SetHeight(26)
+    credits.stopButton:SetPoint("LEFT", credits.playButton, "RIGHT", 8, 0)
+    credits.stopButton:SetText("Detener")
+    credits.stopButton:SetScript("OnClick", StopChiptune)
+
+    BuffBlessUI.stopChiptune = StopChiptune
+    credits:SetScript("OnHide", StopChiptune)
+    credits:SetScript("OnShow", function()
+        credits.version:SetText("BuffBless " .. ADDON_VERSION)
+    end)
 end
 
 local ok, err = pcall(BuildNewUI)
@@ -2670,7 +2776,7 @@ HideAllCastButtons = function()
 end
 
 SelectTab = function(index, showMain)
-    if not BuffBlessUI or not BuffBlessUI.part or not BuffBlessUI.plan or not BuffBlessUI.raid then
+    if not BuffBlessUI or not BuffBlessUI.part or not BuffBlessUI.plan or not BuffBlessUI.raid or not BuffBlessUI.credits then
         if showMain then
             main:Show()
         end
@@ -2692,6 +2798,7 @@ SelectTab = function(index, showMain)
     ShowFrame(BuffBlessUI.part, index == 1)
     ShowFrame(BuffBlessUI.plan, index == 2)
     ShowFrame(BuffBlessUI.raid, index == 3)
+    ShowFrame(BuffBlessUI.credits, index == 4)
 
     if index == 1 then
         main:SetHeight((BuffBlessUI.part.pageHeight or 424) + 112)
@@ -2738,6 +2845,7 @@ local mainTabs = {
     { "Buffear", function() SelectTab(1) end, 96, true },
     { "Mi plan", function() SelectTab(2) end, 96 },
     { "Raid", function() SelectTab(3) end, 78 },
+    { "Créditos", function() SelectTab(4) end, 96 },
 }
 
 local tabX = 16

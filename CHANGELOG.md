@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.0 - 2026-12-06
+
+- Nueva pestaña **Créditos**:
+  - imagen del tauren en `Media/credits.tga`;
+  - autor, versión y notas;
+  - chiptune original en `Media/chiptune.wav`;
+  - botones **Reproducir** y **Detener**.
+- La música se detiene al cerrar la ventana o cambiar de pestaña.
+
 ## 0.30.0 - 2026-12-06
 
 - **Raid observacional**, sin depender de que otros tengan el addon:
