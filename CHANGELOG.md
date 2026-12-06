@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.5 - 2026-12-06
+
+- La imagen de Créditos se carga **solo al abrir esa pestaña**.
+- El MP3 no se carga ni decodifica hasta pulsar **Reproducir**.
+- Sin música y sin Créditos abiertos, no hay costo de audio ni de textura.
+
 ## 0.31.4 - 2026-12-06
 
 - Tema recompuesto más **melancólico**, con aire de Blade Runner:

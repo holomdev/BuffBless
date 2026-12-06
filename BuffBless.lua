@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.31.4"
+local ADDON_VERSION = "0.31.5"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -2672,7 +2672,7 @@ local function BuildNewUI()
     credits.image = credits.imageFrame:CreateTexture(nil, "ARTWORK")
     credits.image:SetPoint("TOPLEFT", 7, -7)
     credits.image:SetPoint("BOTTOMRIGHT", -7, 7)
-    credits.image:SetTexture("Interface\\AddOns\\BuffBless\\Media\\credits.tga")
+    credits.imageLoaded = false
 
     credits.title = credits:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     credits.title:SetPoint("TOPLEFT", 278, -18)
@@ -2760,6 +2760,10 @@ local function BuildNewUI()
     BuffBlessUI.stopChiptune = StopChiptune
     credits:SetScript("OnHide", StopChiptune)
     credits:SetScript("OnShow", function()
+        if not credits.imageLoaded then
+            credits.image:SetTexture("Interface\\AddOns\\BuffBless\\Media\\credits.tga")
+            credits.imageLoaded = true
+        end
         credits.version:SetText("BuffBless " .. ADDON_VERSION)
     end)
 end
