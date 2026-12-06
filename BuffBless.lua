@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.9"
+local ADDON_VERSION = "0.26.10"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1183,7 +1183,9 @@ local function BuildNewUI()
     end)
 
     part.covered = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.covered:SetPoint("BOTTOMLEFT", 10, 10)
+    part.covered:SetPoint("BOTTOM", 0, 10)
+    part.covered:SetWidth(340)
+    part.covered:SetJustifyH("CENTER")
     part.covered:SetText("")
 
     part.combat = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1193,17 +1195,11 @@ local function BuildNewUI()
     part.symbolFrame = CreateFrame("Frame", nil, part)
     part.symbolFrame:SetWidth(120)
     part.symbolFrame:SetHeight(18)
-    part.symbolFrame:SetPoint("BOTTOM", 0, 10)
+    part.symbolFrame:SetPoint("BOTTOMLEFT", 10, 10)
     part.symbolFrame:EnableMouse(true)
 
-    part.symbolIcon = part.symbolFrame:CreateTexture(nil, "ARTWORK")
-    part.symbolIcon:SetWidth(16)
-    part.symbolIcon:SetHeight(16)
-    part.symbolIcon:SetPoint("LEFT", 0, 0)
-    part.symbolIcon:SetTexture("Interface\\Icons\\INV_Misc_SymbolofKings_01")
-
     part.symbolText = part.symbolFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.symbolText:SetPoint("LEFT", 20, 0)
+    part.symbolText:SetPoint("LEFT", 0, 0)
     part.symbolText:SetText("Símbolos: 0")
 
     part.symbolFrame:SetScript("OnEnter", function(self)
@@ -1215,6 +1211,18 @@ local function BuildNewUI()
     part.symbolFrame:SetScript("OnLeave", function()
         GameTooltip:Hide()
     end)
+
+    local function MakeSectionDivider(y)
+        local line = part:CreateTexture(nil, "BACKGROUND")
+        line:SetPoint("BOTTOMLEFT", 12, y)
+        line:SetPoint("BOTTOMRIGHT", -12, y)
+        line:SetHeight(1)
+        line:SetTexture(0.7, 0.6, 0.35, 0.35)
+        return line
+    end
+
+    part.dividerCoverage = MakeSectionDivider(118)
+    part.dividerFooter = MakeSectionDivider(28)
 
     local function ListNames(names)
         if #names == 0 then
@@ -1423,10 +1431,6 @@ local function BuildNewUI()
         part.primary.warning:Hide()
 
         local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
-        local _, _, _, _, _, _, _, _, _, symbolIcon = GetItemInfo and GetItemInfo(21177) or nil
-        if symbolIcon then
-            part.symbolIcon:SetTexture(symbolIcon)
-        end
         part.symbolText:SetText("Símbolos: " .. symbols)
         if symbols == 0 then
             part.symbolText:SetTextColor(1, 0.4, 0.3)

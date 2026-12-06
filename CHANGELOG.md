@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.10 - 2026-12-05
+
+- **Separadores** sutiles entre la lista de tareas, Cobertura y el pie.
+- **Símbolos** ahora va abajo a la izquierda, sin icono.
+- El resumen de clases cubiertas quedó centrado en el pie.
+
 ## 0.26.9 - 2026-12-05
 
 - **Mi parte** muestra **Símbolos: N** abajo, con icono y color:
