@@ -73,6 +73,10 @@ El icono del minimapa funciona como el de Grid:
 - click derecho muestra u oculta el HUD;
 - arrastralo para moverlo alrededor del minimapa.
 
+![Icono de BuffBless en el minimapa](docs/minimap.png)
+
+*El icono marcado es el de BuffBless; queda donde lo arrastres.*
+
 ### 5. Revisá la raid
 
 En **Raid** ves:
