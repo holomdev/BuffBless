@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.26.6"
+local ADDON_VERSION = "0.26.7"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1136,9 +1136,6 @@ local function BuildNewUI()
 
         cell.className = classToken
         cell:Hide()
-        cell:SetScript("OnClick", function()
-            SelectTab(2)
-        end)
         cell:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine(PLAN_LABELS[classToken] or classToken)

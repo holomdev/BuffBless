@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.7 - 2026-12-05
+
+- **Cobertura** queda solo como información: se quitó el click que abría Mi plan.
+- Las celdas siguen mostrando tooltip.
+
 ## 0.26.6 - 2026-12-05
 
 - Las celdas de **Cobertura** se centran según cuántas clases hay.
