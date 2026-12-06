@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.5 - 2026-12-05
+
+- La tira de **Cobertura** muestra solo las clases que existen en el grupo/banda.
+- Si una clase no está presente, su celda desaparece en vez de decir “sin grupo”.
+- Se reacomodan las celdas visibles, hasta 5 por fila.
+
 ## 0.26.4 - 2026-12-05
 
 - Corregido el error de la tira de Cobertura: las celdas se creaban como `Frame`, pero usaban `OnClick`; ahora son `Button`.
