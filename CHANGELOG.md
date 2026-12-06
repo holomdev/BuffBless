@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.8 - 2026-12-05
+
+- Al mover la ventana, **Castear** se oculta durante el arrastre y reaparece en la nueva posición al soltar.
+- Se evita que quede pegado en la posición anterior esperando la actualización de 1 segundo.
+
 ## 0.27.7 - 2026-12-05
 
 - Corregido el **Castear flotante** al cerrar la ventana en combate:
