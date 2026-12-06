@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.31.5"
+local ADDON_VERSION = "0.31.6"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -2686,23 +2686,9 @@ local function BuildNewUI()
     credits.author:SetPoint("TOPLEFT", 278, -78)
     credits.author:SetText("Hecho por Felposo")
 
-    credits.art = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    credits.art:SetPoint("TOPLEFT", 278, -102)
-    credits.art:SetText("Arte: tauren original")
-
-    credits.music = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    credits.music:SetPoint("TOPLEFT", 278, -126)
-    credits.music:SetText("Música: chiptune original")
-
-    credits.note = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    credits.note:SetPoint("TOPLEFT", 278, -158)
-    credits.note:SetWidth(330)
-    credits.note:SetJustifyH("LEFT")
-    credits.note:SetText("Inspirado en la UI clásica y en los chiptunes de los crackmes de los 90.")
-
     credits.status = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    credits.status:SetPoint("TOPLEFT", 278, -238)
-    credits.status:SetText("Música detenida")
+    credits.status:SetPoint("TOPLEFT", 278, -146)
+    credits.status:SetText("Detenida")
 
     local function StopChiptune()
         if credits.playing or credits.soundHandle then
@@ -2720,7 +2706,7 @@ local function BuildNewUI()
         credits.savedMusicVolume = nil
         credits.soundHandle = nil
         credits.playing = false
-        credits.status:SetText("Música detenida")
+        credits.status:SetText("Detenida")
     end
 
     local function PlayChiptune()
@@ -2737,16 +2723,16 @@ local function BuildNewUI()
             end
             PlayMusic(path)
             credits.playing = true
-            credits.status:SetText("Reproduciendo música...")
+            credits.status:SetText("Reproduciendo...")
         else
-            credits.status:SetText("No se pudo reproducir el audio")
+            credits.status:SetText("No se pudo reproducir")
         end
     end
 
     credits.playButton = CreateFrame("Button", nil, credits, "OptionsButtonTemplate")
     credits.playButton:SetWidth(120)
     credits.playButton:SetHeight(26)
-    credits.playButton:SetPoint("TOPLEFT", 278, -204)
+    credits.playButton:SetPoint("TOPLEFT", 278, -110)
     credits.playButton:SetText("Reproducir")
     credits.playButton:SetScript("OnClick", PlayChiptune)
 

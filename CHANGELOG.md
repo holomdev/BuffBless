@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.6 - 2026-12-06
+
+- Se quitaron de Créditos las líneas **Arte**, **Música** e **Inspirado**.
+- Los botones Reproducir/Detener subieron y el estado quedó más compacto.
+
 ## 0.31.5 - 2026-12-06
 
 - La imagen de Créditos se carga **solo al abrir esa pestaña**.
