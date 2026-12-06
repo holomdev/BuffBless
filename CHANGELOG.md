@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.4 - 2026-12-06
+
+- Tema recompuesto más **melancólico**, con aire de Blade Runner:
+  - tempo lento, D menor;
+  - pad de sierras detuneadas;
+  - bajo profundo, arpegio espaciado y delay;
+  - lluvia y relojes mecánicos.
+- Sigue siendo MP3 estéreo 44.1 kHz / 128 kbps.
+
 ## 0.31.3 - 2026-12-06
 
 - Tema nuevo estilo **steampunk/MIDI**: caja de música, bajo mecánico y percusión de reloj.
