@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.1 - 2026-12-06
+
+- Autor de créditos: **Felposo**.
+- La música pasó de WAV a **MP3 de 64 kbps** (223 KB).
+- **Reproducir** usa `PlayMusic`, así que no se superpone si hacés click varias veces.
+- **Detener** ahora corta el audio de verdad con `StopMusic`.
+
 ## 0.31.0 - 2026-12-06
 
 - Nueva pestaña **Créditos**:

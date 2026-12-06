@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.31.0"
+local ADDON_VERSION = "0.31.1"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -2684,7 +2684,7 @@ local function BuildNewUI()
 
     credits.author = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     credits.author:SetPoint("TOPLEFT", 278, -78)
-    credits.author:SetText("Hecho por holomdev")
+    credits.author:SetText("Hecho por Felposo")
 
     credits.art = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     credits.art:SetPoint("TOPLEFT", 278, -102)
@@ -2720,17 +2720,14 @@ local function BuildNewUI()
 
     local function PlayChiptune()
         StopChiptune()
-        local path = "Interface\\AddOns\\BuffBless\\Media\\chiptune.wav"
-        if PlaySoundFile then
-            local willPlay, handle = PlaySoundFile(path, "Music")
-            if willPlay then
-                credits.soundHandle = handle
-                credits.playing = true
-                credits.status:SetText("Reproduciendo música...")
-                return
-            end
+        local path = "Interface\\AddOns\\BuffBless\\Media\\chiptune.mp3"
+        if PlayMusic then
+            PlayMusic(path)
+            credits.playing = true
+            credits.status:SetText("Reproduciendo música...")
+        else
+            credits.status:SetText("No se pudo reproducir el audio")
         end
-        credits.status:SetText("No se pudo reproducir el audio")
     end
 
     credits.playButton = CreateFrame("Button", nil, credits, "OptionsButtonTemplate")
