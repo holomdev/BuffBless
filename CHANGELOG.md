@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.2 - 2026-12-05
+
+- En no-paladín se sigue viendo **toda la interfaz** para probar el diseño:
+  - tareas, cobertura, símbolos y pie;
+  - sin botón de casteo;
+  - la tarjeta principal aclara **Solo consulta**;
+  - el pie muestra **Solo consulta**.
+- Ya no se oculta la ventana ni se reemplaza por un mensaje.
+
 ## 0.27.1 - 2026-12-05
 
 - **Modo consulta en personajes que no son paladín**:

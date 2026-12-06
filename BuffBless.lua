@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.1"
+local ADDON_VERSION = "0.27.2"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1262,9 +1262,6 @@ local function BuildNewUI()
     end
 
     local function BuildPartTasks()
-        if not IsPlayerPaladin() then
-            return {}
-        end
         local scan = GetScan()
         local tasks = {}
 
@@ -1436,34 +1433,6 @@ local function BuildNewUI()
     local function UpdatePart()
         if not main:IsShown() then
             part.cast:Hide()
-            return
-        end
-
-        if not IsPlayerPaladin() then
-            part.primary:Hide()
-            for _, row in ipairs(part.rows) do
-                row:Hide()
-            end
-            for _, row in ipairs(part.coverageRows) do
-                row:Hide()
-            end
-            part.coverageHeader:Hide()
-            part.coverageCount:Hide()
-            part.coverageDivider:Hide()
-            part.symbolFrame:Hide()
-            part.covered:SetText("")
-            part.cast:Hide()
-            part.empty:Show()
-            part.emptyButton:Show()
-            part.emptyButton:SetText("Abrir Mi plan")
-            part.empty:SetText("Este personaje no es paladín.\nModo consulta: mirá Mi plan o Raid.")
-            part.combat:SetText("Solo consulta")
-            part.combat:SetTextColor(0.7, 0.7, 0.65)
-            part:SetHeight(260)
-            part.pageHeight = 260
-            if activeTab == 1 then
-                main:SetHeight(372)
-            end
             return
         end
 
@@ -1701,7 +1670,7 @@ local function BuildNewUI()
                 part.primary:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
                 part.primary.icon:SetAlpha(1)
 
-                if not InCombatLockdown() then
+                if not InCombatLockdown() and IsPlayerPaladin() then
                     local normalID = BLESSINGS[primary.id].spells[1]
                     local greaterID = BLESSINGS[primary.id].spells[2]
                     local normalKnown = not IsSpellKnown or IsSpellKnown(normalID)
@@ -1786,6 +1755,10 @@ local function BuildNewUI()
                 part.primary.icon:SetAlpha(0.45)
             end
 
+            if not IsPlayerPaladin() then
+                part.primary.detail:SetText((part.primary.detail:GetText() or "") .. " · Solo consulta")
+            end
+
             for index = 2, math.min(#actionable, 5) do
                 local task = actionable[index]
                 local row = part.rows[index - 1]
@@ -1831,7 +1804,10 @@ local function BuildNewUI()
             part.covered:SetText("")
         end
 
-        if InCombatLockdown() then
+        if not IsPlayerPaladin() then
+            part.combat:SetText("Solo consulta")
+            part.combat:SetTextColor(0.7, 0.7, 0.65)
+        elseif InCombatLockdown() then
             part.combat:SetText("En combate")
             part.combat:SetTextColor(1, 0.6, 0.5)
         else
