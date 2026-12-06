@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.2"
+local ADDON_VERSION = "0.27.3"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -1134,11 +1134,17 @@ local function BuildNewUI()
     part.coverageDivider:SetHeight(1)
     part.coverageDivider:SetTexture(0.55, 0.48, 0.3, 0.45)
 
+    part.coverageSummary = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.coverageSummary:SetJustifyH("LEFT")
+    part.coverageSummary:SetWidth(600)
+    part.coverageSummary:SetText("")
+    part.coverageSummary:Hide()
+
     part.coverageRows = {}
     for index = 1, 10 do
         local row = CreateFrame("Frame", nil, part)
         row:SetWidth(628)
-        row:SetHeight(26)
+        row:SetHeight(24)
         row:Hide()
 
         row.bg = row:CreateTexture(nil, "BACKGROUND")
@@ -1147,36 +1153,39 @@ local function BuildNewUI()
 
         row.className = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         row.className:SetPoint("LEFT", 8, 0)
-        row.className:SetWidth(120)
+        row.className:SetWidth(140)
 
         row.buffIcon = row:CreateTexture(nil, "ARTWORK")
         row.buffIcon:SetWidth(18)
         row.buffIcon:SetHeight(18)
-        row.buffIcon:SetPoint("LEFT", 132, 0)
+        row.buffIcon:SetPoint("LEFT", 152, 0)
 
         row.buffName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.buffName:SetPoint("LEFT", 154, 0)
-        row.buffName:SetWidth(74)
+        row.buffName:SetPoint("LEFT", 174, 0)
+        row.buffName:SetWidth(100)
 
         row.barBg = row:CreateTexture(nil, "ARTWORK")
         row.barBg:SetPoint("LEFT", 235, 0)
         row.barBg:SetWidth(180)
         row.barBg:SetHeight(7)
         row.barBg:SetTexture(0.16, 0.16, 0.18, 0.9)
+        row.barBg:Hide()
 
         row.barFill = row:CreateTexture(nil, "OVERLAY")
         row.barFill:SetPoint("LEFT", 235, 0)
         row.barFill:SetHeight(7)
         row.barFill:SetWidth(1)
         row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
+        row.barFill:Hide()
 
         row.count = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.count:SetPoint("LEFT", 422, 0)
+        row.count:SetPoint("RIGHT", -170, 0)
         row.count:SetWidth(40)
+        row.count:SetJustifyH("RIGHT")
 
         row.status = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         row.status:SetPoint("RIGHT", -8, 0)
-        row.status:SetWidth(160)
+        row.status:SetWidth(150)
         row.status:SetJustifyH("RIGHT")
 
         row:EnableMouse(true)
@@ -1477,14 +1486,15 @@ local function BuildNewUI()
             end
         end
 
-        local entries = {}
+        local primaryTask = actionable[1]
+        local allEntries = {}
         for _, task in ipairs(tasks) do
             if task.class and not task.normal and present[task.class] then
-                entries[#entries + 1] = task
+                allEntries[#allEntries + 1] = task
             end
         end
 
-        table.sort(entries, function(a, b)
+        table.sort(allEntries, function(a, b)
             if a.covered ~= b.covered then
                 return not a.covered
             end
@@ -1501,8 +1511,29 @@ local function BuildNewUI()
             return ea < eb
         end)
 
+        local entries = {}
+        for _, task in ipairs(allEntries) do
+            if not task.covered and not (primaryTask and not primaryTask.normal and task.class == primaryTask.class) then
+                entries[#entries + 1] = task
+            end
+        end
+
+        local coveredParts = {}
+        for _, task in ipairs(allEntries) do
+            if task.covered then
+                local classLabel = PLAN_LABELS[task.class] or task.class
+                local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or "cubierto"
+                coveredParts[#coveredParts + 1] = classLabel .. " " .. timeText
+            end
+        end
+
         local coveredPlayers = 0
         local totalPlayers = 0
+        for _, task in ipairs(allEntries) do
+            coveredPlayers = coveredPlayers + task.count
+            totalPlayers = totalPlayers + task.total
+        end
+
         for _, row in ipairs(part.coverageRows) do
             row:Hide()
         end
@@ -1524,50 +1555,35 @@ local function BuildNewUI()
                 row.buffIcon:SetTexture(BLESSINGS[id].icon)
                 row.buffName:SetText(BLESSINGS[id].label)
                 row.count:SetText(string.format("%d/%d", task.count, task.total))
-                row.barFill:SetWidth(math.max(1, 180 * (task.count / math.max(1, task.total))))
 
                 local lines = {
                     { text = (PLAN_LABELS[class] or class) .. " · " .. BLESSINGS[id].label, r = 1, g = 0.9, b = 0.7 },
                 }
 
-                if task.covered then
-                    local expiry = task.minExpiry > 0 and ("Vence en " .. FormatTime(task.minExpiry)) or "Cubierto"
-                    row.status:SetText(expiry)
-                    row.status:SetTextColor(0.65, 0.9, 0.65)
-                    row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
-                    lines[#lines + 1] = { text = "Cubierto " .. task.count .. "/" .. task.total, r = 0.65, g = 0.9, b = 0.65 }
-                    if (task.coveredNames or {})[1] then
-                        lines[#lines + 1] = { text = "Con buff: " .. ListNames(task.coveredNames), r = 0.65, g = 0.85, b = 0.65 }
-                    end
+                if task.castable then
+                    row.status:SetText("Falta " .. task.missing)
+                    row.status:SetTextColor(1, 0.75, 0.35)
+                    lines[#lines + 1] = { text = "Faltan " .. task.missing, r = 1, g = 0.75, b = 0.35 }
                 else
-                    row.barFill:SetTexture(task.castable and 0.85 or 0.55, task.castable and 0.45 or 0.25, 0.2, 1)
-                    if task.castable then
-                        row.status:SetText("Falta " .. task.missing)
-                        row.status:SetTextColor(1, 0.75, 0.35)
-                        lines[#lines + 1] = { text = "Faltan " .. task.missing, r = 1, g = 0.75, b = 0.35 }
-                    else
-                        row.status:SetText("Bloqueado")
-                        row.status:SetTextColor(0.85, 0.55, 0.5)
-                        lines[#lines + 1] = { text = task.reason or "Sin objetivo", r = 0.85, g = 0.55, b = 0.5 }
-                    end
+                    row.status:SetText("Bloqueado")
+                    row.status:SetTextColor(0.85, 0.55, 0.5)
+                    lines[#lines + 1] = { text = task.reason or "Sin objetivo", r = 0.85, g = 0.55, b = 0.5 }
+                end
 
-                    if (task.outNames or {})[1] then
-                        lines[#lines + 1] = { text = "Fuera de rango: " .. ListNames(task.outNames), r = 0.85, g = 0.7, b = 0.55 }
-                    end
-                    if (task.deadNames or {})[1] then
-                        lines[#lines + 1] = { text = "Muertos: " .. ListNames(task.deadNames), r = 0.85, g = 0.55, b = 0.5 }
-                    end
-                    if (task.offlineNames or {})[1] then
-                        lines[#lines + 1] = { text = "Desconectados: " .. ListNames(task.offlineNames), r = 0.7, g = 0.7, b = 0.7 }
-                    end
-                    if (task.minorNames or {})[1] then
-                        lines[#lines + 1] = { text = "Con menor: " .. ListNames(task.minorNames), r = 0.85, g = 0.7, b = 0.45 }
-                    end
+                if (task.outNames or {})[1] then
+                    lines[#lines + 1] = { text = "Fuera de rango: " .. ListNames(task.outNames), r = 0.85, g = 0.7, b = 0.55 }
+                end
+                if (task.deadNames or {})[1] then
+                    lines[#lines + 1] = { text = "Muertos: " .. ListNames(task.deadNames), r = 0.85, g = 0.55, b = 0.5 }
+                end
+                if (task.offlineNames or {})[1] then
+                    lines[#lines + 1] = { text = "Desconectados: " .. ListNames(task.offlineNames), r = 0.7, g = 0.7, b = 0.7 }
+                end
+                if (task.minorNames or {})[1] then
+                    lines[#lines + 1] = { text = "Con menor: " .. ListNames(task.minorNames), r = 0.85, g = 0.7, b = 0.45 }
                 end
 
                 row.tooltipLines = lines
-                coveredPlayers = coveredPlayers + task.count
-                totalPlayers = totalPlayers + task.total
             end
         end
 
@@ -1577,16 +1593,12 @@ local function BuildNewUI()
             part.coverageCount:SetText("")
         end
 
-        local taskCount = #actionable
-        local contentBottom
-        if taskCount <= 1 then
-            contentBottom = 100
-        else
-            contentBottom = 108 + (math.min(taskCount, 5) - 2) * 44 + 38
-        end
+        local contentBottom = primaryTask and 100 or 40
         local headerY = contentBottom + 16
         local rowsTop = headerY + 22
-        local pageHeight = rowsTop + #entries * 28 + 58
+        local hasSummary = #coveredParts > 0
+        local summaryY = rowsTop + #entries * 24 + 6
+        local pageHeight = rowsTop + #entries * 24 + (hasSummary and 22 or 0) + 58
         if pageHeight < 260 then
             pageHeight = 260
         end
@@ -1600,7 +1612,7 @@ local function BuildNewUI()
         part.coverageDivider:ClearAllPoints()
         part.coverageDivider:SetPoint("TOPLEFT", 12, -(headerY - 10))
         part.coverageDivider:SetPoint("TOPRIGHT", -12, -(headerY - 10))
-        if #entries > 0 then
+        if #allEntries > 0 then
             part.coverageHeader:Show()
             part.coverageCount:Show()
             part.coverageDivider:Show()
@@ -1613,17 +1625,23 @@ local function BuildNewUI()
         for index, row in ipairs(part.coverageRows) do
             if index <= #entries then
                 row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", 6, -(rowsTop + (index - 1) * 28))
+                row:SetPoint("TOPLEFT", 6, -(rowsTop + (index - 1) * 24))
             end
         end
 
-        if activeTab == 1 then
-            main:SetHeight(pageHeight + 112)
+        if hasSummary then
+            part.coverageSummary:ClearAllPoints()
+            part.coverageSummary:SetPoint("TOPLEFT", 10, -summaryY)
+            part.coverageSummary:SetText("Cubiertas: " .. table.concat(coveredParts, " · "))
+            part.coverageSummary:Show()
+        else
+            part.coverageSummary:Hide()
+            part.coverageSummary:SetText("")
         end
 
 
         if #actionable == 0 then
-            if #entries > 0 then
+            if #allEntries > 0 then
                 part.empty:Hide()
                 part.emptyButton:Hide()
             else
@@ -1757,48 +1775,6 @@ local function BuildNewUI()
 
             if not IsPlayerPaladin() then
                 part.primary.detail:SetText((part.primary.detail:GetText() or "") .. " · Solo consulta")
-            end
-
-            for index = 2, math.min(#actionable, 5) do
-                local task = actionable[index]
-                local row = part.rows[index - 1]
-                row:Show()
-                row.icon:SetTexture(BLESSINGS[task.id].icon)
-                if task.normal then
-                    row.title:SetText(BLESSINGS[task.id].label .. " (normal) a " .. task.playerName)
-                else
-                    row.title:SetText(BLESSINGS[task.id].label .. " a " .. PLAN_LABELS[task.class])
-                end
-                local extra = ""
-                if (task.offline or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(task.offlineNames or {}) .. " desconectado" .. (task.offline == 1 and "" or "s")
-                end
-                if (task.dead or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(task.deadNames or {}) .. " muerto" .. (task.dead == 1 and "" or "s")
-                end
-                if (task.out or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(task.outNames or {}) .. " fuera de rango"
-                end
-                if (task.minorCount or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(task.minorNames or {}) .. " con menor"
-                end
-
-                if task.castable then
-                    row.detail:SetText(task.normal and ("Buff menor de 10 min" .. extra) or (string.format("%d sin buff", task.missing) .. extra))
-                else
-                    local blocked = task.reason or "sin objetivo"
-                    if (task.outNames or {})[1] then
-                        blocked = ListNames(task.outNames) .. " fuera de rango"
-                    elseif (task.deadNames or {})[1] then
-                        blocked = ListNames(task.deadNames) .. " muerto" .. (task.dead == 1 and "" or "s")
-                    end
-                    row.detail:SetText("Bloqueado: " .. blocked)
-                end
-                row.time:SetText(task.minExpiry > 0 and FormatTime(task.minExpiry) or "")
-                row.icon:SetAlpha(task.castable and 1 or 0.45)
-                row.title:SetTextColor(task.castable and 0.95 or 0.6, task.castable and 0.86 or 0.55, task.castable and 0.6 or 0.5)
-                row.detail:SetTextColor(task.castable and 0.8 or 0.65, task.castable and 0.8 or 0.6, task.castable and 0.7 or 0.55)
-                row.time:SetTextColor(0.8, 0.8, 0.75)
             end
 
             part.covered:SetText("")

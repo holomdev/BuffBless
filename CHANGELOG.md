@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.27.3 - 2026-12-05
+
+- **Una sola lista** en Mi parte:
+  - se eliminaron las filas secundarias de tareas;
+  - la tarjeta principal ya no se repite en la lista;
+  - las clases cubiertas se resumen en una línea;
+  - solo se listan clases pendientes o bloqueadas.
+- Sin barras de progreso; filas de **24 px**.
+- La ventana se achica bastante en raid.
+
 ## 0.27.2 - 2026-12-05
 
 - En no-paladín se sigue viendo **toda la interfaz** para probar el diseño:
