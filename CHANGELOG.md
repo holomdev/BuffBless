@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.9 - 2026-12-05
+
+- Al arrastrar la ventana se oculta **castHost**, no solo el botón.
+- Al soltar se vuelve a mostrar y se recalcula la posición.
+- Esto evita que Castear quede flotando en la posición anterior.
+
 ## 0.27.8 - 2026-12-05
 
 - Al mover la ventana, **Castear** se oculta durante el arrastre y reaparece en la nueva posición al soltar.
