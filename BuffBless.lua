@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.27.10"
+local ADDON_VERSION = "0.27.11"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Mi parte"
@@ -511,9 +511,6 @@ local function FinishWindowMove()
     if BuffBlessUI then
         if BuffBlessUI.positionCast then
             BuffBlessUI.positionCast()
-        end
-        if BuffBlessUI.updatePart then
-            BuffBlessUI.updatePart()
         end
     end
 end
@@ -1116,7 +1113,7 @@ local function BuildNewUI()
     part.cast:Hide()
 
     local function PositionPartCast()
-        if not part.primary:IsShown() then
+        if activeTab ~= 1 or not part:IsShown() or not part.primary:IsShown() then
             return
         end
         local left = part.primary:GetLeft()
@@ -1489,7 +1486,7 @@ local function BuildNewUI()
     BuffBlessUI.getTasks = BuildPartTasks
 
     local function UpdatePart()
-        if not main:IsShown() then
+        if not main:IsShown() or activeTab ~= 1 or not part:IsShown() then
             part.cast:Hide()
             return
         end

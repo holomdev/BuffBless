@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.11 - 2026-12-05
+
+- El botón **Castear** ya no aparece sobre **Mi plan** al mover la ventana.
+- La actualización de Mi parte solo corre si esa pestaña está visible.
+
 ## 0.27.10 - 2026-12-05
 
 - Mientras arrastrás la ventana, **Castear sigue a la tarjeta** en tiempo real.
