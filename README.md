@@ -93,6 +93,10 @@ En **Raid** ves:
 - los paladines de la raid;
 - qué está cubriendo cada uno.
 
+![Raid mostrando pendientes y paladines detectados](docs/raid.png)
+
+*Arriba, lo que falta; abajo, qué cubre cada paladín.*
+
 Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones casteó por el buff real. No puede saber qué piensa hacer, pero sí lo que ya está puesto.
 
 ## Detalles importantes
