@@ -108,6 +108,8 @@ Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones
 
 ## Instalación
 
+[Descargar ZIP listo para instalar](BuffBless-0.31.6.zip)
+
 1. Descargá el addon.
 2. Copiá la carpeta **BuffBless** a:
    ```text
@@ -115,6 +117,21 @@ Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones
    ```
 3. Cerrá y abrí el juego.
 4. Escribí `/buffbless`.
+
+Si bajás el ZIP de GitHub, la carpeta puede llamarse **BuffBless-main**. Renombrala a **BuffBless**.
+
+Tiene que quedar así:
+
+```text
+Interface\AddOns\BuffBless\BuffBless.toc
+```
+
+No sirve:
+
+```text
+Interface\AddOns\BuffBless-main\BuffBless.toc
+Interface\AddOns\BuffBless\BuffBless\BuffBless.toc
+```
 
 ## Créditos
 
