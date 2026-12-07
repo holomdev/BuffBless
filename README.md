@@ -108,7 +108,7 @@ Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones
 
 ## Instalación
 
-[Descargar ZIP listo para instalar](BuffBless-0.31.6.zip)
+[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.31.6/BuffBless-0.31.6.zip)
 
 1. Descargá el addon.
 2. Copiá la carpeta **BuffBless** a:
