@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.20 - 2026-12-08
+
+- Se arregló una ruta de textura mal escrita (barras `\` sin duplicar) que dejaba sin icono a los jugadores de clase desconocida en la pestaña Raid (apareció en 0.31.18).
+- Limpieza interna: código sin usar eliminado y variables sobrantes ordenadas.
+- Se agregó verificación automática (luacheck y las pruebas) en cada cambio del repositorio.
+
 ## 0.31.19 - 2026-12-08
 
 - Se quitó el atajo `/bb` agregado en 0.31.18: pertenece a otro addon (buscador de mazmorras) y pisaba su comando. Los atajos de BuffBless son `/buffbless` y `/bbl`.
