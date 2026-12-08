@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.21 - 2026-12-08
+
+- Limpieza interna: se eliminó código de interfaz que no se usaba (un fondo que se pisaba enseguida, una marca de "moviendo" que nadie leía y un texto de resumen que siempre estaba oculto).
+- Sin cambios visibles para el usuario.
+
 ## 0.31.20 - 2026-12-08
 
 - Se arregló una ruta de textura mal escrita (barras `\` sin duplicar) que dejaba sin icono a los jugadores de clase desconocida en la pestaña Raid (apareció en 0.31.18).
