@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.19 - 2026-12-08
+
+- Se quitó el atajo `/bb` agregado en 0.31.18: pertenece a otro addon (buscador de mazmorras) y pisaba su comando. Los atajos de BuffBless son `/buffbless` y `/bbl`.
+
 ## 0.31.18 - 2026-12-08
 
 - La pestaña Raid ahora tiene scroll y muestra a todos los pendientes y todos los paladines (antes cortaba en 8 y 6).
