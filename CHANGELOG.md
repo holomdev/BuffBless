@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.22 - 2026-12-08
+
+- La sincronización entre paladines ahora funciona dentro de campos de batalla (se usa el canal de BG en vez de RAID).
+- Si otro paladín reinstala o reinicia el addon, ya no se lo ignora hasta que caduque su registro anterior: se acepta de nuevo en cuanto deja de llegar lo viejo.
+- Los registros caducados de otros paladines se limpian con cada mensaje recibido, no solo al mirar la pestaña Raid.
+- Se simplificó el mensaje de sincronización (el contador de excepciones ya no se guarda; se sigue enviando para ser compatible con versiones anteriores).
+
 ## 0.31.21 - 2026-12-08
 
 - Limpieza interna: se eliminó código de interfaz que no se usaba (un fondo que se pisaba enseguida, una marca de "moviendo" que nadie leía y un texto de resumen que siempre estaba oculto).
