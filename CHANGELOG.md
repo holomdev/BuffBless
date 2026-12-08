@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.7 - 2026-12-07
+
+- Se restauraron `NormalizeToken`, `ResolveBuff`, `ResolveClass` y `FindPlayer`, funciones que faltaban desde que se quitó la UI vieja.
+- `/buffbless` y `/bbl` tiraban error de Lua y no respondían a ningún subcomando (`assign`, `normal`, `hud`, etc.); ahora funcionan de nuevo.
+
 ## 0.31.6 - 2026-12-06
 
 - Se quitaron de Créditos las líneas **Arte**, **Música** e **Inspirado**.
