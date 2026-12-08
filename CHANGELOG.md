@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.18 - 2026-12-08
+
+- La pestaña Raid ahora tiene scroll y muestra a todos los pendientes y todos los paladines (antes cortaba en 8 y 6).
+- `/buffbless clear` y `/buffbless reset` piden confirmación (`/buffbless clear confirm`, `/buffbless reset confirm`). `reset` ya no pierde la posición del HUD, del minimapa ni de la ventana.
+- La ventana se cierra con ESC y recuerda dónde la dejaste (`/buffbless resetpos` la vuelve al centro).
+- El icono del minimapa arranca en un ángulo razonable por defecto.
+- Ahora funciona el atajo `/bb`.
+
 ## 0.31.17 - 2026-12-08
 
 - Se quitó la música y la imagen de la pestaña Créditos: el addon pesa mucho menos (de ~1,8 MB a ~0,7 MB comprimido).
