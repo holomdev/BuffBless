@@ -84,7 +84,9 @@ local function BroadcastPlan(force)
     EnsureDB()
 
     local channel
-    if GetNumRaidMembers() > 0 then
+    if UnitInBattleground and UnitInBattleground("player") then
+        channel = "BATTLEGROUND" -- in a BG, RAID addon messages aren't delivered
+    elseif GetNumRaidMembers() > 0 then
         channel = "RAID"
     elseif GetNumPartyMembers() > 0 then
         channel = "PARTY"
@@ -119,6 +121,7 @@ local function BroadcastPlan(force)
 end
 
 local GetRoster
+local PruneOthers
 
 local function HandleSyncMessage(message, sender)
     EnsureDB()
@@ -141,7 +144,10 @@ local function HandleSyncMessage(message, sender)
         return
     end
 
-    local version, seq, assignText, normalCount = string.match(message or "", "^(v%d+);(%d+);([^;]*);(%d+)$")
+    -- The trailing ";<normalCount>" is still sent so older clients (which
+    -- require it) keep accepting our messages, but nothing reads it, so it's
+    -- optional here and not stored.
+    local version, seq, assignText = string.match(message or "", "^(v%d+);(%d+);([^;]*);?%d*$")
     if version ~= "v1" then
         return
     end
@@ -151,8 +157,15 @@ local function HandleSyncMessage(message, sender)
         return
     end
 
+    PruneOthers()
+
+    -- A live sender refreshes at least every 30s (heartbeat), so a lower seq
+    -- arriving after the stored entry has gone quiet means the sender
+    -- restarted (e.g. reinstalled, so syncSeq began again from 1) -- accept it
+    -- instead of ignoring them until the old entry expires.
     local existing = BuffBlessOthers[sender]
-    if existing and existing.seq and seq <= existing.seq then
+    if existing and existing.seq and seq <= existing.seq
+        and (GetTime() - (existing.updated or 0)) < 35 then
         return
     end
 
@@ -165,18 +178,15 @@ local function HandleSyncMessage(message, sender)
         end
     end
 
-    normalCount = math.max(0, math.min(40, tonumber(normalCount) or 0))
-
     BuffBlessOthers[sender] = {
         seq = seq,
         assign = assign,
-        normalCount = normalCount,
         updated = GetTime(),
         version = version,
     }
 end
 
-local function PruneOthers()
+PruneOthers = function()
     local now = GetTime()
     for name, data in pairs(BuffBlessOthers) do
         if not data.updated or (now - data.updated) > 180 then

@@ -160,7 +160,12 @@ end
 
 -- Comms / misc
 RegisterAddonMessagePrefix = function(...) end
-SendAddonMessage = function(...) end
+SENT_MESSAGES = {}
+MOCK_IN_BATTLEGROUND = false
+SendAddonMessage = function(prefix, message, channel)
+    SENT_MESSAGES[#SENT_MESSAGES + 1] = { prefix = prefix, message = message, channel = channel }
+end
+UnitInBattleground = function() return MOCK_IN_BATTLEGROUND and 1 or nil end
 GetTime = function() return MOCK_TIME end
 InCombatLockdown = function() return false end
 
@@ -978,6 +983,67 @@ if cheapFail then
     anyError = true
 else
     print("\nRESULT (cheap fixes): PASS")
+end
+
+----------------------------------------------------------------------
+-- Sync: battleground channel, optional normalCount, restart detection.
+----------------------------------------------------------------------
+print("\n=== Sync protocol fixes ===")
+local syncFail2 = false
+local function check2(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else syncFail2 = true; print("FAIL: " .. failmsg) end
+end
+local function lastChannel() return SENT_MESSAGES[#SENT_MESSAGES] and SENT_MESSAGES[#SENT_MESSAGES].channel end
+local function onSync(sender, msg)
+    BuffBlessSyncEvents:GetScript("OnEvent")(BuffBlessSyncEvents, "CHAT_MSG_ADDON", "BuffBless", msg, "RAID", sender)
+end
+
+-- channel selection
+MOCK_RAID_SIZE = 2
+MOCK_IN_BATTLEGROUND = false
+SENT_MESSAGES = {}
+pcall(handler, "assign kings warrior")
+check2(lastChannel() == "RAID", "in a raid the plan goes to RAID", "expected RAID, got " .. tostring(lastChannel()))
+MOCK_IN_BATTLEGROUND = true
+SENT_MESSAGES = {}
+pcall(handler, "assign might warrior")
+check2(lastChannel() == "BATTLEGROUND", "in a battleground the plan goes to BATTLEGROUND", "expected BATTLEGROUND, got " .. tostring(lastChannel()))
+MOCK_IN_BATTLEGROUND = false
+
+-- we still send the trailing normalCount so older clients accept our messages
+local sent = SENT_MESSAGES[#SENT_MESSAGES]
+check2(sent and string.match(sent.message, "^v1;%d+;[^;]*;%d+$") ~= nil, "outgoing message keeps the legacy normalCount field", "outgoing message format changed: " .. tostring(sent and sent.message))
+
+-- receiving: with and without the trailing count; not stored
+BuffBlessOthers["Raider1"], BuffBlessOthers["Raider2"] = nil, nil
+onSync("Raider1", "v1;1;PALADIN=3;5")
+onSync("Raider2", "v1;1;PALADIN=2")
+check2(BuffBlessOthers["Raider1"] and BuffBlessOthers["Raider1"].assign.PALADIN == 3, "message with normalCount accepted", "message with normalCount rejected")
+check2(BuffBlessOthers["Raider2"] and BuffBlessOthers["Raider2"].assign.PALADIN == 2, "message without normalCount accepted", "message without normalCount rejected")
+check2(BuffBlessOthers["Raider1"] and BuffBlessOthers["Raider1"].normalCount == nil, "normalCount isn't stored", "unused normalCount is still being stored")
+
+-- restarted sender (seq goes back down) must not be ignored forever
+MOCK_TIME = 5000000
+BuffBlessOthers["Raider1"] = nil
+onSync("Raider1", "v1;500;PALADIN=3;0")
+MOCK_TIME = MOCK_TIME + 5
+onSync("Raider1", "v1;1;PALADIN=1;0") -- lower seq, entry is fresh: stale/out-of-order, ignore
+check2(BuffBlessOthers["Raider1"].assign.PALADIN == 3, "out-of-order lower seq is still ignored while the sender is live", "a fresh lower seq overwrote newer data")
+MOCK_TIME = MOCK_TIME + 40
+onSync("Raider1", "v1;1;PALADIN=1;0") -- sender went quiet, then reappears with seq=1: restart
+check2(BuffBlessOthers["Raider1"].assign.PALADIN == 1 and BuffBlessOthers["Raider1"].seq == 1, "a restarted sender (seq reset) is accepted again", "restarted sender is still ignored")
+
+-- PruneOthers runs without anyone opening the Raid tab
+MOCK_TIME = MOCK_TIME + 1000
+onSync("Raider2", "v1;9;PALADIN=4;0")
+check2(BuffBlessOthers["Raider1"] == nil, "stale entries are pruned on incoming traffic, not only from the Raid tab", "stale entry survived without the Raid tab open")
+MOCK_RAID_SIZE = 0
+
+if syncFail2 then
+    print("\nRESULT (sync protocol fixes): FAIL")
+    anyError = true
+else
+    print("\nRESULT (sync protocol fixes): PASS")
 end
 if anyError then
     print("\n=== OVERALL: FAIL ===")
