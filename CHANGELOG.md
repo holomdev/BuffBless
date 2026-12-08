@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.27 - 2026-12-08
+
+- Limpieza interna: la interfaz, que era un archivo de ~2500 líneas, ahora está dividida en `Window`, `Hud`, un archivo por pestaña (`PageBuffear`, `PagePlan`, `PageRaid`, `PageCredits`), `Commands` y `BuffBless` (que arma todo).
+- Sin cambios visibles: se verificó que todas las llamadas a la interfaz y los resultados son idénticos antes y después.
+- Si instalás a mano, copiá **todos** los archivos de la carpeta `BuffBless` (el ZIP ya los trae).
+
 ## 0.31.26 - 2026-12-08
 
 - Limpieza interna grande: el código, que estaba todo en un solo archivo de ~3000 líneas, ahora está dividido en `Core`, `Scan`, `Coverage`, `Sync` y `BuffBless` (interfaz y comandos), cargados en ese orden.
