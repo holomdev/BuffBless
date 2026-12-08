@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.28 - 2026-12-08
+
+- Si la ventana del addon llegara a fallar al construirse, ahora se ve claro: aparece el error de Lua normal (con archivo y línea), un aviso en el chat, y los comandos de ventana explican el problema en vez de abrir una ventana vacía. Los comandos que no usan la ventana (`help`, `assign`, etc.) siguen funcionando.
+- Se quitó código de protección innecesario alrededor de las consultas de rango.
+- Sin cambios visibles en el uso normal.
+
 ## 0.31.27 - 2026-12-08
 
 - Limpieza interna: la interfaz, que era un archivo de ~2500 líneas, ahora está dividida en `Window`, `Hud`, un archivo por pestaña (`PageBuffear`, `PagePlan`, `PageRaid`, `PageCredits`), `Commands` y `BuffBless` (que arma todo).
