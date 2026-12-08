@@ -57,9 +57,18 @@ local function EnsureDB()
     if BuffBlessDB.hud.shown == nil then
         BuffBlessDB.hud.shown = true
     end
+    -- Keys written by older versions that nothing reads anymore.
+    BuffBlessDB.mine = nil
+    BuffBlessDB.mineMigrated = nil
+    BuffBlessDB.others = nil
 end
 
-EnsureDB()
+-- Note: EnsureDB() must NOT run while the file loads. The client assigns the
+-- saved BuffBlessDB after the file has executed (and before ADDON_LOADED), so a
+-- table created at load time is just thrown away, and code that read it would
+-- see defaults instead of the player's saved data. Initialisation happens in
+-- the ADDON_LOADED/PLAYER_LOGIN handler (and defensively in the entry points).
+
 
 -- Cross-paladin sync cache: rebuilt entirely from live CHAT_MSG_ADDON traffic
 -- each session, so it's deliberately NOT part of BuffBlessDB/SavedVariables.
@@ -1078,8 +1087,6 @@ if Minimap then
     minimapButton:SetScript("OnLeave", function()
         GameTooltip:Hide()
     end)
-
-    UpdateMinimapButton()
 end
 
 local function FormatBuffCounts(counts)

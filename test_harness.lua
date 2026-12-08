@@ -1045,6 +1045,68 @@ if syncFail2 then
 else
     print("\nRESULT (sync protocol fixes): PASS")
 end
+
+----------------------------------------------------------------------
+-- Real client load order: the file runs with NO BuffBlessDB, THEN the
+-- client assigns the saved variables, THEN ADDON_LOADED fires. Defaults
+-- must be applied to the saved table, saved values kept, and obsolete
+-- keys dropped.
+----------------------------------------------------------------------
+print("\n=== EnsureDB / ADDON_LOADED load order ===")
+local loadFail = false
+local function check3(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else loadFail = true; print("FAIL: " .. failmsg) end
+end
+
+BuffBlessDB = nil
+local framesBefore = #ALL_FRAMES
+local okReload, errReload = pcall(chunk)
+check3(okReload, "file loads with no BuffBlessDB present", "reloading with BuffBlessDB=nil errored: " .. tostring(errReload))
+check3(BuffBlessDB == nil, "loading the file does not create BuffBlessDB (the client would discard it)", "BuffBlessDB was created at load time")
+
+-- the client now assigns the saved variables (an old-format save)
+local savedAssign = { WARRIOR = 3 }
+BuffBlessDB = {
+    version = 1, assign = savedAssign, normal = {}, mine = { WARRIOR = 3 }, prevMine = {},
+    others = { Someone = { seq = 1 } }, mineMigrated = true, syncSeq = 7, minimapAngle = 2,
+    hud = { point = "TOP", x = 11, y = -22, shown = false },
+}
+
+local loginFrame3
+for i = framesBefore + 1, #ALL_FRAMES do
+    local ev = ALL_FRAMES[i].frame._events
+    if ev and ev["ADDON_LOADED"] and ev["PLAYER_LOGIN"] and ev["PLAYER_REGEN_ENABLED"] then
+        loginFrame3 = ALL_FRAMES[i].frame
+    end
+end
+if not loginFrame3 then
+    loadFail = true; print("FAIL: couldn't find the ADDON_LOADED frame of the reloaded addon")
+else
+    -- another addon loading must not touch our DB
+    loginFrame3._scripts.OnEvent(loginFrame3, "ADDON_LOADED", "SomeOtherAddon")
+    check3(BuffBlessDB.normalLastSeen == nil, "another addon's ADDON_LOADED is ignored", "initialised on someone else's ADDON_LOADED")
+
+    loginFrame3._scripts.OnEvent(loginFrame3, "ADDON_LOADED", "BuffBless")
+    check3(type(BuffBlessDB.normalLastSeen) == "table", "defaults added to the saved table", "normalLastSeen default missing after ADDON_LOADED")
+    check3(BuffBlessDB.assign == savedAssign and BuffBlessDB.assign.WARRIOR == 3 and BuffBlessDB.syncSeq == 7,
+           "saved values preserved", "saved plan/syncSeq were replaced")
+    check3(BuffBlessDB.hud.point == "TOP" and BuffBlessDB.hud.shown == false, "saved HUD settings preserved", "saved HUD settings lost")
+    check3(BuffBlessDB.mine == nil and BuffBlessDB.others == nil and BuffBlessDB.mineMigrated == nil,
+           "obsolete keys (mine/others/mineMigrated) dropped from the save", "obsolete keys still in the save")
+    local mp = rawget(BuffBlessMinimapButton, "_point")
+    check3(mp and math.abs(mp[4] - math.cos(2) * 80) < 0.001, "minimap button uses the SAVED angle", "minimap button ignored the saved angle")
+
+    local okScan = pcall(SlashCmdList["BUFFBLESS"], "scan")
+    local okMissing = pcall(SlashCmdList["BUFFBLESS"], "missingchat")
+    check3(okScan and okMissing, "commands work right after ADDON_LOADED", "a command errored right after ADDON_LOADED")
+end
+
+if loadFail then
+    print("\nRESULT (EnsureDB load order): FAIL")
+    anyError = true
+else
+    print("\nRESULT (EnsureDB load order): PASS")
+end
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)
