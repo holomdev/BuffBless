@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.8 - 2026-12-07
+
+- `BuffBlessLastSeen` (registro de "cuándo vi este buff por última vez") crecía sin límite durante toda la sesión.
+- Ahora se poda automáticamente (igual que ya hacía la sincronización con otros paladines), sin afectar la detección de "vencido" / "se perdió".
+
 ## 0.31.7 - 2026-12-07
 
 - Se restauraron `NormalizeToken`, `ResolveBuff`, `ResolveClass` y `FindPlayer`, funciones que faltaban desde que se quitó la UI vieja.
