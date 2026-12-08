@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.17 - 2026-12-08
+
+- Se quitó la música y la imagen de la pestaña Créditos: el addon pesa mucho menos (de ~1,8 MB a ~0,7 MB comprimido).
+- Créditos ahora muestra solo el nombre, la versión y el autor.
+- Desaparecen de paso los problemas del reproductor (pisaba la música de zona y podía dejar el volumen de música cambiado).
+
 ## 0.31.16 - 2026-12-07
 
 - Las excepciones de "buff menor" (`/buffbless normal`) ya no quedan guardadas para siempre; se limpian solas si hace más de un día que no jugás con esa persona.

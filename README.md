@@ -10,7 +10,7 @@ BuffBless es un addon para **WoW 3.3.5a** que te dice qué bendición dar, a qui
 
 ## Instalación
 
-[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.31.16/BuffBless-0.31.16.zip)
+[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.31.17/BuffBless-0.31.17.zip)
 
 1. Descargá el addon.
 2. Copiá la carpeta **BuffBless** a:
@@ -137,6 +137,6 @@ Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones
 
 Hecho por **Felposo**.
 
-Arte y música originales del addon.
+Arte original del addon.
 
 Repo: [github.com/holomdev/BuffBless](https://github.com/holomdev/BuffBless)
