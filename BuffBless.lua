@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.31.6"
+local ADDON_VERSION = "0.31.10"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -210,6 +210,8 @@ for id, data in pairs(BLESSINGS) do
     local normalName, _, normalIcon = GetSpellInfo(data.spells[1])
     data.icon = greaterIcon or "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings"
     data.normalIcon = normalIcon or data.icon
+    data.greaterName = greaterName
+    data.normalName = normalName
 
     for index, spellID in ipairs(data.spells) do
         local name = GetSpellInfo(spellID)
@@ -614,9 +616,8 @@ local function IsOutOfRange(player, id)
     local spellInRange = nil
 
     if buff and IsSpellInRange then
-        local spellIDs = { buff.spells[2], buff.spells[1] }
-        for _, spellID in ipairs(spellIDs) do
-            local spellName = GetSpellInfo(spellID)
+        local spellNames = { buff.greaterName, buff.normalName }
+        for _, spellName in ipairs(spellNames) do
             if spellName then
                 local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
                 if ok and inRange == 0 then
@@ -1928,7 +1929,6 @@ local function BuildNewUI()
                     local greaterID = BLESSINGS[primary.id].spells[2]
                     local normalKnown = not IsSpellKnown or IsSpellKnown(normalID)
                     local greaterKnown = not IsSpellKnown or IsSpellKnown(greaterID)
-                    local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
                     local castID
                     local castMenor = false
                     local noSymbolFallback = false

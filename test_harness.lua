@@ -76,13 +76,16 @@ GetNumRaidMembers = function() return 0 end
 GetNumPartyMembers = function() return 0 end
 UnitName = function(unit) return "TestPlayer" end
 GetRealmName = function() return "TestRealm" end
-UnitClass = function(unit) return "Warrior", "WARRIOR" end
+MOCK_PLAYER_CLASS_TOKEN = "WARRIOR" -- tests can flip this (e.g. to "PALADIN") to reach paladin-only code paths
+UnitClass = function(unit) return MOCK_PLAYER_CLASS_TOKEN, MOCK_PLAYER_CLASS_TOKEN end
 UnitIsConnected = function(unit) return true end
 UnitIsDeadOrGhost = function(unit) return false end
 GetRaidRosterInfo = function(i) return nil end
 
 -- Spell / item API
+GET_SPELL_INFO_CALLS = 0
 GetSpellInfo = function(spellID)
+    GET_SPELL_INFO_CALLS = GET_SPELL_INFO_CALLS + 1
     local names = {
         [19742] = "Blessing of Wisdom", [25894] = "Greater Blessing of Wisdom",
         [19740] = "Blessing of Might", [25782] = "Greater Blessing of Might",
@@ -93,7 +96,11 @@ GetSpellInfo = function(spellID)
     if not name then return nil end
     return name, nil, "Interface\\Icons\\Spell_Holy_Test"
 end
-GetItemCount = function(itemID) return 0 end
+GET_ITEM_COUNT_CALLS = 0
+GetItemCount = function(itemID)
+    GET_ITEM_COUNT_CALLS = GET_ITEM_COUNT_CALLS + 1
+    return 0
+end
 IsSpellInRange = function(...) return nil end
 UnitInRange = function(...) return nil end
 UnitIsVisible = function(...) return true end
@@ -300,6 +307,78 @@ if afterFrameFail then
     anyError = true
 else
     print("\nRESULT (AfterFrame queueing): PASS")
+end
+
+----------------------------------------------------------------------
+-- IsOutOfRange / GetItemCount redundant-call fixes (#4, #5): neither
+-- should hit the real API more than once per relevant code path.
+----------------------------------------------------------------------
+print("\n=== IsOutOfRange / GetItemCount call counts ===")
+local perfFail = false
+
+MOCK_TIME = 50000
+MOCK_PLAYER_HAS_KINGS = false
+pcall(handler, "assign kings warrior") -- our mock roster player is a WARRIOR
+
+printed = {}
+local spellInfoCallsBefore = GET_SPELL_INFO_CALLS
+pcall(handler, "missingchat") -- BuildMissing -> MissingReason -> IsOutOfRange
+local spellInfoCallsAfter = GET_SPELL_INFO_CALLS
+
+local sawMissingPlayer = false
+for _, line in ipairs(printed) do
+    if string.find(line, "TestPlayer") then
+        sawMissingPlayer = true
+    end
+end
+
+if not sawMissingPlayer then
+    perfFail = true
+    print("FAIL: test setup didn't actually exercise MissingReason/IsOutOfRange (no missing entry for TestPlayer)")
+elseif spellInfoCallsAfter == spellInfoCallsBefore then
+    print("IsOutOfRange made 0 GetSpellInfo calls (uses BLESSINGS[id].greaterName/.normalName cached at load) -- OK")
+else
+    perfFail = true
+    print(string.format(
+        "FAIL: IsOutOfRange should not call GetSpellInfo at all; saw %d call(s)",
+        spellInfoCallsAfter - spellInfoCallsBefore
+    ))
+end
+
+-- #5: UpdatePart used to call GetItemCount(21177) twice per update (once for the
+-- symbol counter, once more inside the paladin cast-resolution branch). Reaching
+-- that second branch requires the player to actually be a castable paladin, so
+-- reconfigure the mock roster player accordingly.
+MOCK_PLAYER_CLASS_TOKEN = "PALADIN"
+MOCK_TIME = 999999 -- force a fresh (non-cached) scan under the new class
+pcall(handler, "assign kings paladin")
+
+if not BuffBlessMainFrame._shown then
+    pcall(handler, "") -- make sure the window (and tab 1 / part) is shown
+end
+
+local itemCountCallsBefore = GET_ITEM_COUNT_CALLS
+if BuffBlessUI and BuffBlessUI.updatePart then
+    pcall(BuffBlessUI.updatePart)
+end
+local itemCountCallsAfter = GET_ITEM_COUNT_CALLS
+local itemCountDelta = itemCountCallsAfter - itemCountCallsBefore
+
+if itemCountDelta == 0 then
+    perfFail = true
+    print("FAIL: test setup didn't actually reach the paladin cast-resolution branch (0 GetItemCount calls)")
+elseif itemCountDelta == 1 then
+    print("UpdatePart made 1 GetItemCount call for this pass (was 2 before the fix) -- OK")
+else
+    perfFail = true
+    print("FAIL: expected exactly 1 GetItemCount call per UpdatePart pass, saw " .. itemCountDelta)
+end
+
+if perfFail then
+    print("\nRESULT (IsOutOfRange/GetItemCount perf): FAIL")
+    anyError = true
+else
+    print("\nRESULT (IsOutOfRange/GetItemCount perf): PASS")
 end
 
 if anyError then
