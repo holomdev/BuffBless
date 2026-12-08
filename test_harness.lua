@@ -71,6 +71,11 @@ frameOverrides = {
     SetTexCoord = function(self, ...) self._texCoord = { ... }; return self end,
     SetTextColor = function(self, ...) self._textColor = { ... }; return self end,
     SetAlpha = function(self, a) self._alpha = a; return self end,
+    GetLeft = function() return 0 end,
+    GetRight = function() return 200 end,
+    GetTop = function() return 300 end,
+    GetBottom = function() return 100 end,
+    GetWidth = function() return 150 end,
     SetText = function(self, text) self._text = text; return self end,
     GetText = function(self) return self._text end,
     RegisterEvent = function(self, event)
@@ -1203,6 +1208,56 @@ if helperFail then
     anyError = true
 else
     print("\nRESULT (row helpers): PASS")
+end
+
+----------------------------------------------------------------------
+-- Tab switching goes through shared state now that the UI is split across
+-- files (UI.activeTab / UI.SelectTab): commands, tab buttons and the
+-- pages' own visibility checks must all agree.
+----------------------------------------------------------------------
+print("\n=== Tab switching across files ===")
+local tabFail = false
+local function check7(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else tabFail = true; print("FAIL: " .. failmsg) end
+end
+local ui = BuffBlessUI
+local function pagesShown()
+    return (ui.part._shown and 1 or 0) + (ui.plan._shown and 1 or 0) + (ui.raid._shown and 1 or 0) + (ui.credits._shown and 1 or 0)
+end
+local cases = {
+    { "plan", "plan" }, { "missing", "raid" }, { "rebuff", "part" },
+    { "normals", "plan" }, { "paladins", "raid" }, { "board", "part" },
+}
+for _, c in ipairs(cases) do
+    pcall(SlashCmdList["BUFFBLESS"], c[1]) -- the addon was reloaded above, so use the current handler
+    check7(ui[c[2]]._shown and pagesShown() == 1 and BuffBlessMainFrame._shown,
+           "/buffbless " .. c[1] .. " shows only the " .. c[2] .. " page and opens the window",
+           "/buffbless " .. c[1] .. " didn't show exactly the " .. c[2] .. " page")
+end
+
+-- the tab buttons the window created switch pages the same way
+local tabButtons = {}
+for _, e in ipairs(ALL_FRAMES) do
+    local fr = e.frame
+    if rawget(fr, "_text") and ({ Buffear = 1, ["Mi plan"] = 2, Raid = 3, ["Créditos"] = 4 })[fr._text] and fr._scripts.OnClick then
+        tabButtons[({ Buffear = 1, ["Mi plan"] = 2, Raid = 3, ["Créditos"] = 4 })[fr._text]] = fr
+    end
+end
+check7(tabButtons[1] and tabButtons[2] and tabButtons[3] and tabButtons[4], "the four tab buttons exist", "a tab button is missing")
+if tabButtons[4] then
+    tabButtons[4]._scripts.OnClick()
+    check7(ui.credits._shown and pagesShown() == 1, "the Créditos tab button shows the credits page", "Créditos button didn't switch pages")
+    tabButtons[2]._scripts.OnClick()
+    check7(ui.plan._shown and not ui.credits._shown, "the Mi plan tab button switches away from credits", "Mi plan button didn't switch pages")
+    tabButtons[1]._scripts.OnClick()
+    check7(ui.part._shown and pagesShown() == 1, "the Buffear tab button returns to the main page", "Buffear button didn't switch pages")
+end
+
+if tabFail then
+    print("\nRESULT (tab switching): FAIL")
+    anyError = true
+else
+    print("\nRESULT (tab switching): PASS")
 end
 if anyError then
     print("\n=== OVERALL: FAIL ===")

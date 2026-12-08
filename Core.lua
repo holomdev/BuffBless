@@ -149,3 +149,20 @@ NS.FormatTime = FormatTime
 NS.IsPlayerPaladin = IsPlayerPaladin
 NS.PLAN_LABELS = PLAN_LABELS
 NS.Print = Print
+
+-- wired-exports-begin
+NS.ADDON_NAME = ADDON_NAME
+NS.ADDON_VERSION = ADDON_VERSION
+NS.BLESSINGS = BLESSINGS
+NS.BUFF_ORDER = BUFF_ORDER
+NS.CLASS_ICON_TCOORDS = CLASS_ICON_TCOORDS
+NS.CLASS_ICON_TEXTURE = CLASS_ICON_TEXTURE
+NS.CLASS_ORDER = CLASS_ORDER
+NS.CLASS_SET = CLASS_SET
+NS.CasterName = CasterName
+NS.EnsureDB = EnsureDB
+NS.FormatTime = FormatTime
+NS.IsPlayerPaladin = IsPlayerPaladin
+NS.PLAN_LABELS = PLAN_LABELS
+NS.Print = Print
+-- wired-exports-end

@@ -161,3 +161,8 @@ end)
 -- Shared with the files loaded after this one.
 NS.BroadcastPlan = BroadcastPlan
 NS.PruneOthers = PruneOthers
+
+-- wired-exports-begin
+NS.BroadcastPlan = BroadcastPlan
+NS.PruneOthers = PruneOthers
+-- wired-exports-end

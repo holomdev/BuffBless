@@ -151,3 +151,9 @@ end
 NS.BuildMissing = BuildMissing
 NS.IsOutOfRange = IsOutOfRange
 NS.PrintMissing = PrintMissing
+
+-- wired-exports-begin
+NS.BuildMissing = BuildMissing
+NS.IsOutOfRange = IsOutOfRange
+NS.PrintMissing = PrintMissing
+-- wired-exports-end

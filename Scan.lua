@@ -184,3 +184,8 @@ end
 -- Shared with the files loaded after this one.
 NS.GetRoster = GetRoster
 NS.GetScan = GetScan
+
+-- wired-exports-begin
+NS.GetRoster = GetRoster
+NS.GetScan = GetScan
+-- wired-exports-end

@@ -1,0 +1,917 @@
+-- Buffear tab: next blessing to cast, coverage per class, cast button.
+local NS = BuffBless
+-- wired-imports-begin
+local AfterFrame = NS.AfterFrame
+local ApplyBox = NS.ApplyBox
+local BLESSINGS = NS.BLESSINGS
+local CLASS_ORDER = NS.CLASS_ORDER
+local COLOR_GOLD = NS.COLOR_GOLD
+local FormatTime = NS.FormatTime
+local GetScan = NS.GetScan
+local IsOutOfRange = NS.IsOutOfRange
+local IsPlayerPaladin = NS.IsPlayerPaladin
+local NewPage = NS.NewPage
+local PLAN_LABELS = NS.PLAN_LABELS
+local castHost = NS.castHost
+local main = NS.main
+-- wired-imports-end
+local UI = NS.UI
+
+local function BuildPartPage()
+    local part = NewPage()
+    part.pageHeight = 424
+    BuffBlessUI.part = part
+
+    part.primary = CreateFrame("Frame", nil, part)
+    part.primary:SetPoint("TOPLEFT", 6, -4)
+    part.primary:SetPoint("TOPRIGHT", -6, -4)
+    part.primary:SetHeight(96)
+    ApplyBox(part.primary, 16, 14, 4, { 0.08, 0.07, 0.05, 1 }, COLOR_GOLD)
+
+    part.primary.icon = part.primary:CreateTexture(nil, "ARTWORK")
+    part.primary.icon:SetWidth(44)
+    part.primary.icon:SetHeight(44)
+    part.primary.icon:SetPoint("LEFT", 14, 0)
+
+    part.primary.title = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    part.primary.title:SetPoint("TOPLEFT", 72, -14)
+    part.primary.title:SetWidth(360)
+    part.primary.title:SetText("")
+
+    part.primary.detail = part.primary:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.primary.detail:SetPoint("TOPLEFT", 72, -38)
+    part.primary.detail:SetWidth(360)
+    part.primary.detail:SetText("")
+
+    part.primary.time = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    part.primary.time:SetPoint("TOPRIGHT", -14, -14)
+    part.primary.time:SetText("")
+
+    part.primary.warning = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    part.primary.warning:SetPoint("BOTTOMRIGHT", -14, 44)
+    part.primary.warning:SetText("SIN SÍMBOLO")
+    part.primary.warning:SetTextColor(1, 0.4, 0.3)
+    part.primary.warning:Hide()
+
+    part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
+    part.cast:SetWidth(150)
+    part.cast:SetHeight(30)
+    part.cast:SetPoint("CENTER", castHost, "CENTER")
+    part.cast:SetFrameStrata("DIALOG")
+    part.cast:SetFrameLevel(100)
+    ApplyBox(part.cast, 8, 12, 3, { 0.2, 0.16, 0.06, 1 }, COLOR_GOLD)
+    part.cast:RegisterForClicks("LeftButtonUp")
+    part.cast:SetAttribute("type", "spell")
+    part.cast.label = part.cast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    part.cast.label:SetPoint("CENTER")
+    part.cast.label:SetText("Castear")
+    part.cast:SetScript("OnEnter", function(self)
+        if self.spellName then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine("Castear " .. self.spellName)
+            GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
+            GameTooltip:AddLine("También podés asignarle una tecla en Key Bindings > BuffBless.", 0.7, 0.7, 0.7)
+            GameTooltip:Show()
+        end
+    end)
+    part.cast:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    part.cast:Hide()
+
+    local function PositionPartCast()
+        if UI.activeTab ~= 1 or not part:IsShown() or not part.primary:IsShown() then
+            return
+        end
+        local left = part.primary:GetLeft()
+        local right = part.primary:GetRight()
+        local top = part.primary:GetTop()
+        local bottom = part.primary:GetBottom()
+        if not left or not right or not top or not bottom then
+            return
+        end
+        local width = part.cast:GetWidth() or 150
+        castHost:ClearAllPoints()
+        castHost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", right - 12 - width / 2, (top + bottom) / 2)
+    end
+    BuffBlessUI.positionCast = PositionPartCast
+
+    part.idleButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
+    part.idleButton:SetWidth(150)
+    part.idleButton:SetHeight(30)
+    part.idleButton:SetPoint("RIGHT", part.primary, "RIGHT", -12, 0)
+    part.idleButton:SetFrameLevel(part:GetFrameLevel() + 3)
+    part.idleButton:SetText("Nada que castear")
+    part.idleButton:Disable()
+    part.idleButton:Hide()
+
+    part.rows = {}
+    for index = 1, 4 do
+        local row = CreateFrame("Frame", nil, part)
+        row:SetPoint("TOPLEFT", 6, -108 - (index - 1) * 44)
+        row:SetWidth(628)
+        row:SetHeight(38)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, 0.04)
+
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetWidth(24)
+        row.icon:SetHeight(24)
+        row.icon:SetPoint("LEFT", 8, 0)
+
+        row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.title:SetPoint("LEFT", 40, 0)
+        row.title:SetWidth(250)
+
+        row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.detail:SetPoint("LEFT", 292, 0)
+        row.detail:SetWidth(230)
+
+        row.time = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.time:SetPoint("RIGHT", -8, 0)
+        row.time:SetWidth(64)
+        row.time:SetJustifyH("RIGHT")
+
+        part.rows[index] = row
+    end
+
+    part.coverageHeader = part:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    part.coverageHeader:SetText("Cobertura de Buffear")
+
+    part.coverageCount = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.coverageCount:SetJustifyH("RIGHT")
+    part.coverageCount:SetText("")
+
+    part.coverageDivider = part:CreateTexture(nil, "BACKGROUND")
+    part.coverageDivider:SetHeight(1)
+    part.coverageDivider:SetTexture(0.55, 0.48, 0.3, 0.45)
+
+    part.coverageRows = {}
+    for index = 1, 10 do
+        local row = CreateFrame("Frame", nil, part)
+        row:SetWidth(628)
+        row:SetHeight(24)
+        row:Hide()
+
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
+
+        row.className = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        row.className:SetPoint("LEFT", 8, 0)
+        row.className:SetWidth(140)
+
+        row.buffIcon = row:CreateTexture(nil, "ARTWORK")
+        row.buffIcon:SetWidth(18)
+        row.buffIcon:SetHeight(18)
+        row.buffIcon:SetPoint("LEFT", 152, 0)
+
+        row.buffName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.buffName:SetPoint("LEFT", 174, 0)
+        row.buffName:SetWidth(100)
+
+        row.barBg = row:CreateTexture(nil, "ARTWORK")
+        row.barBg:SetPoint("LEFT", 235, 0)
+        row.barBg:SetWidth(180)
+        row.barBg:SetHeight(7)
+        row.barBg:SetTexture(0.16, 0.16, 0.18, 0.9)
+        row.barBg:Hide()
+
+        row.barFill = row:CreateTexture(nil, "OVERLAY")
+        row.barFill:SetPoint("LEFT", 235, 0)
+        row.barFill:SetHeight(7)
+        row.barFill:SetWidth(1)
+        row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
+        row.barFill:Hide()
+
+        row.count = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.count:SetPoint("RIGHT", -170, 0)
+        row.count:SetWidth(40)
+        row.count:SetJustifyH("RIGHT")
+
+        row.status = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        row.status:SetPoint("RIGHT", -8, 0)
+        row.status:SetWidth(150)
+        row.status:SetJustifyH("RIGHT")
+
+        row:EnableMouse(true)
+        row:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            for _, line in ipairs(self.tooltipLines or {}) do
+                GameTooltip:AddLine(line.text, line.r or 1, line.g or 1, line.b or 1, true)
+            end
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+
+        part.coverageRows[index] = row
+    end
+
+    part.empty = part:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    part.empty:SetPoint("CENTER", 0, 40)
+    part.empty:SetWidth(520)
+    part.empty:SetJustifyH("CENTER")
+    part.empty:SetText("No tenés un plan personal todavía.")
+
+    part.emptyButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
+    part.emptyButton:SetWidth(140)
+    part.emptyButton:SetHeight(24)
+    part.emptyButton:SetPoint("TOP", part.empty, "BOTTOM", 0, -14)
+    part.emptyButton:SetText("Cargar plan")
+    part.emptyButton:SetScript("OnClick", function()
+        UI.SelectTab(2)
+    end)
+
+    part.covered = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.covered:SetPoint("BOTTOM", 0, 8)
+    part.covered:SetWidth(340)
+    part.covered:SetJustifyH("CENTER")
+    part.covered:SetText("")
+
+    part.combat = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.combat:SetPoint("BOTTOMRIGHT", -14, 8)
+    part.combat:SetText("")
+
+    part.symbolFrame = CreateFrame("Frame", nil, part)
+    part.symbolFrame:SetWidth(120)
+    part.symbolFrame:SetHeight(18)
+    part.symbolFrame:SetPoint("BOTTOMLEFT", 10, 4)
+    part.symbolFrame:EnableMouse(true)
+
+    part.symbolText = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.symbolText:SetPoint("BOTTOMLEFT", 14, 8)
+    part.symbolText:SetText("Símbolos: 0")
+
+    part.symbolFrame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Símbolo de Reyes")
+        GameTooltip:AddLine("Cada bendición mayor consume 1.", 0.8, 0.8, 0.75)
+        GameTooltip:Show()
+    end)
+    part.symbolFrame:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    local function MakeSectionDivider(y)
+        local line = part:CreateTexture(nil, "BACKGROUND")
+        line:SetPoint("BOTTOMLEFT", 12, y)
+        line:SetPoint("BOTTOMRIGHT", -12, y)
+        line:SetHeight(1)
+        line:SetTexture(0.55, 0.48, 0.3, 0.45)
+        return line
+    end
+
+    part.dividerFooter = MakeSectionDivider(28)
+
+    local function ListNames(names)
+        if #names == 0 then
+            return ""
+        elseif #names == 1 then
+            return names[1]
+        elseif #names == 2 then
+            return names[1] .. " y " .. names[2]
+        end
+        return names[1] .. ", " .. names[2] .. " y " .. (#names - 2) .. " más"
+    end
+
+    local function BuildPartTasks()
+        local scan = GetScan()
+        local tasks = {}
+
+        for _, class in ipairs(CLASS_ORDER) do
+            local id = BuffBlessDB.assign[class]
+            if id then
+                local total = 0
+                local count = 0
+                local minExpiry = 0
+                local candidate = nil
+                local dead = 0
+                local out = 0
+                local offline = 0
+                local minorCount = 0
+                local deadNames = {}
+                local outNames = {}
+                local offlineNames = {}
+                local minorNames = {}
+                local coveredNames = {}
+
+                for _, player in ipairs(scan.roster) do
+                    if player.fileName == class then
+                        total = total + 1
+                        local buffs = scan.byName[player.name] or {}
+                        local data = buffs[id]
+                        if data and data.greater then
+                            count = count + 1
+                            coveredNames[#coveredNames + 1] = player.name
+                            local exp = data.expiration or 0
+                            if exp > 0 and (minExpiry == 0 or exp < minExpiry) then
+                                minExpiry = exp
+                            end
+                        else
+                            if data then
+                                minorCount = minorCount + 1
+                                minorNames[#minorNames + 1] = player.name
+                            end
+                            if player.isOffline then
+                                offline = offline + 1
+                                offlineNames[#offlineNames + 1] = player.name
+                            elseif UnitIsDeadOrGhost(player.unit) then
+                                dead = dead + 1
+                                deadNames[#deadNames + 1] = player.name
+                            elseif IsOutOfRange(player, id) then
+                                out = out + 1
+                                outNames[#outNames + 1] = player.name
+                            elseif not candidate then
+                                candidate = player
+                            end
+                        end
+                    end
+                end
+
+                if total > 0 then
+                    local missing = total - count
+                    local task = {
+                        class = class,
+                        id = id,
+                        total = total,
+                        count = count,
+                        missing = missing,
+                        minExpiry = minExpiry,
+                        candidate = candidate,
+                        dead = dead,
+                        out = out,
+                        offline = offline,
+                        minorCount = minorCount,
+                        deadNames = deadNames,
+                        outNames = outNames,
+                        offlineNames = offlineNames,
+                        minorNames = minorNames,
+                        coveredNames = coveredNames,
+                        covered = (missing == 0),
+                    }
+
+                    if not task.covered then
+                        if candidate then
+                            task.castable = true
+                        else
+                            if offline >= missing then
+                                task.reason = ListNames(offlineNames) .. " desconectado" .. (offline == 1 and "" or "s")
+                            elseif dead >= missing then
+                                task.reason = "todos muertos"
+                            elseif out >= missing then
+                                task.reason = "nadie en rango"
+                            elseif offline > 0 and dead > 0 then
+                                task.reason = "desconectados y muertos"
+                            elseif offline > 0 and out > 0 then
+                                task.reason = "desconectados y fuera de rango"
+                            elseif dead > 0 and out > 0 then
+                                task.reason = "muertos y fuera de rango"
+                            elseif offline > 0 then
+                                task.reason = "hay desconectados"
+                            elseif dead > 0 then
+                                task.reason = "hay muertos"
+                            elseif out > 0 then
+                                task.reason = "hay gente fuera de rango"
+                            elseif minorCount > 0 then
+                                task.reason = "solo tienen la menor"
+                            else
+                                task.reason = "sin objetivo disponible"
+                            end
+                        end
+                    end
+
+                    tasks[#tasks + 1] = task
+                end
+            end
+        end
+
+        for playerName, id in pairs(BuffBlessDB.normal or {}) do
+            local player = nil
+            for _, candidate in ipairs(scan.roster) do
+                if string.lower(candidate.name or "") == string.lower(playerName) then
+                    player = candidate
+                    break
+                end
+            end
+
+            if player then
+                local buffs = scan.byName[player.name] or {}
+                if not buffs[id] then
+                    local task = {
+                        class = player.fileName,
+                        id = id,
+                        total = 1,
+                        count = 0,
+                        missing = 1,
+                        minExpiry = 0,
+                        normal = true,
+                        playerName = player.name,
+                        covered = false,
+                    }
+                    if player.isOffline then
+                        task.reason = tostring(player.name) .. " desconectado"
+                    elseif UnitIsDeadOrGhost(player.unit) then
+                        task.reason = "muerto"
+                    elseif IsOutOfRange(player, id) then
+                        task.reason = "fuera de rango"
+                    else
+                        task.candidate = player
+                        task.castable = true
+                    end
+                    tasks[#tasks + 1] = task
+                end
+            end
+        end
+
+        table.sort(tasks, function(a, b)
+            if a.covered ~= b.covered then
+                return not a.covered
+            end
+            if a.castable ~= b.castable then
+                return a.castable and true or false
+            end
+            local sa = a.minExpiry > 0 and (a.minExpiry - GetTime()) or 9999
+            local sb = b.minExpiry > 0 and (b.minExpiry - GetTime()) or 9999
+            if sa ~= sb then
+                return sa < sb
+            end
+            return a.missing > b.missing
+        end)
+
+        return tasks
+    end
+
+    BuffBlessUI.getTasks = BuildPartTasks
+
+    local function UpdatePart()
+        if not main:IsShown() or UI.activeTab ~= 1 or not part:IsShown() then
+            part.cast:Hide()
+            return
+        end
+
+        local tasks = BuildPartTasks()
+        local actionable = {}
+        local coveredCount = 0
+        local nextExpiry = 0
+
+        for _, task in ipairs(tasks) do
+            if task.covered then
+                coveredCount = coveredCount + 1
+                if task.minExpiry > 0 and (nextExpiry == 0 or task.minExpiry < nextExpiry) then
+                    nextExpiry = task.minExpiry
+                end
+            else
+                actionable[#actionable + 1] = task
+            end
+        end
+
+        part.primary:Hide()
+        for _, row in ipairs(part.rows) do
+            row:Hide()
+        end
+        local castWasShown = part.cast:IsShown()
+        part.cast:Hide()
+        part.castWanted = false
+        part.primary.warning:Hide()
+        part.idleButton:Hide()
+
+        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
+        part.symbolText:SetText("Símbolos: " .. symbols)
+        if symbols == 0 then
+            part.symbolText:SetTextColor(1, 0.4, 0.3)
+        elseif symbols < 5 then
+            part.symbolText:SetTextColor(0.95, 0.7, 0.35)
+        else
+            part.symbolText:SetTextColor(0.7, 0.85, 0.65)
+        end
+
+        local scan = GetScan()
+        local present = {}
+        for _, player in ipairs(scan.roster or {}) do
+            if player.fileName then
+                present[player.fileName] = true
+            end
+        end
+
+        local primaryTask = actionable[1]
+        local allEntries = {}
+        for _, task in ipairs(tasks) do
+            if task.class and not task.normal and present[task.class] then
+                allEntries[#allEntries + 1] = task
+            end
+        end
+
+        table.sort(allEntries, function(a, b)
+            if a.covered ~= b.covered then
+                return not a.covered
+            end
+            if not a.covered then
+                if a.castable ~= b.castable then
+                    return a.castable and true or false
+                end
+                if a.missing ~= b.missing then
+                    return a.missing > b.missing
+                end
+            end
+            local ea = a.minExpiry > 0 and a.minExpiry or 999999
+            local eb = b.minExpiry > 0 and b.minExpiry or 999999
+            return ea < eb
+        end)
+
+        local entries = {}
+        local allCovered = (#actionable == 0 and #allEntries > 0)
+        if allCovered then
+            entries = allEntries
+        else
+            for _, task in ipairs(allEntries) do
+                if not (primaryTask and not primaryTask.normal and task.class == primaryTask.class) then
+                    entries[#entries + 1] = task
+                end
+            end
+        end
+
+        local coveredPlayers = 0
+        local totalPlayers = 0
+        for _, task in ipairs(allEntries) do
+            coveredPlayers = coveredPlayers + task.count
+            totalPlayers = totalPlayers + task.total
+        end
+
+        for _, row in ipairs(part.coverageRows) do
+            row:Hide()
+        end
+
+        for index, task in ipairs(entries) do
+            local row = part.coverageRows[index]
+            if row then
+                row:Show()
+                local id = task.id
+                local class = task.class
+                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+                row.className:SetText(PLAN_LABELS[class] or class)
+                if color then
+                    row.className:SetTextColor(color.r, color.g, color.b)
+                else
+                    row.className:SetTextColor(0.95, 0.86, 0.6)
+                end
+
+                row.buffIcon:SetTexture(BLESSINGS[id].icon)
+                row.buffName:SetText(BLESSINGS[id].label)
+                row.count:SetText(task.covered and "" or string.format("%d/%d", task.count, task.total))
+
+                local lines = {
+                    { text = (PLAN_LABELS[class] or class) .. " · " .. BLESSINGS[id].label, r = 1, g = 0.9, b = 0.7 },
+                }
+
+                if task.covered then
+                    local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or "Cubierto"
+                    row.status:SetText(timeText)
+                    local remaining = task.minExpiry > 0 and (task.minExpiry - GetTime()) or 9999
+                    if remaining <= 60 then
+                        row.status:SetTextColor(1, 0.45, 0.35)
+                    elseif remaining <= 300 then
+                        row.status:SetTextColor(0.95, 0.75, 0.35)
+                    else
+                        row.status:SetTextColor(0.65, 0.9, 0.65)
+                    end
+                    lines[#lines + 1] = { text = "Cubierto " .. task.count .. "/" .. task.total, r = 0.65, g = 0.9, b = 0.65 }
+                    if (task.coveredNames or {})[1] then
+                        lines[#lines + 1] = { text = "Con buff: " .. ListNames(task.coveredNames), r = 0.65, g = 0.85, b = 0.65 }
+                    end
+                elseif task.castable then
+                    row.status:SetText("Falta " .. task.missing)
+                    row.status:SetTextColor(1, 0.75, 0.35)
+                    lines[#lines + 1] = { text = "Faltan " .. task.missing, r = 1, g = 0.75, b = 0.35 }
+                else
+                    row.status:SetText("Bloqueado")
+                    row.status:SetTextColor(0.85, 0.55, 0.5)
+                    lines[#lines + 1] = { text = task.reason or "Sin objetivo", r = 0.85, g = 0.55, b = 0.5 }
+                end
+
+                if (task.outNames or {})[1] then
+                    lines[#lines + 1] = { text = "Fuera de rango: " .. ListNames(task.outNames), r = 0.85, g = 0.7, b = 0.55 }
+                end
+                if (task.deadNames or {})[1] then
+                    lines[#lines + 1] = { text = "Muertos: " .. ListNames(task.deadNames), r = 0.85, g = 0.55, b = 0.5 }
+                end
+                if (task.offlineNames or {})[1] then
+                    lines[#lines + 1] = { text = "Desconectados: " .. ListNames(task.offlineNames), r = 0.7, g = 0.7, b = 0.7 }
+                end
+                if (task.minorNames or {})[1] then
+                    lines[#lines + 1] = { text = "Con menor: " .. ListNames(task.minorNames), r = 0.85, g = 0.7, b = 0.45 }
+                end
+
+                row.tooltipLines = lines
+            end
+        end
+
+        if totalPlayers > 0 then
+            part.coverageCount:SetText(string.format("%d de %d jugadores", coveredPlayers, totalPlayers))
+        else
+            part.coverageCount:SetText("")
+        end
+
+        local contentBottom = (allCovered or primaryTask) and 100 or 40
+        local headerY = contentBottom + 16
+        local rowsTop = (not allCovered and #allEntries > 0) and (headerY + 22) or (contentBottom + 16)
+        local pageHeight = rowsTop + #entries * 24 + 58
+        if pageHeight < 260 then
+            pageHeight = 260
+        end
+
+        part:SetHeight(pageHeight)
+        part.pageHeight = pageHeight
+        part.coverageHeader:ClearAllPoints()
+        part.coverageHeader:SetPoint("TOPLEFT", 10, -headerY)
+        part.coverageCount:ClearAllPoints()
+        part.coverageCount:SetPoint("TOPRIGHT", -10, -headerY)
+        part.coverageDivider:ClearAllPoints()
+        part.coverageDivider:SetPoint("TOPLEFT", 12, -(headerY - 10))
+        part.coverageDivider:SetPoint("TOPRIGHT", -12, -(headerY - 10))
+        if not allCovered and #allEntries > 0 then
+            part.coverageHeader:Show()
+            part.coverageCount:Show()
+            part.coverageDivider:Show()
+        else
+            part.coverageHeader:Hide()
+            part.coverageCount:Hide()
+            part.coverageDivider:Hide()
+        end
+
+        for index, row in ipairs(part.coverageRows) do
+            if index <= #entries then
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", 6, -(rowsTop + (index - 1) * 24))
+            end
+        end
+
+
+
+        if #actionable == 0 then
+            if allCovered then
+                local first = allEntries[1]
+                part.empty:Hide()
+                part.emptyButton:Hide()
+                part.primary:Show()
+                part.primary.icon:SetTexture(BLESSINGS[first.id].icon)
+                part.primary.title:SetText("Todo cubierto")
+                part.primary.title:SetTextColor(0.62, 0.9, 0.62)
+                part.primary.detail:SetText(string.format("%d de %d jugadores · La próxima vence en %s",
+                    coveredPlayers, totalPlayers,
+                    first.minExpiry > 0 and FormatTime(first.minExpiry) or "??:??"))
+                part.primary.detail:SetTextColor(0.72, 0.88, 0.7)
+                part.primary.time:SetText("")
+                part.primary:SetBackdropBorderColor(0.3, 0.6, 0.32, 1)
+                part.primary.icon:SetAlpha(1)
+                part.cast:Hide()
+                part.idleButton:Show()
+            elseif #allEntries > 0 then
+                part.empty:Hide()
+                part.emptyButton:Hide()
+                part.primary:Hide()
+                part.idleButton:Hide()
+            else
+                part.primary:Hide()
+                part.idleButton:Hide()
+                part.empty:Show()
+                part.emptyButton:Show()
+                part.empty:SetText("No tenés un plan personal todavía.")
+            end
+            part.covered:SetText("")
+        else
+            part.empty:Hide()
+            part.emptyButton:Hide()
+
+            local primary = actionable[1]
+            part.primary:Show()
+            part.primary.title:SetTextColor(0.95, 0.85, 0.6)
+            part.primary.icon:SetTexture(BLESSINGS[primary.id].icon)
+            if primary.normal then
+                part.primary.title:SetText(BLESSINGS[primary.id].label .. " (normal) a " .. primary.playerName)
+            else
+                part.primary.title:SetText(BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class])
+            end
+            part.primary.time:SetText(primary.minExpiry > 0 and FormatTime(primary.minExpiry) or "")
+
+            if primary.castable then
+                local extra = ""
+                if (primary.offline or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(primary.offlineNames or {}) .. " desconectado" .. (primary.offline == 1 and "" or "s")
+                end
+                if (primary.dead or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(primary.deadNames or {}) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                end
+                if (primary.out or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(primary.outNames or {}) .. " fuera de rango"
+                end
+                if (primary.minorCount or 0) > 0 then
+                    extra = extra .. " · " .. ListNames(primary.minorNames or {}) .. " con menor"
+                end
+
+                if primary.normal then
+                    part.primary.detail:SetText("Buff menor de 10 min · objetivo " .. primary.candidate.name .. extra)
+                else
+                    part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s%s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
+                end
+                part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
+                part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
+                part.primary.icon:SetAlpha(1)
+
+                if not InCombatLockdown() and IsPlayerPaladin() then
+                    local normalID = BLESSINGS[primary.id].spells[1]
+                    local greaterID = BLESSINGS[primary.id].spells[2]
+                    local normalKnown = not IsSpellKnown or IsSpellKnown(normalID)
+                    local greaterKnown = not IsSpellKnown or IsSpellKnown(greaterID)
+                    local castID
+                    local castMenor = false
+                    local noSymbolFallback = false
+                    local noSymbol = greaterKnown and symbols == 0 and not primary.normal
+
+                    if noSymbol then
+                        part.primary.warning:Show()
+                    end
+
+                    if primary.normal then
+                        if normalKnown then
+                            castID = normalID
+                            castMenor = true
+                        end
+                    elseif greaterKnown and symbols > 0 then
+                        castID = greaterID
+                    elseif normalKnown and (not greaterKnown or primary.missing == 1) then
+                        castID = normalID
+                        castMenor = true
+                        if greaterKnown then
+                            noSymbolFallback = true
+                            part.primary.detail:SetText("Sin Símbolo de Reyes; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                            part.primary.detail:SetTextColor(1, 0.55, 0.35)
+                        else
+                            part.primary.detail:SetText("No tenés la mayor; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                        end
+                    end
+
+                    local spellName = castID and GetSpellInfo(castID) or nil
+                    if spellName then
+                        part.cast:SetAttribute("spell", spellName)
+                        part.cast:SetAttribute("unit", primary.candidate.unit)
+                        part.cast.spellName = spellName
+                        part.cast.unitName = primary.candidate.name
+                        local bindingKey = GetBindingKey and GetBindingKey("CLICK BuffBlessPartCast:LeftButton") or nil
+                        if castMenor then
+                            part.cast.label:SetText("Castear menor")
+                        elseif bindingKey then
+                            part.cast.label:SetText("Castear · " .. bindingKey)
+                        else
+                            part.cast.label:SetText("Castear")
+                        end
+                        if noSymbolFallback then
+                            part.cast:SetBackdropBorderColor(0.8, 0.3, 0.2, 1)
+                        else
+                            part.cast:SetBackdropBorderColor(unpack(COLOR_GOLD))
+                        end
+                        part.castWanted = true
+                        if castWasShown then
+                            PositionPartCast()
+                            part.cast:Show()
+                        else
+                            AfterFrame(function()
+                                if part.castWanted and UI.activeTab == 1 and part:IsShown()
+                                    and part.primary:IsShown() and not InCombatLockdown() then
+                                    PositionPartCast()
+                                    part.cast:Show()
+                                end
+                            end)
+                        end
+                    elseif greaterKnown and symbols == 0 then
+                        local missingText = primary.missing > 1 and (" · faltan " .. primary.missing) or ""
+                        part.primary.detail:SetText("Sin Símbolo de Reyes" .. missingText)
+                        part.primary.detail:SetTextColor(1, 0.55, 0.35)
+                        part.primary.warning:Show()
+                        part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
+                        part.primary.icon:SetAlpha(0.55)
+                    else
+                        part.primary.detail:SetText("No conocés " .. BLESSINGS[primary.id].label .. " mayor ni menor.")
+                        part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
+                        part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
+                        part.primary.icon:SetAlpha(0.55)
+                    end
+                end
+            else
+                local blocked = primary.reason or "sin objetivo"
+                if (primary.out or 0) >= (primary.missing or 0) and (primary.outNames or {})[1] then
+                    blocked = ListNames(primary.outNames) .. " fuera de rango"
+                elseif (primary.dead or 0) >= (primary.missing or 0) and (primary.deadNames or {})[1] then
+                    blocked = ListNames(primary.deadNames) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                elseif (primary.outNames or {})[1] then
+                    blocked = ListNames(primary.outNames) .. " fuera de rango"
+                elseif (primary.deadNames or {})[1] then
+                    blocked = ListNames(primary.deadNames) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                end
+                part.primary.detail:SetText("No se puede: " .. blocked)
+                part.primary.detail:SetTextColor(0.8, 0.65, 0.6)
+                part.primary:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
+                part.primary.icon:SetAlpha(0.45)
+            end
+
+            if not IsPlayerPaladin() then
+                part.primary.detail:SetText((part.primary.detail:GetText() or "") .. " · Solo consulta")
+            end
+
+            part.covered:SetText("")
+        end
+
+        if not IsPlayerPaladin() then
+            part.combat:SetText("Solo consulta")
+            part.combat:SetTextColor(0.7, 0.7, 0.65)
+        elseif InCombatLockdown() then
+            part.combat:SetText("En combate")
+            part.combat:SetTextColor(1, 0.6, 0.5)
+        else
+            part.combat:SetText("Fuera de combate")
+            part.combat:SetTextColor(0.7, 0.75, 0.65)
+        end
+    end
+
+    part:SetScript("OnShow", UpdatePart)
+    part:SetScript("OnHide", function()
+        part.cast:Hide()
+    end)
+    part.elapsed = 0
+    part:SetScript("OnUpdate", function(_, elapsed)
+        if not part:IsShown() then
+            return
+        end
+        part.elapsed = part.elapsed + elapsed
+        if part.elapsed >= 1 then
+            part.elapsed = 0
+            UpdatePart()
+        end
+    end)
+    BuffBlessUI.updatePart = UpdatePart
+
+    -- The cast button's spell/unit attributes drive the keybinding (CLICK
+    -- BuffBlessPartCast:LeftButton), which fires whether or not the window is
+    -- open. UpdatePart() only refreshes them while the Buffear tab is visible,
+    -- so without this they'd otherwise stay stale (pointing at an old unit
+    -- token or a spell that's no longer the right one to cast) while the
+    -- window is closed. Runs independently of UI visibility.
+    local function RefreshCastAttributes()
+        if InCombatLockdown() then
+            return
+        end
+        if not IsPlayerPaladin() then
+            part.cast:SetAttribute("spell", nil)
+            part.cast:SetAttribute("unit", nil)
+            return
+        end
+
+        local primary = BuildPartTasks()[1]
+        if not primary or primary.covered or not primary.castable then
+            part.cast:SetAttribute("spell", nil)
+            part.cast:SetAttribute("unit", nil)
+            return
+        end
+
+        local normalID = BLESSINGS[primary.id].spells[1]
+        local greaterID = BLESSINGS[primary.id].spells[2]
+        local normalKnown = not IsSpellKnown or IsSpellKnown(normalID)
+        local greaterKnown = not IsSpellKnown or IsSpellKnown(greaterID)
+        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
+        local castID
+
+        if primary.normal then
+            if normalKnown then
+                castID = normalID
+            end
+        elseif greaterKnown and symbols > 0 then
+            castID = greaterID
+        elseif normalKnown and (not greaterKnown or primary.missing == 1) then
+            castID = normalID
+        end
+
+        local spellName = castID and GetSpellInfo(castID) or nil
+        if spellName then
+            part.cast:SetAttribute("spell", spellName)
+            part.cast:SetAttribute("unit", primary.candidate.unit)
+        else
+            part.cast:SetAttribute("spell", nil)
+            part.cast:SetAttribute("unit", nil)
+        end
+    end
+
+    local castAttrTicker = CreateFrame("Frame")
+    local castAttrElapsed = 0
+    castAttrTicker:SetScript("OnUpdate", function(_, elapsed)
+        castAttrElapsed = castAttrElapsed + elapsed
+        if castAttrElapsed >= 1 then
+            castAttrElapsed = 0
+            RefreshCastAttributes()
+        end
+    end)
+    RefreshCastAttributes()
+    BuffBlessUI.refreshCastAttributes = RefreshCastAttributes
+end
+NS.BuildPartPage = BuildPartPage

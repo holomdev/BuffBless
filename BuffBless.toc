@@ -13,4 +13,11 @@ Core.lua
 Scan.lua
 Coverage.lua
 Sync.lua
+Window.lua
+Hud.lua
+PageBuffear.lua
+PagePlan.lua
+PageRaid.lua
+PageCredits.lua
+Commands.lua
 BuffBless.lua
