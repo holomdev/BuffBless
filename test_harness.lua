@@ -92,7 +92,8 @@ CreateFrame = function(...)
 end
 
 -- Roster / unit API
-GetNumRaidMembers = function() return 0 end
+MOCK_RAID_SIZE = 0 -- tests can bump this (up to 40) to exercise large-raid code paths
+GetNumRaidMembers = function() return MOCK_RAID_SIZE end
 GetNumPartyMembers = function() return 0 end
 UnitName = function(unit) return "TestPlayer" end
 GetRealmName = function() return "TestRealm" end
@@ -100,7 +101,13 @@ MOCK_PLAYER_CLASS_TOKEN = "WARRIOR" -- tests can flip this (e.g. to "PALADIN") t
 UnitClass = function(unit) return MOCK_PLAYER_CLASS_TOKEN, MOCK_PLAYER_CLASS_TOKEN end
 UnitIsConnected = function(unit) return true end
 UnitIsDeadOrGhost = function(unit) return false end
-GetRaidRosterInfo = function(i) return nil end
+GetRaidRosterInfo = function(i)
+    if i > MOCK_RAID_SIZE then
+        return nil
+    end
+    local name = "Raider" .. i
+    return name, nil, 1, 80, "WARRIOR", "WARRIOR", nil, true, false
+end
 
 -- Spell / item API
 GET_SPELL_INFO_CALLS = 0
@@ -577,6 +584,80 @@ if minorCoverageFail then
     anyError = true
 else
     print("\nRESULT (minor-vs-greater coverage): PASS")
+end
+
+----------------------------------------------------------------------
+-- #3: "Usar último plan" must restore the plan from BEFORE the whole
+-- editing session (captured once on plan:OnShow), not get clobbered by
+-- every subsequent "A todas" click.
+----------------------------------------------------------------------
+print("\n=== \"Usar ultimo plan\" undo (#3) ===")
+local undoFail = false
+
+local WISDOM_ID, MIGHT_ID = 1, 2
+BuffBlessDB.assign = { WARRIOR = WISDOM_ID } -- the "original" plan before this session
+BuffBlessUI.plan.session = false
+BuffBlessUI.plan._scripts.OnShow() -- simulate opening the Plan tab: snapshots prevMine once
+
+BuffBlessUI.plan.allButtons[KINGS_ID]._scripts.OnClick() -- first "A todas" click
+BuffBlessUI.plan.allButtons[MIGHT_ID]._scripts.OnClick() -- second "A todas" click, different buff
+
+BuffBlessUI.plan.lastButton._scripts.OnClick() -- "Usar ultimo plan"
+
+if BuffBlessDB.assign.WARRIOR == WISDOM_ID and BuffBlessDB.assign.PALADIN == nil then
+    print("undo restored the pre-session plan, not the state before the last click -- OK")
+else
+    undoFail = true
+    print(string.format(
+        "FAIL: expected WARRIOR=%d (original) and PALADIN=nil after undo, got WARRIOR=%s PALADIN=%s",
+        WISDOM_ID, tostring(BuffBlessDB.assign.WARRIOR), tostring(BuffBlessDB.assign.PALADIN)
+    ))
+end
+
+if undoFail then
+    print("\nRESULT (\"Usar ultimo plan\" undo): FAIL")
+    anyError = true
+else
+    print("\nRESULT (\"Usar ultimo plan\" undo): PASS")
+end
+
+----------------------------------------------------------------------
+-- #5: the exceptions panel must have one row per possible raid slot
+-- (up to MAX_RAID_MEMBERS=40), not a fixed 30, and must actually bind
+-- players beyond slot 30 to a row.
+----------------------------------------------------------------------
+print("\n=== Exceptions panel row cap (#5) ===")
+local rowCapFail = false
+
+local rowCount = #BuffBlessUI.plan.normalPanel.rows
+if rowCount >= 40 then
+    print("exceptions panel has " .. rowCount .. " rows (>= 40) -- OK")
+else
+    rowCapFail = true
+    print("FAIL: exceptions panel only has " .. rowCount .. " rows, expected at least 40")
+end
+
+MOCK_RAID_SIZE = 35
+MOCK_TIME = MOCK_TIME + 10
+BuffBlessUI.plan.normalPanel.Update()
+
+local row35 = BuffBlessUI.plan.normalPanel.rows[35]
+if row35 and row35._shown and row35.playerName == "Raider35" then
+    print("roster slot 35 (beyond the old 30-row cap) is bound to a visible row -- OK")
+else
+    rowCapFail = true
+    print(string.format(
+        "FAIL: expected row 35 shown and bound to Raider35, got shown=%s playerName=%s",
+        tostring(row35 and row35._shown), tostring(row35 and row35.playerName)
+    ))
+end
+MOCK_RAID_SIZE = 0 -- restore solo-roster default for anything running after this
+
+if rowCapFail then
+    print("\nRESULT (exceptions panel row cap): FAIL")
+    anyError = true
+else
+    print("\nRESULT (exceptions panel row cap): PASS")
 end
 
 if anyError then

@@ -2080,10 +2080,6 @@ local function BuildNewUI()
         button:SetPoint("TOPLEFT", 70 + (index - 1) * 86, -24)
         button:SetText(BLESSINGS[buffId].label)
         button:SetScript("OnClick", function()
-            BuffBlessDB.prevMine = {}
-            for class, value in pairs(BuffBlessDB.assign) do
-                BuffBlessDB.prevMine[class] = value
-            end
             for _, class in ipairs(CLASS_ORDER) do
                 BuffBlessDB.assign[class] = buffId
             end
@@ -2268,7 +2264,7 @@ local function BuildNewUI()
 
     normalPanel.rows = {}
     local UpdateNormalPanel
-    for index = 1, 30 do
+    for index = 1, (MAX_RAID_MEMBERS or 40) do
         local row = CreateFrame("Frame", nil, normalContent)
         row:SetPoint("TOPLEFT", 0, -(index - 1) * 28)
         row:SetWidth(580)
