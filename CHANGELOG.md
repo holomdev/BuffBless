@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.24 - 2026-12-08
+
+- Limpieza interna: el estilo de cajas y bordes que se repetía seis veces ahora está en una sola función. Aspecto idéntico (se verificó comparando todos los estilos antes y después).
+
 ## 0.31.23 - 2026-12-08
 
 - La configuración guardada ahora se prepara cuando el juego termina de cargar tus datos (`ADDON_LOADED`), no antes: ya no existe una configuración "temporal" que el juego descartaba.
