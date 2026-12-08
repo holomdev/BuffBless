@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.23 - 2026-12-08
+
+- La configuración guardada ahora se prepara cuando el juego termina de cargar tus datos (`ADDON_LOADED`), no antes: ya no existe una configuración "temporal" que el juego descartaba.
+- Se limpian del archivo guardado claves viejas que ya nadie usaba.
+- Sin cambios visibles para el usuario.
+
 ## 0.31.22 - 2026-12-08
 
 - La sincronización entre paladines ahora funciona dentro de campos de batalla (se usa el canal de BG en vez de RAID).
