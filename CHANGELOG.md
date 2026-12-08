@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.25 - 2026-12-08
+
+- Limpieza interna: el código que arma los iconos y colores de clase, las celdas de bendiciones y los colores dorado/gris estaba repetido en varios lugares; ahora vive en funciones compartidas. Aspecto y comportamiento idénticos (se verificó comparando todas las llamadas a la interfaz antes y después).
+
 ## 0.31.24 - 2026-12-08
 
 - Limpieza interna: el estilo de cajas y bordes que se repetía seis veces ahora está en una sola función. Aspecto idéntico (se verificó comparando todos los estilos antes y después).
