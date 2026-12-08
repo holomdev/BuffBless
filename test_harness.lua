@@ -28,7 +28,7 @@ end
 
 ALL_FRAMES = {} -- records every mock frame created, so tests can locate anonymous internal frames
 local function NewMockFrame(frameType, name)
-    local f = setmetatable({ _scripts = {}, _shown = false, _events = {} }, MockFrame)
+    local f = setmetatable({ _scripts = {}, _shown = false, _events = {}, _attrs = {} }, MockFrame)
     if name then
         _G[name] = f
     end
@@ -58,6 +58,13 @@ frameOverrides = {
         self._events = self._events or {}
         self._events[event] = true
         return self
+    end,
+    SetAttribute = function(self, key, value)
+        self._attrs[key] = value
+        return self
+    end,
+    GetAttribute = function(self, key)
+        return self._attrs[key]
     end,
     SetScript = function(self, event, fn)
         self._scripts = self._scripts or {}
@@ -485,6 +492,91 @@ if miscFail then
     anyError = true
 else
     print("\nRESULT (version metadata / dead event): PASS")
+end
+
+----------------------------------------------------------------------
+-- #2: the secure cast button's spell/unit attributes must stay fresh
+-- even while the main window is closed, since the keybinding fires
+-- regardless of visibility.
+----------------------------------------------------------------------
+print("\n=== Cast attributes refresh while window closed (#2) ===")
+local castAttrFail = false
+
+MOCK_PLAYER_CLASS_TOKEN = "PALADIN"
+MOCK_PLAYER_HAS_KINGS = false
+MOCK_TIME = 2000000
+pcall(handler, "assign kings paladin")
+
+if BuffBlessMainFrame._shown then
+    pcall(handler, "") -- close the window
+end
+
+if BuffBlessMainFrame._shown then
+    castAttrFail = true
+    print("FAIL: test setup couldn't get the main window into a closed state")
+else
+    BuffBlessPartCast._attrs.spell = nil
+    BuffBlessPartCast._attrs.unit = nil
+
+    if not BuffBlessUI.refreshCastAttributes then
+        castAttrFail = true
+        print("FAIL: BuffBlessUI.refreshCastAttributes is not exposed")
+    else
+        BuffBlessUI.refreshCastAttributes()
+        if BuffBlessPartCast._attrs.spell == "Blessing of Kings" and BuffBlessPartCast._attrs.unit == "player" then
+            print("cast attributes refreshed correctly while the window was closed -- OK")
+        else
+            castAttrFail = true
+            print(string.format(
+                "FAIL: expected spell=Blessing of Kings unit=player while closed, got spell=%s unit=%s",
+                tostring(BuffBlessPartCast._attrs.spell), tostring(BuffBlessPartCast._attrs.unit)
+            ))
+        end
+    end
+end
+
+if castAttrFail then
+    print("\nRESULT (cast attributes while closed): FAIL")
+    anyError = true
+else
+    print("\nRESULT (cast attributes while closed): PASS")
+end
+
+----------------------------------------------------------------------
+-- #4: a player who only has the MINOR version of an assigned (greater)
+-- blessing must still show up as missing in BuildMissing/PrintMissing,
+-- matching what BuildPartTasks already considered "still needs it".
+----------------------------------------------------------------------
+print("\n=== BuildMissing minor-vs-greater coverage (#4) ===")
+local minorCoverageFail = false
+
+MOCK_PLAYER_CLASS_TOKEN = "WARRIOR"
+MOCK_PLAYER_HAS_KINGS = true -- the mock UnitBuff reports the MINOR "Blessing of Kings", not the greater
+MOCK_TIME = 2000100
+pcall(handler, "assign kings warrior")
+
+printed = {}
+pcall(handler, "missingchat")
+
+local sawMinorAsMissing = false
+for _, line in ipairs(printed) do
+    if string.find(line, "TestPlayer") then
+        sawMinorAsMissing = true
+    end
+end
+
+if sawMinorAsMissing then
+    print("player with only the minor blessing still counted as missing the greater -- OK")
+else
+    minorCoverageFail = true
+    print("FAIL: a player with only the minor blessing was treated as covered (tabs disagree)")
+end
+
+if minorCoverageFail then
+    print("\nRESULT (minor-vs-greater coverage): FAIL")
+    anyError = true
+else
+    print("\nRESULT (minor-vs-greater coverage): PASS")
 end
 
 if anyError then

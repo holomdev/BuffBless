@@ -689,7 +689,8 @@ local function BuildMissing()
 
     for class, id in pairs(BuffBlessDB.assign or {}) do
         for _, player in ipairs(playersByClass[class] or {}) do
-            if not buffsByName[player.name][id] then
+            local data = buffsByName[player.name][id]
+            if not (data and data.greater) then
                 add(player, id, "greater")
             end
         end
@@ -1995,6 +1996,68 @@ local function BuildNewUI()
         end
     end)
     BuffBlessUI.updatePart = UpdatePart
+
+    -- The cast button's spell/unit attributes drive the keybinding (CLICK
+    -- BuffBlessPartCast:LeftButton), which fires whether or not the window is
+    -- open. UpdatePart() only refreshes them while the Buffear tab is visible,
+    -- so without this they'd otherwise stay stale (pointing at an old unit
+    -- token or a spell that's no longer the right one to cast) while the
+    -- window is closed. Runs independently of UI visibility.
+    local function RefreshCastAttributes()
+        if InCombatLockdown() then
+            return
+        end
+        if not IsPlayerPaladin() then
+            part.cast:SetAttribute("spell", nil)
+            part.cast:SetAttribute("unit", nil)
+            return
+        end
+
+        local primary = BuildPartTasks()[1]
+        if not primary or primary.covered or not primary.castable then
+            part.cast:SetAttribute("spell", nil)
+            part.cast:SetAttribute("unit", nil)
+            return
+        end
+
+        local normalID = BLESSINGS[primary.id].spells[1]
+        local greaterID = BLESSINGS[primary.id].spells[2]
+        local normalKnown = not IsSpellKnown or IsSpellKnown(normalID)
+        local greaterKnown = not IsSpellKnown or IsSpellKnown(greaterID)
+        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
+        local castID
+
+        if primary.normal then
+            if normalKnown then
+                castID = normalID
+            end
+        elseif greaterKnown and symbols > 0 then
+            castID = greaterID
+        elseif normalKnown and (not greaterKnown or primary.missing == 1) then
+            castID = normalID
+        end
+
+        local spellName = castID and GetSpellInfo(castID) or nil
+        if spellName then
+            part.cast:SetAttribute("spell", spellName)
+            part.cast:SetAttribute("unit", primary.candidate.unit)
+        else
+            part.cast:SetAttribute("spell", nil)
+            part.cast:SetAttribute("unit", nil)
+        end
+    end
+
+    local castAttrTicker = CreateFrame("Frame")
+    local castAttrElapsed = 0
+    castAttrTicker:SetScript("OnUpdate", function(_, elapsed)
+        castAttrElapsed = castAttrElapsed + elapsed
+        if castAttrElapsed >= 1 then
+            castAttrElapsed = 0
+            RefreshCastAttributes()
+        end
+    end)
+    RefreshCastAttributes()
+    BuffBlessUI.refreshCastAttributes = RefreshCastAttributes
 
     local plan = NewPage()
     BuffBlessUI.plan = plan
