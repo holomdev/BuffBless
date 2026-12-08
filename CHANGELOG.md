@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.11 - 2026-12-07
+
+- Limpieza interna: se sacó código que no se usaba (`FormatAssignments`, `CountConflicts`) y se unificaron dos listas internas que guardaban exactamente lo mismo (`mine`/`assign`), para que no puedan desincronizarse en el futuro.
+- Sin cambios para el usuario; es mantenimiento de código.
+
 ## 0.31.10 - 2026-12-07
 
 - Menos trabajo innecesario en la pestaña Buffear: se dejó de recalcular el nombre del hechizo y de volver a contar los Símbolos de Reyes cuando ya se tenían esos datos.
