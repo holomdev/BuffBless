@@ -95,12 +95,21 @@ GetItemCount = function(itemID) return 0 end
 IsSpellInRange = function(...) return nil end
 UnitInRange = function(...) return nil end
 UnitIsVisible = function(...) return true end
-UnitBuff = function(...) return nil end
+
+-- Controllable: tests flip these to simulate time passing and buffs appearing/falling off.
+MOCK_TIME = 0
+MOCK_PLAYER_HAS_KINGS = false
+UnitBuff = function(unit, index)
+    if unit == "player" and index == 1 and MOCK_PLAYER_HAS_KINGS then
+        return "Blessing of Kings", nil, "Interface\\Icons\\Spell_Holy_Test", 1, nil, 600, MOCK_TIME + 600, "player"
+    end
+    return nil
+end
 
 -- Comms / misc
 RegisterAddonMessagePrefix = function(...) end
 SendAddonMessage = function(...) end
-GetTime = function() return 0 end
+GetTime = function() return MOCK_TIME end
 InCombatLockdown = function() return false end
 
 -- Globals referenced but not relevant to slash-command logic
@@ -168,8 +177,64 @@ for name, id in pairs(BuffBlessDB.normal) do
 end
 
 if anyError then
-    print("\nRESULT: FAIL (one or more commands raised a Lua error)")
+    print("\nRESULT (slash commands): FAIL (one or more commands raised a Lua error)")
+else
+    print("\nRESULT (slash commands): PASS (all commands executed without raising a Lua error)")
+end
+
+----------------------------------------------------------------------
+-- BuffBlessLastSeen pruning (memory-leak fix): entries must survive
+-- while fresh, and must eventually be reclaimed once stale.
+----------------------------------------------------------------------
+print("\n=== BuffBlessLastSeen pruning ===")
+local KINGS_ID = 3 -- BLESSINGS[3].key == "KINGS"
+local lastSeenFail = false
+
+-- Baseline time chosen well past whatever the earlier "clear"/"scan" calls already
+-- cached (GetScan has a 1s cache window keyed on GetTime()), so this is a real fresh scan.
+local T0 = 1000
+MOCK_TIME = T0
+MOCK_PLAYER_HAS_KINGS = true
+pcall(handler, "scan")
+local entry = BuffBlessLastSeen["TestPlayer:" .. KINGS_ID]
+if entry then
+    print("t=" .. T0 .. ", buffed: entry recorded (at=" .. tostring(entry.at) .. ") -- OK")
+else
+    lastSeenFail = true
+    print("FAIL: expected BuffBlessLastSeen entry after a scan while buffed, got none")
+end
+
+MOCK_TIME = T0 + 10
+MOCK_PLAYER_HAS_KINGS = false -- buff fell off; ScanUnitBuffs stops writing this key
+pcall(handler, "scan")
+entry = BuffBlessLastSeen["TestPlayer:" .. KINGS_ID]
+if entry then
+    print("t=" .. MOCK_TIME .. ", buff gone: entry still present (within TTL) -- OK")
+else
+    lastSeenFail = true
+    print("FAIL: entry was pruned too early (at t=" .. MOCK_TIME .. ", well inside the TTL window)")
+end
+
+MOCK_TIME = T0 + 10000 -- past LAST_SEEN_TTL (7200s) since the entry's last write at T0
+pcall(handler, "scan")
+entry = BuffBlessLastSeen["TestPlayer:" .. KINGS_ID]
+if not entry then
+    print("t=" .. MOCK_TIME .. ", past TTL: entry pruned -- OK")
+else
+    lastSeenFail = true
+    print("FAIL: stale entry was not pruned after exceeding LAST_SEEN_TTL")
+end
+
+if lastSeenFail then
+    print("\nRESULT (lastSeen pruning): FAIL")
+    anyError = true
+else
+    print("\nRESULT (lastSeen pruning): PASS")
+end
+
+if anyError then
+    print("\n=== OVERALL: FAIL ===")
     os.exit(1)
 else
-    print("\nRESULT: PASS (all commands executed without raising a Lua error)")
+    print("\n=== OVERALL: PASS ===")
 end

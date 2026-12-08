@@ -349,6 +349,16 @@ local function GetRoster()
 end
 
 BuffBlessLastSeen = {}
+local LAST_SEEN_TTL = 7200 -- comfortably above Greater Blessing duration (1h) so lost/expired detection still works
+
+local function PruneLastSeen()
+    local now = GetTime()
+    for key, data in pairs(BuffBlessLastSeen) do
+        if not data.at or (now - data.at) > LAST_SEEN_TTL then
+            BuffBlessLastSeen[key] = nil
+        end
+    end
+end
 
 local function ScanUnitBuffs(unit)
     local result = {}
@@ -388,6 +398,8 @@ local function GetScan(force)
     if not force and cache and cache.at and (now - cache.at) < 1 then
         return cache
     end
+
+    PruneLastSeen()
 
     local roster = GetRoster()
     local byName = {}
