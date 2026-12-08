@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.26 - 2026-12-08
+
+- Limpieza interna grande: el código, que estaba todo en un solo archivo de ~3000 líneas, ahora está dividido en `Core`, `Scan`, `Coverage`, `Sync` y `BuffBless` (interfaz y comandos), cargados en ese orden.
+- Sin cambios visibles: se verificó que todas las llamadas a la interfaz y los resultados son idénticos antes y después.
+- Si instalás a mano, copiá **todos** los archivos de la carpeta `BuffBless` (el ZIP ya los trae).
+
 ## 0.31.25 - 2026-12-08
 
 - Limpieza interna: el código que arma los iconos y colores de clase, las celdas de bendiciones y los colores dorado/gris estaba repetido en varios lugares; ahora vive en funciones compartidas. Aspecto y comportamiento idénticos (se verificó comparando todas las llamadas a la interfaz antes y después).
