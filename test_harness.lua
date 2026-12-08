@@ -184,17 +184,31 @@ BINDING_HEADER_BUFFBLESS = nil
 Minimap = NewMockFrame("Frame")
 
 ----------------------------------------------------------------------
--- Load the real addon file
+-- Load the real addon files, in the order BuffBless.toc lists them (the
+-- same order the client uses; each file gets the addon name as `...`).
 ----------------------------------------------------------------------
-local chunk, err = loadfile("BuffBless.lua")
-if not chunk then
-    print("LOAD FAILED: " .. tostring(err))
-    os.exit(1)
+local function loadAddon()
+    local toc = assert(io.open("BuffBless.toc", "rb"))
+    local text = toc:read("*a")
+    toc:close()
+    for line in text:gmatch("[^\r\n]+") do
+        if not line:find("^##") and line:find("%.lua$") then
+            local chunk, err = loadfile(line)
+            if not chunk then
+                return false, "LOAD FAILED: " .. tostring(err)
+            end
+            local ok, runErr = pcall(chunk, "BuffBless")
+            if not ok then
+                return false, "RUNTIME ERROR WHILE LOADING " .. line .. ": " .. tostring(runErr)
+            end
+        end
+    end
+    return true
 end
 
-local ok, runErr = pcall(chunk)
+local ok, runErr = loadAddon()
 if not ok then
-    print("RUNTIME ERROR WHILE LOADING FILE: " .. tostring(runErr))
+    print(runErr)
     os.exit(1)
 end
 
@@ -1068,7 +1082,7 @@ end
 
 BuffBlessDB = nil
 local framesBefore = #ALL_FRAMES
-local okReload, errReload = pcall(chunk)
+local okReload, errReload = loadAddon()
 check3(okReload, "file loads with no BuffBlessDB present", "reloading with BuffBlessDB=nil errored: " .. tostring(errReload))
 check3(BuffBlessDB == nil, "loading the file does not create BuffBlessDB (the client would discard it)", "BuffBlessDB was created at load time")
 

@@ -22,11 +22,10 @@ jobs:
 
       - name: Syntax check (Lua 5.1, same version as the WoW 3.3.5a client)
         run: |
-          lua5.1 -e 'assert(loadfile("BuffBless.lua"))'
-          lua5.1 -e 'assert(loadfile("test_harness.lua"))'
+          for f in *.lua; do lua5.1 -e "assert(loadfile('$f'))"; done
 
       - name: Lint
-        run: ./luacheck BuffBless.lua
+        run: ./luacheck .
 
       - name: Run tests against a mocked WoW API
         run: lua5.1 test_harness.lua
@@ -35,4 +34,11 @@ jobs:
         run: |
           grep -vE '^(##|\s*$)' BuffBless.toc | tr -d '\r' | while read -r f; do
             test -f "$f" || { echo "BuffBless.toc references missing file: $f"; exit 1; }
+          done
+
+      - name: Every addon .lua file is listed in the .toc
+        run: |
+          for f in *.lua; do
+            [ "$f" = "test_harness.lua" ] && continue
+            tr -d '\r' < BuffBless.toc | grep -qx "$f" || { echo "$f is not listed in BuffBless.toc (it would never load in-game)"; exit 1; }
           done

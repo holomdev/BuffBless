@@ -9,4 +9,8 @@
 ## X-Website: https://github.com/holomdev/BuffBless
 
 Bindings.xml
+Core.lua
+Scan.lua
+Coverage.lua
+Sync.lua
 BuffBless.lua

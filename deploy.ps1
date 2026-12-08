@@ -48,7 +48,11 @@ if (Test-Path $dest) {
 
 if ($Copy) {
     # Solo los archivos del addon (los que carga el .toc), no docs/, zips ni scripts.
-    $addonFiles = @("BuffBless.toc", "BuffBless.lua", "Bindings.xml", "LICENSE")
+    # Los .lua/.xml se leen del .toc para no olvidar archivos cuando se agregan.
+    $tocFiles = Get-Content (Join-Path $src "BuffBless.toc") |
+        Where-Object { $_ -and -not $_.StartsWith("#") } |
+        ForEach-Object { $_.Trim() }
+    $addonFiles = @("BuffBless.toc", "LICENSE") + $tocFiles
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     foreach ($file in $addonFiles) {
         Copy-Item -LiteralPath (Join-Path $src $file) -Destination $dest -Force

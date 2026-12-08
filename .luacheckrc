@@ -5,7 +5,7 @@ max_line_length = false -- UI code has long SetBackdrop/SetText lines
 -- Globals this addon defines on purpose (SavedVariables, slash commands,
 -- cross-file/debug handles).
 globals = {
-    "BuffBlessDB",
+    "BuffBless", "BuffBlessDB",
     "BuffBlessUI", "BuffBlessUIError", "BuffBlessLoaded",
     "BuffBlessLastSeen", "BuffBlessOthers", "BuffBlessScanCache",
     "BuffBlessSpellNameToBuff", "BuffBlessUnitNames",
