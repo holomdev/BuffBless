@@ -837,6 +837,35 @@ else
     print("\nRESULT (sync validation / non-persistence): PASS")
 end
 
+
+----------------------------------------------------------------------
+-- Credits page is text-only: no music player and no image/media assets.
+----------------------------------------------------------------------
+print("\n=== Credits is text-only (no music/media) ===")
+local creditsFail = false
+local cr = BuffBlessUI and BuffBlessUI.credits
+if not cr or not cr.title or not cr.author then
+    creditsFail = true
+    print("FAIL: credits page missing its text fields")
+elseif rawget(cr, "playButton") or rawget(cr, "stopButton") or rawget(cr, "image") or BuffBlessUI.stopChiptune then
+    creditsFail = true
+    print("FAIL: credits still has music/image widgets")
+else
+    print("credits has only title/version/author text -- OK")
+end
+for _, e in ipairs(ALL_FRAMES) do
+    if e.frame._text == "Reproducir" or e.frame._text == "Detener" then
+        creditsFail = true
+        print("FAIL: found a leftover music button: " .. e.frame._text)
+    end
+end
+if creditsFail then
+    print("\nRESULT (credits text-only): FAIL")
+    anyError = true
+else
+    print("\nRESULT (credits text-only): PASS")
+end
+
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)

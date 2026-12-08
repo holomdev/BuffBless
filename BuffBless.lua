@@ -577,9 +577,6 @@ dragBar:SetScript("OnMouseUp", FinishWindowMove)
 
 main:SetScript("OnHide", function()
     main:StopMovingOrSizing()
-    if BuffBlessUI and BuffBlessUI.stopChiptune then
-        BuffBlessUI.stopChiptune()
-    end
     if not InCombatLockdown() then
         if HideAllCastButtons then
             HideAllCastButtons()
@@ -2707,104 +2704,17 @@ local function BuildNewUI()
     local credits = NewPage()
     BuffBlessUI.credits = credits
 
-    credits.imageFrame = CreateFrame("Frame", nil, credits)
-    credits.imageFrame:SetWidth(236)
-    credits.imageFrame:SetHeight(236)
-    credits.imageFrame:SetPoint("TOPLEFT", 18, -14)
-    credits.imageFrame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    credits.imageFrame:SetBackdropColor(0.03, 0.03, 0.04, 0.9)
-    credits.imageFrame:SetBackdropBorderColor(0.55, 0.45, 0.22, 1)
-
-    credits.image = credits.imageFrame:CreateTexture(nil, "ARTWORK")
-    credits.image:SetPoint("TOPLEFT", 7, -7)
-    credits.image:SetPoint("BOTTOMRIGHT", -7, 7)
-    credits.imageLoaded = false
-
     credits.title = credits:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    credits.title:SetPoint("TOPLEFT", 278, -18)
+    credits.title:SetPoint("TOPLEFT", 18, -18)
     credits.title:SetText("Créditos")
 
     credits.version = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    credits.version:SetPoint("TOPLEFT", 278, -50)
+    credits.version:SetPoint("TOPLEFT", 18, -50)
     credits.version:SetText("BuffBless " .. ADDON_VERSION)
 
     credits.author = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    credits.author:SetPoint("TOPLEFT", 278, -78)
+    credits.author:SetPoint("TOPLEFT", 18, -78)
     credits.author:SetText("Hecho por Felposo")
-
-    credits.status = credits:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    credits.status:SetPoint("TOPLEFT", 278, -146)
-    credits.status:SetText("Detenida")
-
-    local function StopChiptune()
-        if credits.playing or credits.soundHandle then
-            if StopSound and credits.soundHandle then
-                pcall(StopSound, credits.soundHandle)
-            end
-            if StopMusic then
-                StopMusic()
-            end
-        end
-        if credits.boostedMusic and SetCVar then
-            SetCVar("Sound_MusicVolume", credits.savedMusicVolume or "0.4")
-        end
-        credits.boostedMusic = false
-        credits.savedMusicVolume = nil
-        credits.soundHandle = nil
-        credits.playing = false
-        credits.status:SetText("Detenida")
-    end
-
-    local function PlayChiptune()
-        StopChiptune()
-        local path = "Interface\\AddOns\\BuffBless\\Media\\chiptune.mp3"
-        if PlayMusic then
-            if GetCVar and SetCVar then
-                local volume = tonumber(GetCVar("Sound_MusicVolume") or "")
-                if volume and volume <= 0.001 then
-                    credits.savedMusicVolume = GetCVar("Sound_MusicVolume")
-                    credits.boostedMusic = true
-                    SetCVar("Sound_MusicVolume", "0.4")
-                end
-            end
-            PlayMusic(path)
-            credits.playing = true
-            credits.status:SetText("Reproduciendo...")
-        else
-            credits.status:SetText("No se pudo reproducir")
-        end
-    end
-
-    credits.playButton = CreateFrame("Button", nil, credits, "OptionsButtonTemplate")
-    credits.playButton:SetWidth(120)
-    credits.playButton:SetHeight(26)
-    credits.playButton:SetPoint("TOPLEFT", 278, -110)
-    credits.playButton:SetText("Reproducir")
-    credits.playButton:SetScript("OnClick", PlayChiptune)
-
-    credits.stopButton = CreateFrame("Button", nil, credits, "OptionsButtonTemplate")
-    credits.stopButton:SetWidth(100)
-    credits.stopButton:SetHeight(26)
-    credits.stopButton:SetPoint("LEFT", credits.playButton, "RIGHT", 8, 0)
-    credits.stopButton:SetText("Detener")
-    credits.stopButton:SetScript("OnClick", StopChiptune)
-
-    BuffBlessUI.stopChiptune = StopChiptune
-    credits:SetScript("OnHide", StopChiptune)
-    credits:SetScript("OnShow", function()
-        if not credits.imageLoaded then
-            credits.image:SetTexture("Interface\\AddOns\\BuffBless\\Media\\credits.tga")
-            credits.imageLoaded = true
-        end
-        credits.version:SetText("BuffBless " .. ADDON_VERSION)
-    end)
 end
 
 local ok, err = pcall(BuildNewUI)
