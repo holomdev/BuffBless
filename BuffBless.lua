@@ -934,6 +934,8 @@ local function ApplyHudPosition()
     hud:SetPoint(data.point or "TOPLEFT", UIParent, data.point or "TOPLEFT", data.x or 20, data.y or -200)
 end
 
+local UpdateMinimapButton
+
 local hudEvents = CreateFrame("Frame")
 hudEvents:RegisterEvent("ADDON_LOADED")
 hudEvents:RegisterEvent("PLAYER_LOGIN")
@@ -947,6 +949,7 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
         else
             hud:Hide()
         end
+        UpdateMinimapButton()
     elseif event == "PLAYER_REGEN_ENABLED" and not main:IsShown() then
         HideAllCastButtons()
         if castHost then
@@ -956,7 +959,7 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
 end)
 
 local minimapButton
-local function UpdateMinimapButton()
+UpdateMinimapButton = function()
     if not minimapButton then
         return
     end
@@ -3061,10 +3064,10 @@ local function HandleCommand(raw)
             Print(string.format(
                 "%s: UnitInRange=%s checked=%s spell=%s visible=%s",
                 player.name,
-                tostring(ok and inRange or "error"),
+                ok and tostring(inRange) or "error",
                 tostring(checked),
-                tostring(okSpell and spellRange or "error"),
-                tostring(okVisible and visible or "error")
+                okSpell and tostring(spellRange) or "error",
+                okVisible and tostring(visible) or "error"
             ))
         end
     elseif cmd == "debug" then

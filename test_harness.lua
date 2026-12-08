@@ -28,7 +28,7 @@ end
 
 ALL_FRAMES = {} -- records every mock frame created, so tests can locate anonymous internal frames
 local function NewMockFrame(frameType, name)
-    local f = setmetatable({ _scripts = {}, _shown = false, _events = {}, _attrs = {} }, MockFrame)
+    local f = setmetatable({ _scripts = {}, _shown = false, _events = {}, _attrs = {}, _clearCount = 0 }, MockFrame)
     if name then
         _G[name] = f
     end
@@ -57,6 +57,10 @@ frameOverrides = {
     RegisterEvent = function(self, event)
         self._events = self._events or {}
         self._events[event] = true
+        return self
+    end,
+    ClearAllPoints = function(self)
+        self._clearCount = (self._clearCount or 0) + 1
         return self
     end,
     SetAttribute = function(self, key, value)
@@ -658,6 +662,88 @@ if rowCapFail then
     anyError = true
 else
     print("\nRESULT (exceptions panel row cap): PASS")
+end
+
+----------------------------------------------------------------------
+-- #6: /buffbless range must not report "error" for a legitimate
+-- boolean false result (classic `ok and value or "error"` idiom bug).
+----------------------------------------------------------------------
+print("\n=== /buffbless range false-vs-error (#6) ===")
+local rangeFail = false
+
+local origUnitInRange, origIsSpellInRange, origUnitIsVisible = UnitInRange, IsSpellInRange, UnitIsVisible
+UnitInRange = function(...) return false end
+IsSpellInRange = function(...) return 0 end
+UnitIsVisible = function(...) return false end
+
+printed = {}
+pcall(handler, "range")
+
+local rangeLine = nil
+for _, line in ipairs(printed) do
+    if string.find(line, "UnitInRange=", 1, true) then
+        rangeLine = line
+    end
+end
+
+UnitInRange, IsSpellInRange, UnitIsVisible = origUnitInRange, origIsSpellInRange, origUnitIsVisible
+
+if not rangeLine then
+    rangeFail = true
+    print("FAIL: /buffbless range produced no UnitInRange= line to check")
+elseif string.find(rangeLine, "error", 1, true) then
+    rangeFail = true
+    print("FAIL: a legitimate false/0 result was reported as \"error\": " .. rangeLine)
+else
+    print("legitimate false results are no longer misreported as \"error\": " .. rangeLine)
+end
+
+if rangeFail then
+    print("\nRESULT (range false-vs-error): FAIL")
+    anyError = true
+else
+    print("\nRESULT (range false-vs-error): PASS")
+end
+
+----------------------------------------------------------------------
+-- #1: the minimap button's position must be restored on PLAYER_LOGIN,
+-- same as the HUD already does, not just once at file-load time
+-- (before SavedVariables are populated).
+----------------------------------------------------------------------
+print("\n=== Minimap position restored on login (#1) ===")
+local minimapLoginFail = false
+
+local hudEventsFrame = nil
+for _, entry in ipairs(ALL_FRAMES) do
+    local events = entry.frame._events
+    if events and events["ADDON_LOADED"] and events["PLAYER_LOGIN"] and events["PLAYER_REGEN_ENABLED"] then
+        hudEventsFrame = entry.frame
+    end
+end
+
+if not hudEventsFrame or not hudEventsFrame._scripts.OnEvent then
+    minimapLoginFail = true
+    print("FAIL: could not find the ADDON_LOADED/PLAYER_LOGIN event frame")
+elseif not BuffBlessMinimapButton then
+    minimapLoginFail = true
+    print("FAIL: BuffBlessMinimapButton doesn't exist (Minimap mock missing?)")
+else
+    local before = BuffBlessMinimapButton._clearCount or 0
+    hudEventsFrame._scripts.OnEvent(hudEventsFrame, "PLAYER_LOGIN")
+    local after = BuffBlessMinimapButton._clearCount or 0
+    if after > before then
+        print("PLAYER_LOGIN re-applies the minimap button position -- OK")
+    else
+        minimapLoginFail = true
+        print("FAIL: PLAYER_LOGIN did not reposition the minimap button")
+    end
+end
+
+if minimapLoginFail then
+    print("\nRESULT (minimap position on login): FAIL")
+    anyError = true
+else
+    print("\nRESULT (minimap position on login): PASS")
 end
 
 if anyError then
