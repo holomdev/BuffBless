@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.14 - 2026-12-07
+
+- "Usar último plan" ahora sí restaura el plan de antes de empezar a tocar nada, no el paso anterior al último click en "A todas".
+- El panel de Excepciones ya soporta las 40 personas que puede tener un raid en 3.3.5a (antes el cupo era 30, sin aviso).
+
 ## 0.31.13 - 2026-12-07
 
 - La tecla asignada a "Castear Buffear" ya no puede castear con datos viejos si cerrás la ventana del addon; ahora se mantiene actualizada todo el tiempo, no solo con la pestaña Buffear abierta.
