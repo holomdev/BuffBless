@@ -50,9 +50,9 @@ local function EnsureDB()
     BuffBlessDB.version = BuffBlessDB.version or 1
     BuffBlessDB.assign = BuffBlessDB.assign or {}
     BuffBlessDB.normal = BuffBlessDB.normal or {}
+    BuffBlessDB.normalLastSeen = BuffBlessDB.normalLastSeen or {}
     BuffBlessDB.prevMine = BuffBlessDB.prevMine or {}
     BuffBlessDB.hud = BuffBlessDB.hud or {}
-    BuffBlessDB.others = BuffBlessDB.others or {}
     BuffBlessDB.syncSeq = BuffBlessDB.syncSeq or 0
     if BuffBlessDB.hud.shown == nil then
         BuffBlessDB.hud.shown = true
@@ -60,6 +60,13 @@ local function EnsureDB()
 end
 
 EnsureDB()
+
+-- Cross-paladin sync cache: rebuilt entirely from live CHAT_MSG_ADDON traffic
+-- each session, so it's deliberately NOT part of BuffBlessDB/SavedVariables.
+-- Persisting it previously meant "updated" (a GetTime() timestamp, which
+-- resets near zero every session) could end up larger than the new session's
+-- current time, making PruneOthers' age check go negative and never expire it.
+BuffBlessOthers = {}
 
 local CLASS_SET = {}
 for _, class in ipairs(CLASS_ORDER) do
@@ -111,11 +118,26 @@ local function BroadcastPlan(force)
     pcall(SendAddonMessage, SYNC_PREFIX, message, channel)
 end
 
+local GetRoster
+
 local function HandleSyncMessage(message, sender)
     EnsureDB()
     local selfName = UnitName("player")
     local selfRealm = GetRealmName and GetRealmName() or ""
     if not sender or sender == selfName or sender == (selfName .. "-" .. selfRealm) then
+        return
+    end
+
+    local senderInGroup = false
+    local needle = string.lower(sender)
+    for _, player in ipairs(GetRoster()) do
+        local candidate = string.lower(player.name or "")
+        if candidate == needle or string.match(candidate, "^([^%-]+)") == needle then
+            senderInGroup = true
+            break
+        end
+    end
+    if not senderInGroup then
         return
     end
 
@@ -129,7 +151,7 @@ local function HandleSyncMessage(message, sender)
         return
     end
 
-    local existing = BuffBlessDB.others[sender]
+    local existing = BuffBlessOthers[sender]
     if existing and existing.seq and seq <= existing.seq then
         return
     end
@@ -145,7 +167,7 @@ local function HandleSyncMessage(message, sender)
 
     normalCount = math.max(0, math.min(40, tonumber(normalCount) or 0))
 
-    BuffBlessDB.others[sender] = {
+    BuffBlessOthers[sender] = {
         seq = seq,
         assign = assign,
         normalCount = normalCount,
@@ -155,11 +177,10 @@ local function HandleSyncMessage(message, sender)
 end
 
 local function PruneOthers()
-    EnsureDB()
     local now = GetTime()
-    for name, data in pairs(BuffBlessDB.others) do
+    for name, data in pairs(BuffBlessOthers) do
         if not data.updated or (now - data.updated) > 180 then
-            BuffBlessDB.others[name] = nil
+            BuffBlessOthers[name] = nil
         end
     end
 end
@@ -268,7 +289,7 @@ local function IsPlayerPaladin()
     return class == "PALADIN"
 end
 
-local function GetRoster()
+GetRoster = function()
     local roster = {}
     local numRaid = GetNumRaidMembers()
     local numParty = GetNumPartyMembers()
@@ -347,6 +368,28 @@ local function PruneLastSeen()
     end
 end
 
+local NORMAL_TTL = 86400 -- drop a normal-blessing exception once its player hasn't been seen in a day
+
+local function PruneNormal()
+    local now = GetTime()
+    for name in pairs(BuffBlessDB.normal) do
+        local seenAt = BuffBlessDB.normalLastSeen[name]
+        if not seenAt then
+            -- first time we've tracked this entry (new, or pre-existing from an
+            -- older save) -- stamp it as seen now rather than discarding it.
+            BuffBlessDB.normalLastSeen[name] = now
+        elseif (now - seenAt) > NORMAL_TTL then
+            BuffBlessDB.normal[name] = nil
+            BuffBlessDB.normalLastSeen[name] = nil
+        end
+    end
+    for name in pairs(BuffBlessDB.normalLastSeen) do
+        if not BuffBlessDB.normal[name] then
+            BuffBlessDB.normalLastSeen[name] = nil
+        end
+    end
+end
+
 local function ScanUnitBuffs(unit)
     local result = {}
     local playerName = UnitName(unit)
@@ -387,11 +430,15 @@ local function GetScan(force)
     end
 
     PruneLastSeen()
+    PruneNormal()
 
     local roster = GetRoster()
     local byName = {}
     for _, player in ipairs(roster) do
         byName[player.name] = ScanUnitBuffs(player.unit)
+        if BuffBlessDB.normal[player.name] then
+            BuffBlessDB.normalLastSeen[player.name] = now
+        end
     end
 
     BuffBlessScanCache = {
@@ -1073,7 +1120,7 @@ local function BuildPaladinRows()
             if row.isSelf then
                 row.assign = BuffBlessDB.assign or {}
             else
-                local other = BuffBlessDB.others and BuffBlessDB.others[player.name]
+                local other = BuffBlessOthers[player.name]
                 if other then
                     row.assign = other.assign or {}
                     row.hasAddon = true

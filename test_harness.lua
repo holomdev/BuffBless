@@ -746,6 +746,97 @@ else
     print("\nRESULT (minimap position on login): PASS")
 end
 
+----------------------------------------------------------------------
+-- #7: BuffBlessDB.normal exceptions must be pruned once their player
+-- hasn't been seen in the roster for a long time, not kept forever.
+----------------------------------------------------------------------
+print("\n=== BuffBlessDB.normal pruning (#7) ===")
+local normalPruneFail = false
+
+MOCK_RAID_SIZE = 2 -- roster: Raider1, Raider2
+BuffBlessDB.normal["Raider1"] = KINGS_ID
+BuffBlessDB.normalLastSeen["Raider1"] = nil -- simulate a pre-existing entry with no tracked timestamp yet
+
+if not BuffBlessMainFrame._shown then
+    pcall(handler, "")
+end
+MOCK_TIME = 3000000
+pcall(handler, "scan")
+
+if BuffBlessDB.normal["Raider1"] == KINGS_ID and BuffBlessDB.normalLastSeen["Raider1"] == MOCK_TIME then
+    print("new/untracked exception got stamped instead of deleted -- OK")
+else
+    normalPruneFail = true
+    print(string.format(
+        "FAIL: expected normal.Raider1=%s and normalLastSeen.Raider1=%s, got normal=%s lastSeen=%s",
+        tostring(KINGS_ID), tostring(MOCK_TIME), tostring(BuffBlessDB.normal["Raider1"]), tostring(BuffBlessDB.normalLastSeen["Raider1"])
+    ))
+end
+
+MOCK_RAID_SIZE = 0 -- Raider1 leaves the group entirely (and never comes back)
+MOCK_TIME = MOCK_TIME + 90000 -- past the 86400s TTL since Raider1 was last stamped
+pcall(handler, "scan")
+
+if BuffBlessDB.normal["Raider1"] == nil and BuffBlessDB.normalLastSeen["Raider1"] == nil then
+    print("stale exception pruned after exceeding the TTL -- OK")
+else
+    normalPruneFail = true
+    print("FAIL: BuffBlessDB.normal.Raider1 was not pruned after exceeding the TTL")
+end
+
+if normalPruneFail then
+    print("\nRESULT (BuffBlessDB.normal pruning): FAIL")
+    anyError = true
+else
+    print("\nRESULT (BuffBlessDB.normal pruning): PASS")
+end
+
+----------------------------------------------------------------------
+-- #10: cross-paladin sync must (a) not persist in SavedVariables and
+-- (b) reject messages from a sender who isn't in the current group.
+----------------------------------------------------------------------
+print("\n=== Sync validation / non-persistence (#10) ===")
+local syncFail = false
+
+if BuffBlessDB.others ~= nil then
+    syncFail = true
+    print("FAIL: BuffBlessDB.others still exists (should be a separate non-persisted table)")
+elseif type(BuffBlessOthers) ~= "table" then
+    syncFail = true
+    print("FAIL: BuffBlessOthers global doesn't exist")
+else
+    print("others-cache lives outside BuffBlessDB/SavedVariables -- OK")
+end
+
+MOCK_RAID_SIZE = 2 -- roster: Raider1, Raider2 (Raider1 is a legitimate in-group sender)
+BuffBlessOthers["FakeSender"] = nil
+BuffBlessOthers["Raider1"] = nil
+
+BuffBlessSyncEvents:GetScript("OnEvent")(BuffBlessSyncEvents, "CHAT_MSG_ADDON", "BuffBless", "v1;1;PALADIN=3;0", "RAID", "FakeSender")
+BuffBlessSyncEvents:GetScript("OnEvent")(BuffBlessSyncEvents, "CHAT_MSG_ADDON", "BuffBless", "v1;1;PALADIN=3;0", "RAID", "Raider1")
+
+if BuffBlessOthers["FakeSender"] ~= nil then
+    syncFail = true
+    print("FAIL: accepted a sync message from a sender not in the current group")
+else
+    print("message from a non-group sender was rejected -- OK")
+end
+
+if BuffBlessOthers["Raider1"] and BuffBlessOthers["Raider1"].assign and BuffBlessOthers["Raider1"].assign.PALADIN == 3 then
+    print("message from a legitimate in-group sender was accepted -- OK")
+else
+    syncFail = true
+    print("FAIL: a message from a real group member (Raider1) was not accepted")
+end
+MOCK_RAID_SIZE = 0
+
+if syncFail then
+    print("\nRESULT (sync validation / non-persistence): FAIL")
+    anyError = true
+else
+    print("\nRESULT (sync validation / non-persistence): PASS")
+end
+
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)
