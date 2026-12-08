@@ -20,11 +20,13 @@ MockFrame.__index = function(t, k)
     end
 end
 
+ALL_FRAMES = {} -- records every mock frame created, so tests can locate anonymous internal frames
 local function NewMockFrame(frameType, name)
     local f = setmetatable({ _scripts = {}, _shown = false }, MockFrame)
     if name then
         _G[name] = f
     end
+    ALL_FRAMES[#ALL_FRAMES + 1] = { frame = f, frameType = frameType, name = name }
     return f
 end
 
@@ -114,6 +116,9 @@ InCombatLockdown = function() return false end
 
 -- Globals referenced but not relevant to slash-command logic
 BINDING_HEADER_BUFFBLESS = nil
+
+-- Needed so the addon's `if Minimap then ... end` minimap-button setup actually runs.
+Minimap = NewMockFrame("Frame")
 
 ----------------------------------------------------------------------
 -- Load the real addon file
@@ -230,6 +235,71 @@ if lastSeenFail then
     anyError = true
 else
     print("\nRESULT (lastSeen pruning): PASS")
+end
+
+----------------------------------------------------------------------
+-- AfterFrame shared-slot bug: two independent "run next frame" requests
+-- queued in the same tick must BOTH run, not just the last one queued.
+----------------------------------------------------------------------
+print("\n=== AfterFrame queueing (two concurrent deferred callbacks) ===")
+local afterFrameFail = false
+
+if not BuffBlessHud or not BuffBlessHud.button or not BuffBlessHud.button._scripts.OnDragStop then
+    afterFrameFail = true
+    print("FAIL: could not find BuffBlessHud.button OnDragStop handler")
+end
+if not BuffBlessMinimapButton or not BuffBlessMinimapButton._scripts.OnDragStop then
+    afterFrameFail = true
+    print("FAIL: could not find BuffBlessMinimapButton OnDragStop handler")
+end
+
+if not afterFrameFail then
+    local framesBefore = #ALL_FRAMES
+
+    -- Simulate: hud drag ends, then (same tick) minimap button drag ends too.
+    BuffBlessHud.button._scripts.OnDragStop()
+    BuffBlessMinimapButton.justMoved = true -- OnDragStart's OnUpdate would have set this while dragging
+    BuffBlessMinimapButton._scripts.OnDragStop(BuffBlessMinimapButton)
+
+    if BuffBlessHud.justMoved ~= true or BuffBlessMinimapButton.justMoved ~= true then
+        afterFrameFail = true
+        print("FAIL: justMoved flags should still be true before the deferred frame runs")
+    else
+        print("before deferred tick: both justMoved flags still true -- OK")
+    end
+
+    -- Locate the lazily-created internal "run next frame" frame among the new ones.
+    local afterFrameMock = nil
+    for i = framesBefore + 1, #ALL_FRAMES do
+        local entry = ALL_FRAMES[i]
+        if entry.frameType == "Frame" and entry.name == nil and entry.frame._scripts.OnUpdate then
+            afterFrameMock = entry.frame
+        end
+    end
+
+    if not afterFrameMock then
+        afterFrameFail = true
+        print("FAIL: could not locate AfterFrame's internal frame")
+    else
+        afterFrameMock._scripts.OnUpdate(afterFrameMock) -- simulate the next frame tick
+
+        if BuffBlessHud.justMoved == false and BuffBlessMinimapButton.justMoved == false then
+            print("after deferred tick: both justMoved flags reset to false -- OK (both callbacks ran)")
+        else
+            afterFrameFail = true
+            print(string.format(
+                "FAIL: expected both callbacks to run; hud.justMoved=%s minimap.justMoved=%s",
+                tostring(BuffBlessHud.justMoved), tostring(BuffBlessMinimapButton.justMoved)
+            ))
+        end
+    end
+end
+
+if afterFrameFail then
+    print("\nRESULT (AfterFrame queueing): FAIL")
+    anyError = true
+else
+    print("\nRESULT (AfterFrame queueing): PASS")
 end
 
 if anyError then

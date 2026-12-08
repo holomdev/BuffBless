@@ -577,18 +577,18 @@ if RegisterStateDriver then
 end
 
 local afterFrame
-local afterFrameCallback
+local afterFrameQueue = {}
 AfterFrame = function(callback)
-    afterFrameCallback = callback
+    afterFrameQueue[#afterFrameQueue + 1] = callback
     if not afterFrame then
         afterFrame = CreateFrame("Frame")
         afterFrame:Hide()
         afterFrame:SetScript("OnUpdate", function(self)
             self:Hide()
-            local pending = afterFrameCallback
-            afterFrameCallback = nil
-            if pending then
-                pending()
+            local pending = afterFrameQueue
+            afterFrameQueue = {}
+            for _, fn in ipairs(pending) do
+                fn()
             end
         end)
     end
