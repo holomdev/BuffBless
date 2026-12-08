@@ -525,20 +525,25 @@ mainHeader:SetWidth(425)
 mainHeader:SetHeight(64)
 mainHeader:SetPoint("TOP", 0, 12)
 
+-- Flat dark box with the tooltip border; shared by panels, cells and buttons.
+local function ApplyBox(frame, tileSize, edgeSize, inset, bg, border)
+    frame:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = tileSize,
+        edgeSize = edgeSize,
+        insets = { left = inset, right = inset, top = inset, bottom = inset },
+    })
+    frame:SetBackdropColor(unpack(bg))
+    frame:SetBackdropBorderColor(unpack(border))
+end
+
 local contentPanel = CreateFrame("Frame", nil, main)
 contentPanel:SetPoint("TOPLEFT", 16, -88)
 contentPanel:SetPoint("BOTTOMRIGHT", -16, 16)
 contentPanel:SetFrameLevel(main:GetFrameLevel())
-contentPanel:SetBackdrop({
-    bgFile = "Interface\\Buttons\\WHITE8X8",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    tile = true,
-    tileSize = 16,
-    edgeSize = 12,
-    insets = { left = 4, right = 4, top = 4, bottom = 4 },
-})
-contentPanel:SetBackdropColor(0, 0, 0, 0.5)
-contentPanel:SetBackdropBorderColor(0.15, 0.15, 0.18, 1)
+ApplyBox(contentPanel, 16, 12, 4, { 0, 0, 0, 0.5 }, { 0.15, 0.15, 0.18, 1 })
 
 -- Solo se arrastra desde la barra de título, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
@@ -1195,16 +1200,7 @@ local function BuildNewUI()
     part.primary:SetPoint("TOPLEFT", 6, -4)
     part.primary:SetPoint("TOPRIGHT", -6, -4)
     part.primary:SetHeight(96)
-    part.primary:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 16,
-        edgeSize = 14,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    part.primary:SetBackdropColor(0.08, 0.07, 0.05, 1)
-    part.primary:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    ApplyBox(part.primary, 16, 14, 4, { 0.08, 0.07, 0.05, 1 }, { 0.85, 0.65, 0.2, 1 })
 
     part.primary.icon = part.primary:CreateTexture(nil, "ARTWORK")
     part.primary.icon:SetWidth(44)
@@ -1237,16 +1233,7 @@ local function BuildNewUI()
     part.cast:SetPoint("CENTER", castHost, "CENTER")
     part.cast:SetFrameStrata("DIALOG")
     part.cast:SetFrameLevel(100)
-    part.cast:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 8,
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    part.cast:SetBackdropColor(0.2, 0.16, 0.06, 1)
-    part.cast:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    ApplyBox(part.cast, 8, 12, 3, { 0.2, 0.16, 0.06, 1 }, { 0.85, 0.65, 0.2, 1 })
     part.cast:RegisterForClicks("LeftButtonUp")
     part.cast:SetAttribute("type", "spell")
     part.cast.label = part.cast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -2199,16 +2186,7 @@ local function BuildNewUI()
             cell:SetWidth(28)
             cell:SetHeight(26)
             cell:SetPoint("LEFT", 396 + (slotIndex - 1) * 50, 0)
-            cell:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8X8",
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                tile = true,
-                tileSize = 8,
-                edgeSize = 12,
-                insets = { left = 2, right = 2, top = 2, bottom = 2 },
-            })
-            cell:SetBackdropColor(0.05, 0.05, 0.07, 1)
-            cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+            ApplyBox(cell, 8, 12, 2, { 0.05, 0.05, 0.07, 1 }, { 0.3, 0.3, 0.35, 1 })
 
             cell.icon = cell:CreateTexture(nil, "ARTWORK")
             cell.icon:SetWidth(20)
@@ -2274,16 +2252,7 @@ local function BuildNewUI()
     local normalPanel = CreateFrame("Frame", nil, plan)
     normalPanel:SetAllPoints(plan)
     normalPanel:SetFrameLevel(plan:GetFrameLevel() + 5)
-    normalPanel:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 16,
-        edgeSize = 12,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    normalPanel:SetBackdropColor(0.05, 0.05, 0.06, 0.97)
-    normalPanel:SetBackdropBorderColor(0.4, 0.35, 0.2, 1)
+    ApplyBox(normalPanel, 16, 12, 4, { 0.05, 0.05, 0.06, 0.97 }, { 0.4, 0.35, 0.2, 1 })
     normalPanel:Hide()
     plan.normalPanel = normalPanel
 
@@ -2331,16 +2300,7 @@ local function BuildNewUI()
             cell:SetWidth(24)
             cell:SetHeight(24)
             cell:SetPoint("LEFT", 380 + (slotIndex - 1) * 32, 0)
-            cell:SetBackdrop({
-                bgFile = "Interface\\Buttons\\WHITE8X8",
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                tile = true,
-                tileSize = 8,
-                edgeSize = 12,
-                insets = { left = 2, right = 2, top = 2, bottom = 2 },
-            })
-            cell:SetBackdropColor(0.05, 0.05, 0.07, 1)
-            cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+            ApplyBox(cell, 8, 12, 2, { 0.05, 0.05, 0.07, 1 }, { 0.3, 0.3, 0.35, 1 })
 
             cell.icon = cell:CreateTexture(nil, "ARTWORK")
             cell.icon:SetWidth(18)

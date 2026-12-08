@@ -63,6 +63,9 @@ frameOverrides = {
         if not p then return nil end
         return p[1], p[2], p[3], p[4], p[5]
     end,
+    SetBackdrop = function(self, bd) self._backdrop = bd; return self end,
+    SetBackdropColor = function(self, ...) self._bdColor = { ... }; return self end,
+    SetBackdropBorderColor = function(self, ...) self._bdBorder = { ... }; return self end,
     SetText = function(self, text) self._text = text; return self end,
     GetText = function(self) return self._text end,
     RegisterEvent = function(self, event)
@@ -1106,6 +1109,32 @@ if loadFail then
     anyError = true
 else
     print("\nRESULT (EnsureDB load order): PASS")
+end
+
+----------------------------------------------------------------------
+-- ApplyBox helper: the cast button keeps its exact flat-dark/tooltip-border
+-- look (verified identical to the previous inline SetBackdrop blocks).
+----------------------------------------------------------------------
+print("\n=== ApplyBox backdrop helper ===")
+local boxFail = false
+local cast = BuffBlessPartCast
+local bd, col, border = rawget(cast, "_backdrop"), rawget(cast, "_bdColor"), rawget(cast, "_bdBorder")
+local okBox = bd and bd.tile == true and bd.tileSize == 8 and bd.edgeSize == 12
+    and bd.insets and bd.insets.left == 3 and bd.insets.right == 3 and bd.insets.top == 3 and bd.insets.bottom == 3
+    and col and col[1] == 0.2 and col[4] == 1
+    and border and border[1] == 0.85 and border[2] == 0.65 and border[3] == 0.2
+    and type(bd.bgFile) == "string" and type(bd.edgeFile) == "string"
+if okBox then
+    print("cast button backdrop has the expected size/insets/colors -- OK")
+else
+    boxFail = true
+    print("FAIL: cast button backdrop doesn't match the expected values")
+end
+if boxFail then
+    print("\nRESULT (ApplyBox backdrop helper): FAIL")
+    anyError = true
+else
+    print("\nRESULT (ApplyBox backdrop helper): PASS")
 end
 if anyError then
     print("\n=== OVERALL: FAIL ===")
