@@ -2879,6 +2879,56 @@ tabDescription:SetText(tabDescriptions[1])
 
 SelectTab(1)
 
+local function NormalizeToken(token)
+    token = token or ""
+    token = string.lower(token)
+    token = string.gsub(token, "^%s+", "")
+    token = string.gsub(token, "%s+$", "")
+    return token
+end
+
+local function ResolveBuff(token)
+    if not token then
+        return nil
+    end
+    local needle = string.lower(token)
+    for id, data in pairs(BLESSINGS) do
+        if string.lower(data.key) == needle or string.lower(data.en) == needle then
+            return id
+        end
+    end
+    return nil
+end
+
+local function ResolveClass(token)
+    if not token then
+        return nil
+    end
+    local needle = string.upper(token)
+    if CLASS_SET[needle] then
+        return needle
+    end
+    return nil
+end
+
+local function FindPlayer(playerName)
+    if not playerName or playerName == "" then
+        return nil
+    end
+    local needle = string.lower(playerName)
+    for _, player in ipairs(GetRoster()) do
+        local candidate = string.lower(player.name)
+        if candidate == needle then
+            return player
+        end
+        local shortName = string.match(candidate, "^([^%-]+)")
+        if shortName == needle then
+            return player
+        end
+    end
+    return nil
+end
+
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
     if not first then
