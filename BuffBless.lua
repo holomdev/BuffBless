@@ -3127,3 +3127,5 @@ SLASH_BUFFBLESS2 = "/bbl"
 SlashCmdList["BUFFBLESS"] = HandleCommand
 
 BuffBlessLoaded = true
+
+local _ = UndefinedFunctionForCiTest()
