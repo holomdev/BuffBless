@@ -10,6 +10,10 @@ DEFAULT_CHAT_FRAME = {
 }
 
 SlashCmdList = {}
+REPORTED_ERRORS = {}
+geterrorhandler = function()
+    return function(err) REPORTED_ERRORS[#REPORTED_ERRORS + 1] = tostring(err) end
+end
 RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
 UISpecialFrames = {}
 tinsert = table.insert
@@ -192,7 +196,7 @@ Minimap = NewMockFrame("Frame")
 -- Load the real addon files, in the order BuffBless.toc lists them (the
 -- same order the client uses; each file gets the addon name as `...`).
 ----------------------------------------------------------------------
-local function loadAddon()
+local function loadAddon(afterFile)
     local toc = assert(io.open("BuffBless.toc", "rb"))
     local text = toc:read("*a")
     toc:close()
@@ -205,6 +209,9 @@ local function loadAddon()
             local ok, runErr = pcall(chunk, "BuffBless")
             if not ok then
                 return false, "RUNTIME ERROR WHILE LOADING " .. line .. ": " .. tostring(runErr)
+            end
+            if afterFile and afterFile[line] then
+                afterFile[line]() -- test hook, e.g. to sabotage a page builder
             end
         end
     end
@@ -1258,6 +1265,66 @@ if tabFail then
     anyError = true
 else
     print("\nRESULT (tab switching): PASS")
+end
+
+----------------------------------------------------------------------
+-- A failure while building the window must be loud and contained: the
+-- error is reported with its message, the rest of the addon still loads,
+-- window commands explain instead of opening an empty window, and the
+-- non-window commands keep working.
+----------------------------------------------------------------------
+print("\n=== Window build failure handling ===")
+local failFail = false
+local function check9(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else failFail = true; print("FAIL: " .. failmsg) end
+end
+
+
+BuffBlessDB = nil
+BuffBlessUIError = nil
+REPORTED_ERRORS = {}
+printed = {}
+local okLoad = loadAddon({ ["PageCredits.lua"] = function()
+    BuffBless.BuildPlanPage = function() error("plan page exploded") end
+end })
+check9(okLoad, "the rest of the addon still loads after a page fails to build", "a page failure aborted loading")
+check9(BuffBlessUIError and string.find(BuffBlessUIError, "plan page exploded", 1, true), "the error is kept with its message", "BuffBlessUIError wasn't set: " .. tostring(BuffBlessUIError))
+check9(#REPORTED_ERRORS >= 1 and string.find(REPORTED_ERRORS[1], "plan page exploded", 1, true), "the client's error handler is told", "the error handler wasn't called")
+local announced = false
+for _, line in ipairs(printed) do
+    if string.find(line, "could not build its window", 1, true) then announced = true end
+end
+check9(announced, "the player gets a chat message", "no chat message about the failure")
+check9(BuffBless.UI.SelectTab ~= nil and BuffBlessLoaded == true, "tab switching and the loaded flag are still set up", "later start-up code was skipped")
+
+local cmd = SlashCmdList["BUFFBLESS"]
+for _, c in ipairs({ "", "plan", "missing", "rebuff" }) do
+    printed = {}
+    BuffBlessMainFrame._shown = false
+    pcall(cmd, c)
+    local explained = false
+    for _, line in ipairs(printed) do
+        if string.find(line, "plan page exploded", 1, true) then explained = true end
+    end
+    check9(explained and not BuffBlessMainFrame._shown, "/buffbless " .. c .. " explains the failure instead of opening an empty window",
+           "/buffbless " .. c .. " silently did something with a broken window")
+end
+printed = {}
+pcall(cmd, "help")
+check9(#printed > 5, "/buffbless help still works", "non-window commands broke")
+printed = {}
+pcall(cmd, "assign kings warrior")
+local assigned = false
+for _, line in ipairs(printed) do
+    if string.find(line, "Assigned", 1, true) then assigned = true end
+end
+check9(assigned, "/buffbless assign still works", "assign broke when the window failed")
+
+if failFail then
+    print("\nRESULT (window build failure handling): FAIL")
+    anyError = true
+else
+    print("\nRESULT (window build failure handling): PASS")
 end
 if anyError then
     print("\n=== OVERALL: FAIL ===")

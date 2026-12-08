@@ -125,11 +125,22 @@ local function HandleNormal(rest)
     end
 end
 
+-- Commands that open or switch the window; they can't work if it failed to build.
+local NEEDS_WINDOW = {
+    [""] = true, normals = true, paladins = true, buffers = true, casters = true,
+    rebuff = true, board = true, plan = true, missing = true,
+}
+
 local function HandleCommand(raw)
     EnsureDB()
     local cmd, rest = string.match(raw or "", "^(%S*)%s*(.*)$")
     cmd = NormalizeToken(cmd)
     rest = rest or ""
+
+    if BuffBlessUIError and NEEDS_WINDOW[cmd] then
+        Print("The window failed to load, so this command is unavailable: " .. BuffBlessUIError)
+        return
+    end
 
     if cmd == "" then
         if main:IsShown() then
@@ -189,16 +200,14 @@ local function HandleCommand(raw)
     elseif cmd == "range" then
         local spellName = GetSpellInfo(20217)
         for _, player in ipairs(GetRoster()) do
-            local okRange, inRange, checked = pcall(UnitInRange, player.unit)
-            local okSpell, spellRange = pcall(IsSpellInRange, spellName, player.unit)
-            local okVisible, visible = pcall(UnitIsVisible, player.unit)
+            local inRange, checked = UnitInRange(player.unit)
             Print(string.format(
                 "%s: UnitInRange=%s checked=%s spell=%s visible=%s",
                 player.name,
-                okRange and tostring(inRange) or "error",
+                tostring(inRange),
                 tostring(checked),
-                okSpell and tostring(spellRange) or "error",
-                okVisible and tostring(visible) or "error"
+                tostring(IsSpellInRange(spellName, player.unit)),
+                tostring(UnitIsVisible(player.unit))
             ))
         end
     elseif cmd == "debug" then

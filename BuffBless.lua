@@ -29,16 +29,28 @@ local tabDescriptions = {
 local tabButtons = {}
 local tabDescription
 
-local ok, err = pcall(BuildNewUI)
-if not ok then
-    BuffBlessUIError = tostring(err)
-    Print("|cffff5555BuffBless UI error:|r " .. BuffBlessUIError)
-else
-    local okHud, errHud = pcall(UpdateHUD)
-    if not okHud then
-        BuffBlessUIError = tostring(errHud)
-        Print("|cffff5555BuffBless HUD error:|r " .. BuffBlessUIError)
+-- Run a start-up step so that a failure can't abort the rest of the file (the
+-- tab buttons and BuffBlessLoaded below). On failure the error is kept for the
+-- HUD and the commands to show, handed to the client's error handler (so it
+-- shows with file and line like any Lua error), and announced in chat.
+local function Guarded(label, fn)
+    local ok = xpcall(fn, function(err)
+        BuffBlessUIError = label .. ": " .. tostring(err)
+        local report = geterrorhandler and geterrorhandler()
+        if report then
+            report(err)
+        end
+        return err
+    end)
+    if not ok then
+        Print("|cffff5555BuffBless could not build its window|r (" .. BuffBlessUIError .. "). "
+            .. "Window commands are disabled; please report it at github.com/holomdev/BuffBless/issues")
     end
+    return ok
+end
+
+if Guarded("UI", BuildNewUI) then
+    Guarded("HUD", UpdateHUD)
 end
 
 UI.HideAllCastButtons = function()
@@ -52,9 +64,8 @@ end
 
 UI.SelectTab = function(index, showMain)
     if not BuffBlessUI or not BuffBlessUI.part or not BuffBlessUI.plan or not BuffBlessUI.raid or not BuffBlessUI.credits then
-        if showMain then
-            main:Show()
-        end
+        -- A half-built window is worse than none: say why instead of showing it.
+        Print("The window is not available" .. (BuffBlessUIError and (": " .. BuffBlessUIError) or "."))
         return
     end
     UI.activeTab = index

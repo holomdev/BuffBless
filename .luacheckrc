@@ -27,7 +27,7 @@ read_globals = {
     "GetRealmName", "GetNumRaidMembers", "GetNumPartyMembers", "GetRaidRosterInfo",
     "GetSpellInfo", "IsSpellKnown", "IsSpellInRange", "GetItemCount", "GetBindingKey",
     "SendAddonMessage", "RegisterAddonMessagePrefix", "RegisterStateDriver",
-    "SetCVar", "GetCVar", "UnitInBattleground",
+    "SetCVar", "GetCVar", "UnitInBattleground", "geterrorhandler",
 }
 
 -- The harness mocks the whole WoW API and pokes at addon internals; it is run,

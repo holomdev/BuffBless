@@ -107,13 +107,7 @@ hud.button:SetScript("OnLeave", function()
 end)
 
 OpenMyPart = function()
-    if UI.SelectTab then
-        local ok = pcall(UI.SelectTab, 1, true)
-        if ok then
-            return
-        end
-    end
-    main:Show()
+    UI.SelectTab(1, true)
 end
 
 local function UpdateHUD()

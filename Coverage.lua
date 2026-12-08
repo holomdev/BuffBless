@@ -14,27 +14,18 @@ local function IsOutOfRange(player, id)
     if buff and IsSpellInRange then
         local spellNames = { buff.greaterName, buff.normalName }
         for _, spellName in ipairs(spellNames) do
-            if spellName then
-                local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
-                if ok and inRange == 0 then
-                    return true
-                end
+            if spellName and IsSpellInRange(spellName, player.unit) == 0 then
+                return true
             end
         end
     end
 
-    if UnitInRange then
-        local ok, inRange = pcall(UnitInRange, player.unit)
-        if ok and inRange == false then
-            return true
-        end
+    if UnitInRange and UnitInRange(player.unit) == false then
+        return true
     end
 
-    if UnitIsVisible then
-        local ok, visible = pcall(UnitIsVisible, player.unit)
-        if ok and not visible then
-            return true
-        end
+    if UnitIsVisible and not UnitIsVisible(player.unit) then
+        return true
     end
 
     return false
