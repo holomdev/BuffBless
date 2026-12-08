@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.13 - 2026-12-07
+
+- La tecla asignada a "Castear Buffear" ya no puede castear con datos viejos si cerrás la ventana del addon; ahora se mantiene actualizada todo el tiempo, no solo con la pestaña Buffear abierta.
+- Las pestañas Buffear y Raid ya no se contradicen: si a alguien le falta la bendición mayor pero tiene la menor, ambas lo muestran como pendiente.
+
 ## 0.31.12 - 2026-12-07
 
 - El número de versión que ves en el addon ahora sale directo del instalador, no de un valor copiado a mano (menos riesgo de que quede desactualizado).
