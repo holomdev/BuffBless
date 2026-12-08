@@ -381,6 +381,56 @@ else
     print("\nRESULT (IsOutOfRange/GetItemCount perf): PASS")
 end
 
+----------------------------------------------------------------------
+-- #7: BuffBlessDB.mine was removed as a duplicate of BuffBlessDB.assign.
+-- Confirm the plan-cell click path writes only .assign, and that .mine
+-- never comes back (e.g. via EnsureDB on a fresh load).
+----------------------------------------------------------------------
+print("\n=== BuffBlessDB.mine/.assign consolidation ===")
+local mineFail = false
+
+if BuffBlessDB.mine ~= nil then
+    mineFail = true
+    print("FAIL: BuffBlessDB.mine should no longer exist, found: " .. tostring(BuffBlessDB.mine))
+else
+    print("BuffBlessDB.mine is nil -- OK")
+end
+
+local paladinRow = BuffBlessUI and BuffBlessUI.plan and BuffBlessUI.plan.rows and BuffBlessUI.plan.rows.PALADIN
+local kingsCell = paladinRow and paladinRow.cells and paladinRow.cells[KINGS_ID]
+if not kingsCell or not kingsCell._scripts.OnClick then
+    mineFail = true
+    print("FAIL: could not find the Paladin/Kings plan cell to click-test")
+else
+    -- "assign kings paladin" above already set BuffBlessDB.assign.PALADIN = KINGS_ID.
+    -- Clicking the same cell again should toggle it off (and only touch .assign).
+    kingsCell._scripts.OnClick()
+    if BuffBlessDB.assign.PALADIN ~= nil then
+        mineFail = true
+        print("FAIL: expected clicking the already-selected cell to clear the assignment, got " .. tostring(BuffBlessDB.assign.PALADIN))
+    elseif BuffBlessDB.mine ~= nil then
+        mineFail = true
+        print("FAIL: plan-cell click resurrected BuffBlessDB.mine")
+    else
+        print("plan-cell click toggled BuffBlessDB.assign.PALADIN off, .mine still absent -- OK")
+    end
+
+    kingsCell._scripts.OnClick() -- click again: re-select it
+    if BuffBlessDB.assign.PALADIN == KINGS_ID and BuffBlessDB.mine == nil then
+        print("plan-cell click toggled BuffBlessDB.assign.PALADIN back on, .mine still absent -- OK")
+    else
+        mineFail = true
+        print("FAIL: re-clicking the cell didn't restore the assignment correctly")
+    end
+end
+
+if mineFail then
+    print("\nRESULT (mine/assign consolidation): FAIL")
+    anyError = true
+else
+    print("\nRESULT (mine/assign consolidation): PASS")
+end
+
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)

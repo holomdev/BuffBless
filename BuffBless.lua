@@ -50,21 +50,7 @@ local function EnsureDB()
     BuffBlessDB.version = BuffBlessDB.version or 1
     BuffBlessDB.assign = BuffBlessDB.assign or {}
     BuffBlessDB.normal = BuffBlessDB.normal or {}
-    BuffBlessDB.mine = BuffBlessDB.mine or {}
     BuffBlessDB.prevMine = BuffBlessDB.prevMine or {}
-    if not BuffBlessDB.mineMigrated then
-        local hasMine = false
-        for _ in pairs(BuffBlessDB.mine) do
-            hasMine = true
-            break
-        end
-        if not hasMine then
-            for class, id in pairs(BuffBlessDB.assign or {}) do
-                BuffBlessDB.mine[class] = id
-            end
-        end
-        BuffBlessDB.mineMigrated = true
-    end
     BuffBlessDB.hud = BuffBlessDB.hud or {}
     BuffBlessDB.others = BuffBlessDB.others or {}
     BuffBlessDB.syncSeq = BuffBlessDB.syncSeq or 0
@@ -1053,33 +1039,6 @@ if Minimap then
     UpdateMinimapButton()
 end
 
-local CLASS_SHORT = {
-    WARRIOR = "Gue",
-    PALADIN = "Pal",
-    PRIEST = "Sac",
-    DRUID = "Dru",
-    DEATHKNIGHT = "DK",
-    HUNTER = "Caz",
-    MAGE = "Mag",
-    WARLOCK = "Bru",
-    SHAMAN = "Cha",
-    ROGUE = "Pic",
-}
-
-local function FormatAssignments(assign)
-    local parts = {}
-    for _, class in ipairs(CLASS_ORDER) do
-        local id = assign and assign[class]
-        if id then
-            parts[#parts + 1] = (CLASS_SHORT[class] or class) .. ":" .. BLESSINGS[id].label
-        end
-    end
-    if #parts == 0 then
-        return "sin superiores"
-    end
-    return table.concat(parts, " · ")
-end
-
 local function FormatBuffCounts(counts)
     local parts = {}
     for _, id in ipairs(BUFF_ORDER) do
@@ -1164,24 +1123,6 @@ local function FormatPaladinSummary(row)
 
     local text = FormatBuffCounts(row.castCounts)
     return text ~= "" and ("Sin addon · " .. text) or "Sin addon · sin buffs vistos"
-end
-
-local function CountConflicts(rows)
-    local counts = {}
-    for _, row in ipairs(rows) do
-        for class, id in pairs(row.assign or {}) do
-            local key = class .. ":" .. id
-            counts[key] = (counts[key] or 0) + 1
-        end
-    end
-
-    local conflicts = 0
-    for _, count in pairs(counts) do
-        if count > 1 then
-            conflicts = conflicts + 1
-        end
-    end
-    return conflicts
 end
 
 local function BuildNewUI()
@@ -1484,7 +1425,7 @@ local function BuildNewUI()
         local tasks = {}
 
         for _, class in ipairs(CLASS_ORDER) do
-            local id = BuffBlessDB.mine[class]
+            local id = BuffBlessDB.assign[class]
             if id then
                 local total = 0
                 local count = 0
@@ -2077,13 +2018,11 @@ local function BuildNewUI()
         button:SetPoint("TOPLEFT", 70 + (index - 1) * 86, -24)
         button:SetText(BLESSINGS[buffId].label)
         button:SetScript("OnClick", function()
-            local current = BuffBlessDB.mine
             BuffBlessDB.prevMine = {}
-            for class, value in pairs(current) do
+            for class, value in pairs(BuffBlessDB.assign) do
                 BuffBlessDB.prevMine[class] = value
             end
             for _, class in ipairs(CLASS_ORDER) do
-                BuffBlessDB.mine[class] = buffId
                 BuffBlessDB.assign[class] = buffId
             end
             plan.lastAllId = buffId
@@ -2178,11 +2117,9 @@ local function BuildNewUI()
             cell.icon:SetTexture(BLESSINGS[buffId].icon)
 
             cell:SetScript("OnClick", function()
-                if BuffBlessDB.mine[classToken] == buffId then
-                    BuffBlessDB.mine[classToken] = nil
+                if BuffBlessDB.assign[classToken] == buffId then
                     BuffBlessDB.assign[classToken] = nil
                 else
-                    BuffBlessDB.mine[classToken] = buffId
                     BuffBlessDB.assign[classToken] = buffId
                 end
                 BroadcastPlan(true)
@@ -2212,12 +2149,8 @@ local function BuildNewUI()
     plan.lastButton:SetPoint("BOTTOMLEFT", 10, 8)
     plan.lastButton:SetText("Usar último plan")
     plan.lastButton:SetScript("OnClick", function()
-        BuffBlessDB.mine = {}
-        for class, value in pairs(BuffBlessDB.prevMine or {}) do
-            BuffBlessDB.mine[class] = value
-        end
         BuffBlessDB.assign = {}
-        for class, value in pairs(BuffBlessDB.mine) do
+        for class, value in pairs(BuffBlessDB.prevMine or {}) do
             BuffBlessDB.assign[class] = value
         end
         BroadcastPlan(true)
@@ -2432,7 +2365,7 @@ local function BuildNewUI()
         end
 
         for _, class in ipairs(CLASS_ORDER) do
-            local selectedId = BuffBlessDB.mine[class]
+            local selectedId = BuffBlessDB.assign[class]
             local row = plan.rows[class]
             local hasPlayers = present[class]
             row:SetAlpha(hasPlayers and 1 or 0.45)
@@ -2474,7 +2407,7 @@ local function BuildNewUI()
     plan:SetScript("OnShow", function()
         if not plan.session then
             BuffBlessDB.prevMine = {}
-            for class, value in pairs(BuffBlessDB.mine) do
+            for class, value in pairs(BuffBlessDB.assign) do
                 BuffBlessDB.prevMine[class] = value
             end
             plan.session = true
@@ -2965,7 +2898,6 @@ local function HandleAssign(rest)
     end
 
     BuffBlessDB.assign[class] = id
-    BuffBlessDB.mine[class] = id
     BroadcastPlan(true)
     if BuffBlessUI and BuffBlessUI.updatePlan then
         BuffBlessUI.updatePlan()
@@ -3047,7 +2979,6 @@ local function HandleCommand(raw)
         PrintMissing()
     elseif cmd == "clear" then
         BuffBlessDB.assign = {}
-        BuffBlessDB.mine = {}
         BuffBlessDB.normal = {}
         BroadcastPlan(true)
         if BuffBlessUI then
@@ -3101,7 +3032,7 @@ local function HandleCommand(raw)
         Print("assign entries: " .. count)
     elseif cmd == "reset" then
         local oldSeq = BuffBlessDB.syncSeq or 0
-        BuffBlessDB = { version = 1, assign = {}, normal = {}, mine = {}, prevMine = {}, syncSeq = oldSeq }
+        BuffBlessDB = { version = 1, assign = {}, normal = {}, prevMine = {}, syncSeq = oldSeq }
         BroadcastPlan(true)
         if BuffBlessUI then
             if BuffBlessUI.updatePlan then BuffBlessUI.updatePlan() end
