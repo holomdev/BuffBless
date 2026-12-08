@@ -11,8 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Lua 5.1 and luacheck
-        run: sudo apt-get update && sudo apt-get install -y lua5.1 luacheck
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+
+      - name: Install luacheck (pinned standalone binary)
+        run: |
+          curl -fsSL -o luacheck https://github.com/lunarmodules/luacheck/releases/download/v1.2.0/luacheck
+          chmod +x luacheck
+          ./luacheck --version
 
       - name: Syntax check (Lua 5.1, same version as the WoW 3.3.5a client)
         run: |
@@ -20,7 +26,7 @@ jobs:
           lua5.1 -e 'assert(loadfile("test_harness.lua"))'
 
       - name: Lint
-        run: luacheck BuffBless.lua
+        run: ./luacheck BuffBless.lua
 
       - name: Run tests against a mocked WoW API
         run: lua5.1 test_harness.lua
