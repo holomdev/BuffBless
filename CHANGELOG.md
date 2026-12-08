@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.9 - 2026-12-07
+
+- Se arregló un bug donde mover el HUD o el icono del minimapa casi al mismo tiempo que se actualizaba la pestaña Buffear podía dejar el HUD "trabado" (ignoraba el siguiente click).
+- La causa era que dos acciones diferidas a "el próximo frame" competían por un solo lugar y una pisaba a la otra; ahora se encolan y se ejecutan todas.
+
 ## 0.31.8 - 2026-12-07
 
 - `BuffBlessLastSeen` (registro de "cuándo vi este buff por última vez") crecía sin límite durante toda la sesión.
