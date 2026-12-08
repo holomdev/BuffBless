@@ -539,6 +539,67 @@ local function ApplyBox(frame, tileSize, edgeSize, inset, bg, border)
     frame:SetBackdropBorderColor(unpack(border))
 end
 
+local COLOR_GOLD = { 0.85, 0.65, 0.2, 1 }      -- selected / active border
+local COLOR_IDLE = { 0.3, 0.3, 0.35, 1 }       -- unselected / inactive border
+local COLOR_NAME_DEFAULT = { 0.95, 0.86, 0.6 } -- player name when its class has no color
+
+-- Class icon (or a question mark when the class is unknown) on a texture.
+local function SetClassIcon(texture, fileName)
+    local coords = CLASS_ICON_TCOORDS[fileName or ""]
+    if coords then
+        texture:SetTexture(CLASS_ICON_TEXTURE)
+        texture:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+    else
+        texture:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+        texture:SetTexCoord(0, 1, 0, 1)
+    end
+    texture:Show()
+end
+
+-- Tint a name with its class color.
+local function SetClassColor(fontString, fileName)
+    local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[fileName or ""]
+    if color then
+        fontString:SetTextColor(color.r, color.g, color.b)
+    else
+        fontString:SetTextColor(unpack(COLOR_NAME_DEFAULT))
+    end
+end
+
+-- A clickable blessing icon inside a plan/exception row.
+local function MakeCell(row, buffId, width, height, iconSize, x, onClick, tooltipLine)
+    local cell = CreateFrame("Button", nil, row)
+    cell:SetWidth(width)
+    cell:SetHeight(height)
+    cell:SetPoint("LEFT", x, 0)
+    ApplyBox(cell, 8, 12, 2, { 0.05, 0.05, 0.07, 1 }, COLOR_IDLE)
+
+    cell.icon = cell:CreateTexture(nil, "ARTWORK")
+    cell.icon:SetWidth(iconSize)
+    cell.icon:SetHeight(iconSize)
+    cell.icon:SetPoint("CENTER")
+    cell.icon:SetTexture(BLESSINGS[buffId].icon)
+
+    cell:SetScript("OnClick", onClick)
+    cell:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(BLESSINGS[buffId].label)
+        GameTooltip:AddLine(tooltipLine)
+        GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
+        GameTooltip:Show()
+    end)
+    cell:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return cell
+end
+
+-- Highlight a cell when it is the chosen blessing, dim it otherwise.
+local function SetCellSelected(cell, selected)
+    cell.icon:SetAlpha(selected and 1 or 0.35)
+    cell:SetBackdropBorderColor(unpack(selected and COLOR_GOLD or COLOR_IDLE))
+end
+
 local contentPanel = CreateFrame("Frame", nil, main)
 contentPanel:SetPoint("TOPLEFT", 16, -88)
 contentPanel:SetPoint("BOTTOMRIGHT", -16, 16)
@@ -903,13 +964,13 @@ local function UpdateHUD()
     if not IsPlayerPaladin() then
         hud.text:SetText("Buffs · consulta")
         hud.text:SetTextColor(0.7, 0.7, 0.65)
-        hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        hud:SetBackdropBorderColor(unpack(COLOR_IDLE))
         return
     end
     if not BuffBlessUI or not BuffBlessUI.getTasks then
         hud.text:SetText("Buffs")
         hud.text:SetTextColor(0.7, 0.7, 0.65)
-        hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+        hud:SetBackdropBorderColor(unpack(COLOR_IDLE))
         return
     end
 
@@ -960,7 +1021,7 @@ local function UpdateHUD()
 
     hud.text:SetText("Buffs · sin plan")
     hud.text:SetTextColor(0.75, 0.75, 0.7)
-    hud:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
+    hud:SetBackdropBorderColor(unpack(COLOR_IDLE))
 end
 
 hud:SetScript("OnShow", function()
@@ -1200,7 +1261,7 @@ local function BuildNewUI()
     part.primary:SetPoint("TOPLEFT", 6, -4)
     part.primary:SetPoint("TOPRIGHT", -6, -4)
     part.primary:SetHeight(96)
-    ApplyBox(part.primary, 16, 14, 4, { 0.08, 0.07, 0.05, 1 }, { 0.85, 0.65, 0.2, 1 })
+    ApplyBox(part.primary, 16, 14, 4, { 0.08, 0.07, 0.05, 1 }, COLOR_GOLD)
 
     part.primary.icon = part.primary:CreateTexture(nil, "ARTWORK")
     part.primary.icon:SetWidth(44)
@@ -1233,7 +1294,7 @@ local function BuildNewUI()
     part.cast:SetPoint("CENTER", castHost, "CENTER")
     part.cast:SetFrameStrata("DIALOG")
     part.cast:SetFrameLevel(100)
-    ApplyBox(part.cast, 8, 12, 3, { 0.2, 0.16, 0.06, 1 }, { 0.85, 0.65, 0.2, 1 })
+    ApplyBox(part.cast, 8, 12, 3, { 0.2, 0.16, 0.06, 1 }, COLOR_GOLD)
     part.cast:RegisterForClicks("LeftButtonUp")
     part.cast:SetAttribute("type", "spell")
     part.cast.label = part.cast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -1891,7 +1952,7 @@ local function BuildNewUI()
                     part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s%s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
                 end
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
-                part.primary:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+                part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
                 part.primary.icon:SetAlpha(1)
 
                 if not InCombatLockdown() and IsPlayerPaladin() then
@@ -1944,7 +2005,7 @@ local function BuildNewUI()
                         if noSymbolFallback then
                             part.cast:SetBackdropBorderColor(0.8, 0.3, 0.2, 1)
                         else
-                            part.cast:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+                            part.cast:SetBackdropBorderColor(unpack(COLOR_GOLD))
                         end
                         part.castWanted = true
                         if castWasShown then
@@ -2151,28 +2212,17 @@ local function BuildNewUI()
         row.bg:SetTexture(1, 1, 1, row.baseAlpha)
         AddRowHover(row)
 
-        local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         row.classIcon = row:CreateTexture(nil, "ARTWORK")
         row.classIcon:SetWidth(20)
         row.classIcon:SetHeight(20)
         row.classIcon:SetPoint("LEFT", 6, 0)
-        local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
-        if coords then
-            row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
-            row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-        else
-            row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-        end
+        SetClassIcon(row.classIcon, class)
 
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         row.name:SetPoint("LEFT", 32, 0)
         row.name:SetWidth(160)
         row.name:SetText(PLAN_LABELS[class])
-        if color then
-            row.name:SetTextColor(color.r, color.g, color.b)
-        else
-            row.name:SetTextColor(0.95, 0.86, 0.6)
-        end
+        SetClassColor(row.name, class)
 
         row.chosen = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.chosen:SetPoint("LEFT", 200, 0)
@@ -2182,19 +2232,7 @@ local function BuildNewUI()
         row.cells = {}
         for slotIndex, id in ipairs(BUFF_ORDER) do
             local buffId = id
-            local cell = CreateFrame("Button", nil, row)
-            cell:SetWidth(28)
-            cell:SetHeight(26)
-            cell:SetPoint("LEFT", 396 + (slotIndex - 1) * 50, 0)
-            ApplyBox(cell, 8, 12, 2, { 0.05, 0.05, 0.07, 1 }, { 0.3, 0.3, 0.35, 1 })
-
-            cell.icon = cell:CreateTexture(nil, "ARTWORK")
-            cell.icon:SetWidth(20)
-            cell.icon:SetHeight(20)
-            cell.icon:SetPoint("CENTER")
-            cell.icon:SetTexture(BLESSINGS[buffId].icon)
-
-            cell:SetScript("OnClick", function()
+            row.cells[buffId] = MakeCell(row, buffId, 28, 26, 20, 396 + (slotIndex - 1) * 50, function()
                 if BuffBlessDB.assign[classToken] == buffId then
                     BuffBlessDB.assign[classToken] = nil
                 else
@@ -2202,20 +2240,7 @@ local function BuildNewUI()
                 end
                 BroadcastPlan(true)
                 UpdatePlan()
-            end)
-
-            cell:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(BLESSINGS[buffId].label)
-                GameTooltip:AddLine(PLAN_LABELS[classToken])
-                GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
-                GameTooltip:Show()
-            end)
-            cell:SetScript("OnLeave", function()
-                GameTooltip:Hide()
-            end)
-
-            row.cells[buffId] = cell
+            end, PLAN_LABELS[classToken])
         end
 
         plan.rows[class] = row
@@ -2241,7 +2266,7 @@ local function BuildNewUI()
     plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 6)
     plan.doneButton:SetText("Listo")
     plan.doneButton:SetBackdropColor(0.2, 0.16, 0.06, 1)
-    plan.doneButton:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
+    plan.doneButton:SetBackdropBorderColor(unpack(COLOR_GOLD))
     if plan.doneButton:GetFontString() then
         plan.doneButton:GetFontString():SetTextColor(0.95, 0.82, 0.45)
     end
@@ -2296,19 +2321,7 @@ local function BuildNewUI()
         row.cells = {}
         for slotIndex, id in ipairs(BUFF_ORDER) do
             local buffId = id
-            local cell = CreateFrame("Button", nil, row)
-            cell:SetWidth(24)
-            cell:SetHeight(24)
-            cell:SetPoint("LEFT", 380 + (slotIndex - 1) * 32, 0)
-            ApplyBox(cell, 8, 12, 2, { 0.05, 0.05, 0.07, 1 }, { 0.3, 0.3, 0.35, 1 })
-
-            cell.icon = cell:CreateTexture(nil, "ARTWORK")
-            cell.icon:SetWidth(18)
-            cell.icon:SetHeight(18)
-            cell.icon:SetPoint("CENTER")
-            cell.icon:SetTexture(BLESSINGS[buffId].icon)
-
-            cell:SetScript("OnClick", function()
+            row.cells[buffId] = MakeCell(row, buffId, 24, 24, 18, 380 + (slotIndex - 1) * 32, function()
                 local playerName = row.playerName
                 if not playerName then
                     return
@@ -2320,20 +2333,7 @@ local function BuildNewUI()
                 end
                 BroadcastPlan(true)
                 UpdateNormalPanel()
-            end)
-
-            cell:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(BLESSINGS[buffId].label)
-                GameTooltip:AddLine("Buff menor de 10 min")
-                GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
-                GameTooltip:Show()
-            end)
-            cell:SetScript("OnLeave", function()
-                GameTooltip:Hide()
-            end)
-
-            row.cells[buffId] = cell
+            end, "Buff menor de 10 min")
         end
 
         normalPanel.rows[index] = row
@@ -2349,33 +2349,14 @@ local function BuildNewUI()
                 row:Show()
                 row.playerName = player.name
                 row.name:SetText(player.name)
-                local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[player.fileName or ""]
-                if coords then
-                    row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
-                    row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-                    row.classIcon:Show()
-                else
-                    row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-                    row.classIcon:SetTexCoord(0, 1, 0, 1)
-                    row.classIcon:Show()
-                end
-                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[player.fileName or ""]
-                if color then
-                    row.name:SetTextColor(color.r, color.g, color.b)
-                else
-                    row.name:SetTextColor(0.95, 0.86, 0.6)
-                end
+                SetClassIcon(row.classIcon, player.fileName)
+                SetClassColor(row.name, player.fileName)
 
                 local selectedId = BuffBlessDB.normal[player.name]
                 for _, id in ipairs(BUFF_ORDER) do
                     local cell = row.cells[id]
                     local selected = (selectedId == id)
-                    cell.icon:SetAlpha(selected and 1 or 0.35)
-                    if selected then
-                        cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-                    else
-                        cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
-                    end
+                    SetCellSelected(cell, selected)
                 end
             else
                 row.playerName = nil
@@ -2439,12 +2420,7 @@ local function BuildNewUI()
             for _, id in ipairs(BUFF_ORDER) do
                 local cell = row.cells[id]
                 local selected = (selectedId == id)
-                cell.icon:SetAlpha(selected and 1 or 0.35)
-                if selected then
-                    cell:SetBackdropBorderColor(0.85, 0.65, 0.2, 1)
-                else
-                    cell:SetBackdropBorderColor(0.3, 0.3, 0.35, 1)
-                end
+                SetCellSelected(cell, selected)
             end
         end
 
@@ -2601,22 +2577,8 @@ local function BuildNewUI()
             row:Show()
             if entry then
                 row.name:SetText(tostring(entry.player.name or "?"))
-                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.player.fileName or ""]
-                if color then
-                    row.name:SetTextColor(color.r, color.g, color.b)
-                else
-                    row.name:SetTextColor(0.95, 0.86, 0.6)
-                end
-
-                local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[entry.player.fileName or ""]
-                if coords then
-                    row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
-                    row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-                else
-                    row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-                    row.classIcon:SetTexCoord(0, 1, 0, 1)
-                end
-                row.classIcon:Show()
+                SetClassColor(row.name, entry.player.fileName)
+                SetClassIcon(row.classIcon, entry.player.fileName)
 
                 row.buffIcon:SetTexture(BLESSINGS[entry.buffId].icon)
                 row.buffIcon:Show()

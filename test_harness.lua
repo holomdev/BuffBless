@@ -10,6 +10,7 @@ DEFAULT_CHAT_FRAME = {
 }
 
 SlashCmdList = {}
+RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
 UISpecialFrames = {}
 tinsert = table.insert
 GetAddOnMetadata = function(name, field)
@@ -66,6 +67,10 @@ frameOverrides = {
     SetBackdrop = function(self, bd) self._backdrop = bd; return self end,
     SetBackdropColor = function(self, ...) self._bdColor = { ... }; return self end,
     SetBackdropBorderColor = function(self, ...) self._bdBorder = { ... }; return self end,
+    SetTexture = function(self, tex) self._texture = tex; return self end,
+    SetTexCoord = function(self, ...) self._texCoord = { ... }; return self end,
+    SetTextColor = function(self, ...) self._textColor = { ... }; return self end,
+    SetAlpha = function(self, a) self._alpha = a; return self end,
     SetText = function(self, text) self._text = text; return self end,
     GetText = function(self) return self._text end,
     RegisterEvent = function(self, event)
@@ -124,7 +129,7 @@ GetRaidRosterInfo = function(i)
         return nil
     end
     local name = "Raider" .. i
-    local class = (i <= (MOCK_RAID_PALADINS or 0)) and "PALADIN" or "WARRIOR"
+    local class = (MOCK_RAID_CLASS_OVERRIDE and MOCK_RAID_CLASS_OVERRIDE[i]) or ((i <= (MOCK_RAID_PALADINS or 0)) and "PALADIN" or "WARRIOR")
     return name, nil, 1, 80, class, class, nil, true, false
 end
 
@@ -1135,6 +1140,55 @@ if boxFail then
     anyError = true
 else
     print("\nRESULT (ApplyBox backdrop helper): PASS")
+end
+
+----------------------------------------------------------------------
+-- Shared row helpers: class icon/color, blessing cells, selection style.
+----------------------------------------------------------------------
+print("\n=== Row helpers (class icon/color, cells) ===")
+local helperFail = false
+local function check5(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else helperFail = true; print("FAIL: " .. failmsg) end
+end
+
+MOCK_RAID_SIZE = 3
+MOCK_RAID_CLASS_OVERRIDE = { [3] = "NOTACLASS" }
+MOCK_TIME = MOCK_TIME + 100
+BuffBlessDB.assign, BuffBlessDB.normal = {}, { Raider1 = 3 } -- Raider1 has a Kings exception
+BuffBlessUI.plan.normalPanel.Update()
+local rows = BuffBlessUI.plan.normalPanel.rows
+local r1, r3 = rows[1], rows[3]
+
+check5(string.find(tostring(rawget(r1.classIcon, "_texture")), "CharacterCreate", 1, true) ~= nil
+       and rawget(r1.classIcon, "_texCoord")[2] == 0.25, "known class gets its class icon", "known class didn't get its class icon")
+check5(string.find(tostring(rawget(r3.classIcon, "_texture")), "QuestionMark", 1, true) ~= nil
+       and rawget(r3.classIcon, "_texCoord")[2] == 1, "unknown class falls back to the question mark (with a valid texture path)",
+       "unknown class icon is wrong: " .. tostring(rawget(r3.classIcon, "_texture")))
+check5(r1.classIcon._shown and r3.classIcon._shown, "class icons are shown", "a class icon was left hidden")
+check5(math.abs(rawget(r1.name, "_textColor")[1] - 0.78) < 0.001, "known class tints the name with its class color", "class color not applied")
+local c3 = rawget(r3.name, "_textColor")
+check5(c3[1] == 0.95 and c3[2] == 0.86 and c3[3] == 0.6, "unknown class uses the default name color", "default name color wrong")
+
+local kingsCell, wisdomCell = r1.cells[3], r1.cells[1]
+check5(rawget(kingsCell, "_bdBorder")[1] == 0.85 and rawget(kingsCell.icon, "_alpha") == 1,
+       "selected cell gets the gold border and full opacity", "selected cell styling wrong")
+check5(rawget(wisdomCell, "_bdBorder")[1] == 0.3 and rawget(wisdomCell.icon, "_alpha") == 0.35,
+       "unselected cell gets the idle border and dim icon", "unselected cell styling wrong")
+
+-- both cell types carry the same tooltip scripts and a size from the factory
+check5(kingsCell._scripts.OnClick and kingsCell._scripts.OnEnter and kingsCell._scripts.OnLeave,
+       "exception cells have click/enter/leave handlers", "exception cell is missing a handler")
+local planCell = BuffBlessUI.plan.rows.PALADIN.cells[3]
+check5(planCell._scripts.OnClick and planCell._scripts.OnEnter and planCell._scripts.OnLeave,
+       "plan cells have click/enter/leave handlers", "plan cell is missing a handler")
+
+MOCK_RAID_SIZE = 0
+MOCK_RAID_CLASS_OVERRIDE = nil
+if helperFail then
+    print("\nRESULT (row helpers): FAIL")
+    anyError = true
+else
+    print("\nRESULT (row helpers): PASS")
 end
 if anyError then
     print("\n=== OVERALL: FAIL ===")
