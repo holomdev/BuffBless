@@ -47,10 +47,11 @@ if (Test-Path $dest) {
 }
 
 if ($Copy) {
-    $rcArgs = @($src, $dest, "/E", "/XD", ".git", ".github", "/XF", ".gitignore")
-    & robocopy @rcArgs | Out-Null
-    if ($LASTEXITCODE -ge 8) {
-        throw "robocopy fallo con codigo $LASTEXITCODE."
+    # Solo los archivos del addon (los que carga el .toc), no docs/, zips ni scripts.
+    $addonFiles = @("BuffBless.toc", "BuffBless.lua", "Bindings.xml", "LICENSE")
+    New-Item -ItemType Directory -Path $dest -Force | Out-Null
+    foreach ($file in $addonFiles) {
+        Copy-Item -LiteralPath (Join-Path $src $file) -Destination $dest -Force
     }
     Write-Host "Copiado a: $dest"
 } else {

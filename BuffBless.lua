@@ -552,6 +552,10 @@ dragBar:RegisterForDrag("LeftButton")
 local function FinishWindowMove()
     main:StopMovingOrSizing()
     dragBar:SetScript("OnUpdate", nil)
+    local point, _, _, x, y = main:GetPoint(1)
+    if point then
+        BuffBlessDB.window = { point = point, x = x, y = y }
+    end
     if not InCombatLockdown() and castHost then
         castHost:Show()
     end
@@ -586,6 +590,8 @@ main:SetScript("OnHide", function()
         end
     end
 end)
+
+tinsert(UISpecialFrames, "BuffBlessMainFrame")
 
 local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 title:SetPoint("TOP", 0, -2)
@@ -994,6 +1000,11 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
             hud:Hide()
         end
         UpdateMinimapButton()
+        local win = BuffBlessDB.window
+        if win and win.point then
+            main:ClearAllPoints()
+            main:SetPoint(win.point, UIParent, win.point, win.x or 0, win.y or 0)
+        end
     elseif event == "PLAYER_REGEN_ENABLED" and not main:IsShown() then
         HideAllCastButtons()
         if castHost then
@@ -1007,7 +1018,7 @@ UpdateMinimapButton = function()
     if not minimapButton then
         return
     end
-    local angle = BuffBlessDB.minimapAngle or 220
+    local angle = BuffBlessDB.minimapAngle or math.rad(220)
     local radius = 80
     minimapButton:ClearAllPoints()
     minimapButton:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
@@ -2548,11 +2559,29 @@ local function BuildNewUI()
     raid.colReason:SetPoint("TOPLEFT", 310, -28)
     raid.colReason:SetText("Motivo")
 
+    -- Both lists live in one scroll frame and rows are created on demand, so a
+    -- 40-player raid is never truncated.
+    raid.scroll = CreateFrame("ScrollFrame", nil, raid, "UIPanelScrollFrameTemplate")
+    raid.scroll:SetPoint("TOPLEFT", 8, -42)
+    raid.scroll:SetPoint("BOTTOMRIGHT", -30, 8)
+
+    raid.content = CreateFrame("Frame", nil, raid.scroll)
+    raid.content:SetWidth(596)
+    raid.content:SetHeight(1)
+    raid.scroll:SetScrollChild(raid.content)
+
+    local PENDING_ROW_H = 26
+    local PALADIN_ROW_H = 24
+
     raid.rows = {}
-    for index = 1, 8 do
-        local row = CreateFrame("Frame", nil, raid)
-        row:SetPoint("TOPLEFT", 8, -42 - (index - 1) * 26)
-        row:SetWidth(624)
+    local function GetPendingRow(index)
+        local row = raid.rows[index]
+        if row then
+            return row
+        end
+        row = CreateFrame("Frame", nil, raid.content)
+        row:SetPoint("TOPLEFT", 0, -(index - 1) * PENDING_ROW_H)
+        row:SetWidth(596)
         row:SetHeight(24)
         row.bg = row:CreateTexture(nil, "BACKGROUND")
         row.bg:SetAllPoints(row)
@@ -2578,34 +2607,37 @@ local function BuildNewUI()
 
         row.reason = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.reason:SetPoint("LEFT", 304, 0)
-        row.reason:SetWidth(300)
+        row.reason:SetWidth(280)
 
         raid.rows[index] = row
+        return row
     end
 
-    raid.paladinTitle = raid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    raid.paladinTitle:SetPoint("TOPLEFT", 10, -258)
+    raid.paladinTitle = raid.content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     raid.paladinTitle:SetText("Paladines detectados")
 
-    raid.paladinMore = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    raid.paladinMore:SetPoint("TOPRIGHT", -10, -258)
+    raid.paladinMore = raid.content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.paladinMore:SetJustifyH("RIGHT")
     raid.paladinMore:SetText("")
 
     raid.paladinRows = {}
-    for index = 1, 6 do
-        local row = CreateFrame("Frame", nil, raid)
-        row:SetPoint("TOPLEFT", 8, -276 - (index - 1) * 24)
-        row:SetWidth(624)
-        row:SetHeight(24)
+    local function GetPaladinRow(index)
+        local row = raid.paladinRows[index]
+        if row then
+            return row
+        end
+        row = CreateFrame("Frame", nil, raid.content)
+        row:SetWidth(596)
+        row:SetHeight(22)
         row.bg = row:CreateTexture(nil, "BACKGROUND")
         row.bg:SetAllPoints(row)
         row.bg:SetTexture(1, 1, 1, 0.04)
         row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.text:SetPoint("LEFT", 6, 0)
-        row.text:SetWidth(610)
+        row.text:SetWidth(580)
         row.text:SetJustifyH("LEFT")
         raid.paladinRows[index] = row
+        return row
     end
 
     local function UpdateRaid()
@@ -2616,15 +2648,14 @@ local function BuildNewUI()
         else
             raid.header:SetText("Cobertura real · paladines sin addon se detectan por sus buffs.")
             raid.more:SetText(string.format("%d pendiente%s", #missing, #missing == 1 and "" or "s"))
-            if #missing > #raid.rows then
-                raid.more:SetText(string.format("Mostrando %d de %d", #raid.rows, #missing))
-            end
         end
 
-        for index, row in ipairs(raid.rows) do
+        local pendingShown = math.max(#missing, 1) -- the "Nada pendiente" row counts as one
+        for index = 1, pendingShown do
+            local row = GetPendingRow(index)
             local entry = missing[index]
+            row:Show()
             if entry then
-                row:Show()
                 row.name:SetText(tostring(entry.player.name or "?"))
                 local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[entry.player.fileName or ""]
                 if color then
@@ -2638,7 +2669,7 @@ local function BuildNewUI()
                     row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
                     row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
                 else
-                    row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+                    row.classIcon:SetTexture("Interface\Icons\INV_Misc_QuestionMark")
                     row.classIcon:SetTexCoord(0, 1, 0, 1)
                 end
                 row.classIcon:Show()
@@ -2648,43 +2679,44 @@ local function BuildNewUI()
                 row.buff:SetText(BLESSINGS[entry.buffId].label)
                 row.reason:SetText(tostring(entry.text or ""))
             else
-                row:Hide()
+                row.name:SetText("Nada pendiente")
+                row.name:SetTextColor(0.6, 0.9, 0.6)
+                row.classIcon:Hide()
+                row.buffIcon:Hide()
+                row.buff:SetText("")
+                row.reason:SetText("")
             end
         end
-
-        if #missing == 0 then
-            raid.rows[1]:Show()
-            raid.rows[1].name:SetText("Nada pendiente")
-            raid.rows[1].name:SetTextColor(0.6, 0.9, 0.6)
-            raid.rows[1].classIcon:Hide()
-            raid.rows[1].buffIcon:Hide()
-            raid.rows[1].buff:SetText("")
-            raid.rows[1].reason:SetText("")
-            for index = 2, #raid.rows do
-                raid.rows[index]:Hide()
-            end
+        for index = pendingShown + 1, #raid.rows do
+            raid.rows[index]:Hide()
         end
 
         local paladins = BuildPaladinRows()
-        if #paladins > #raid.paladinRows then
-            raid.paladinMore:SetText(string.format("Mostrando %d de %d", #raid.paladinRows, #paladins))
-        else
-            raid.paladinMore:SetText(string.format("%d en raid", #paladins))
-        end
-        for index, row in ipairs(raid.paladinRows) do
+        local titleY = -(pendingShown * PENDING_ROW_H) - 10
+        raid.paladinTitle:ClearAllPoints()
+        raid.paladinTitle:SetPoint("TOPLEFT", 2, titleY)
+        raid.paladinMore:ClearAllPoints()
+        raid.paladinMore:SetPoint("TOPRIGHT", 0, titleY)
+        raid.paladinMore:SetText(string.format("%d en raid", #paladins))
+
+        for index = 1, #paladins do
+            local row = GetPaladinRow(index)
             local paladin = paladins[index]
-            if paladin then
-                row:Show()
-                local summary = FormatPaladinSummary(paladin)
-                if paladin.isSelf then
-                    row.text:SetText("Tú · " .. summary)
-                else
-                    row.text:SetText(tostring(paladin.name) .. " · " .. summary)
-                end
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, titleY - 20 - (index - 1) * PALADIN_ROW_H)
+            row:Show()
+            local summary = FormatPaladinSummary(paladin)
+            if paladin.isSelf then
+                row.text:SetText("Tú · " .. summary)
             else
-                row:Hide()
+                row.text:SetText(tostring(paladin.name) .. " · " .. summary)
             end
         end
+        for index = #paladins + 1, #raid.paladinRows do
+            raid.paladinRows[index]:Hide()
+        end
+
+        raid.content:SetHeight(math.max(1, -titleY + 20 + #paladins * PALADIN_ROW_H + 8))
     end
     BuffBlessUI.updateRaid = UpdateRaid
 
@@ -2995,6 +3027,8 @@ local function HandleCommand(raw)
         SelectTab(3, true)
     elseif cmd == "missingchat" then
         PrintMissing()
+    elseif cmd == "clear" and NormalizeToken(rest) ~= "confirm" then
+        Print("This erases your whole plan and every exception. Type /buffbless clear confirm to proceed.")
     elseif cmd == "clear" then
         BuffBlessDB.assign = {}
         BuffBlessDB.normal = {}
@@ -3048,9 +3082,16 @@ local function HandleCommand(raw)
             count = count + 1
         end
         Print("assign entries: " .. count)
+    elseif cmd == "reset" and NormalizeToken(rest) ~= "confirm" then
+        Print("This erases your plan and exceptions (HUD, minimap and window positions are kept). Type /buffbless reset confirm to proceed.")
     elseif cmd == "reset" then
-        local oldSeq = BuffBlessDB.syncSeq or 0
-        BuffBlessDB = { version = 1, assign = {}, normal = {}, prevMine = {}, syncSeq = oldSeq }
+        local old = BuffBlessDB
+        BuffBlessDB = {
+            version = 1, assign = {}, normal = {}, prevMine = {},
+            syncSeq = old.syncSeq or 0,
+            hud = old.hud, minimapAngle = old.minimapAngle, window = old.window,
+        }
+        EnsureDB()
         BroadcastPlan(true)
         if BuffBlessUI then
             if BuffBlessUI.updatePlan then BuffBlessUI.updatePlan() end
@@ -3059,6 +3100,7 @@ local function HandleCommand(raw)
         end
         Print("DB reset.")
     elseif cmd == "resetpos" then
+        BuffBlessDB.window = nil
         main:ClearAllPoints()
         main:SetPoint("CENTER")
         Print("window centered.")
@@ -3076,13 +3118,13 @@ local function HandleCommand(raw)
         Print("  /buffbless board")
         Print("  /buffbless missing")
         Print("  /buffbless missingchat")
-        Print("  /buffbless clear")
+        Print("  /buffbless clear confirm")
         Print("  /buffbless scan")
         Print("  /buffbless range")
         Print("  /buffbless debug")
         Print("  /buffbless dump")
         Print("  /buffbless resetpos")
-        Print("  /buffbless reset")
+        Print("  /buffbless reset confirm")
         Print("Buffs: kings, might, wisdom, sanctuary")
         Print("Classes: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue")
     else
@@ -3092,6 +3134,7 @@ end
 
 SLASH_BUFFBLESS1 = "/buffbless"
 SLASH_BUFFBLESS2 = "/bbl"
+SLASH_BUFFBLESS3 = "/bb"
 SlashCmdList["BUFFBLESS"] = HandleCommand
 
 BuffBlessLoaded = true

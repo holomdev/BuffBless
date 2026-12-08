@@ -10,6 +10,8 @@ DEFAULT_CHAT_FRAME = {
 }
 
 SlashCmdList = {}
+UISpecialFrames = {}
+tinsert = table.insert
 GetAddOnMetadata = function(name, field)
     if name == "BuffBless" and field == "Version" then
         return "9.9.9-test"
@@ -52,6 +54,15 @@ frameOverrides = {
     Show = function(self) self._shown = true; return self end,
     Hide = function(self) self._shown = false; return self end,
     GetFrameLevel = function(self) return 1 end,
+    SetPoint = function(self, ...)
+        self._point = { ... }
+        return self
+    end,
+    GetPoint = function(self)
+        local p = rawget(self, "_point")
+        if not p then return nil end
+        return p[1], p[2], p[3], p[4], p[5]
+    end,
     SetText = function(self, text) self._text = text; return self end,
     GetText = function(self) return self._text end,
     RegisterEvent = function(self, event)
@@ -110,7 +121,8 @@ GetRaidRosterInfo = function(i)
         return nil
     end
     local name = "Raider" .. i
-    return name, nil, 1, 80, "WARRIOR", "WARRIOR", nil, true, false
+    local class = (i <= (MOCK_RAID_PALADINS or 0)) and "PALADIN" or "WARRIOR"
+    return name, nil, 1, 80, class, class, nil, true, false
 end
 
 -- Spell / item API
@@ -193,7 +205,7 @@ local tests = {
     "assign kings bogus",            -- invalid class
     "normal kings TestPlayer",
     "normal kings NoSuchPlayer",     -- player not found
-    "clear",
+    "clear confirm",
     "dump",
     "unknownsubcommand",
 }
@@ -866,6 +878,107 @@ else
     print("\nRESULT (credits text-only): PASS")
 end
 
+
+----------------------------------------------------------------------
+-- "Cheap fixes" batch: Raid tab scroll, confirmations, ESC, window
+-- position, minimap default angle, /bb alias.
+----------------------------------------------------------------------
+print("\n=== Raid tab / safety / window cheap fixes ===")
+local cheapFail = false
+local function check(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else cheapFail = true; print("FAIL: " .. failmsg) end
+end
+
+-- Raid tab: 40 pending players and 10 paladins must all get rows (no 8/6 cap).
+MOCK_PLAYER_CLASS_TOKEN = "WARRIOR"
+MOCK_RAID_SIZE = 40
+MOCK_RAID_PALADINS = 10
+MOCK_PLAYER_HAS_KINGS = false
+MOCK_TIME = 4000000
+pcall(handler, "assign kings warrior")
+pcall(handler, "assign wisdom paladin")
+BuffBlessUI.updateRaid()
+local raidUI = BuffBlessUI.raid
+local row40 = rawget(raidUI.rows, 40)
+check(row40 and row40._shown, "pending row 40 is shown", "the Raid tab doesn't show a 40th pending entry")
+local pal10 = rawget(raidUI.paladinRows, 10)
+check(pal10 and pal10._shown, "paladin row 10 is shown", "the Raid tab doesn't show a 10th paladin")
+check(rawget(raidUI, "scroll") ~= nil, "Raid lists live in a scroll frame", "no scroll frame on the Raid tab")
+MOCK_RAID_SIZE = 0
+MOCK_RAID_PALADINS = 0
+pcall(handler, "clear confirm")
+BuffBlessUI.updateRaid()
+check(raidUI.rows[1]._shown and raidUI.rows[1].name._text == "Nada pendiente",
+      "empty raid shows 'Nada pendiente'", "the empty-state row is wrong")
+check(not rawget(raidUI.rows, 2) or not raidUI.rows[2]._shown, "extra rows hidden when nothing is pending", "stale rows still visible")
+
+-- /clear and /reset need confirmation; /reset keeps UI settings.
+pcall(handler, "assign kings warrior")
+BuffBlessDB.hud.point = "TOPLEFT"
+BuffBlessDB.minimapAngle = 1.5
+BuffBlessDB.window = { point = "TOP", x = 5, y = -5 }
+pcall(handler, "clear")
+check(BuffBlessDB.assign.WARRIOR ~= nil, "/clear without 'confirm' keeps the plan", "/clear erased the plan without confirmation")
+pcall(handler, "reset")
+check(BuffBlessDB.assign.WARRIOR ~= nil, "/reset without 'confirm' keeps the plan", "/reset erased the plan without confirmation")
+pcall(handler, "reset confirm")
+check(BuffBlessDB.assign.WARRIOR == nil, "/reset confirm wipes the plan", "/reset confirm didn't wipe the plan")
+check(BuffBlessDB.hud.point == "TOPLEFT" and BuffBlessDB.minimapAngle == 1.5 and BuffBlessDB.window and BuffBlessDB.window.point == "TOP",
+      "/reset keeps HUD, minimap and window positions", "/reset lost the HUD/minimap/window settings")
+
+-- ESC closes the window.
+local esc = false
+for _, name in ipairs(UISpecialFrames) do
+    if name == "BuffBlessMainFrame" then esc = true end
+end
+check(esc, "BuffBlessMainFrame is registered in UISpecialFrames", "ESC won't close the window")
+
+-- Window position persists and is restored on login; resetpos clears it.
+local moveFrame = BuffBlessMainFrame
+moveFrame:SetPoint("BOTTOM", nil, "BOTTOM", 12, 34)
+local dragBarFrame
+for _, e in ipairs(ALL_FRAMES) do
+    if e.frame._scripts.OnDragStop and e.frame._scripts.OnMouseUp and e.frame._scripts.OnDragStart and e.frameType == "Frame" then
+        dragBarFrame = e.frame
+        break
+    end
+end
+if dragBarFrame then
+    BuffBlessDB.window = nil
+    dragBarFrame._scripts.OnDragStop()
+    check(BuffBlessDB.window and BuffBlessDB.window.point == "BOTTOM" and BuffBlessDB.window.x == 12 and BuffBlessDB.window.y == 34,
+          "moving the window saves its position", "window position wasn't saved after a move")
+else
+    cheapFail = true; print("FAIL: couldn't find the title drag bar")
+end
+moveFrame:SetPoint("CENTER")
+local loginFrame
+for _, e in ipairs(ALL_FRAMES) do
+    local ev = e.frame._events
+    if ev and ev["ADDON_LOADED"] and ev["PLAYER_LOGIN"] and ev["PLAYER_REGEN_ENABLED"] then loginFrame = e.frame end
+end
+loginFrame._scripts.OnEvent(loginFrame, "PLAYER_LOGIN")
+local p = rawget(moveFrame, "_point")
+check(p and p[1] == "BOTTOM" and p[4] == 12 and p[5] == 34, "PLAYER_LOGIN restores the saved window position", "saved window position wasn't restored on login")
+pcall(handler, "resetpos")
+check(BuffBlessDB.window == nil, "/resetpos forgets the saved position", "/resetpos left a saved position behind")
+
+-- Minimap default angle is 220 degrees expressed in radians.
+BuffBlessDB.minimapAngle = nil
+loginFrame._scripts.OnEvent(loginFrame, "PLAYER_LOGIN")
+local mp = rawget(BuffBlessMinimapButton, "_point")
+local expectX = math.cos(math.rad(220)) * 80
+check(mp and math.abs(mp[4] - expectX) < 0.001, "minimap default angle is 220 degrees (in radians)", "minimap default angle is still raw 220 radians")
+
+-- /bb alias.
+check(SLASH_BUFFBLESS3 == "/bb", "/bb is registered", "/bb alias missing")
+
+if cheapFail then
+    print("\nRESULT (cheap fixes): FAIL")
+    anyError = true
+else
+    print("\nRESULT (cheap fixes): PASS")
+end
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)
