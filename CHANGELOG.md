@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.15 - 2026-12-07
+
+- El icono del minimapa ya no "se olvida" dónde lo dejaste al volver a entrar al juego (el HUD ya lo hacía bien; ahora el minimapa también).
+- `/buffbless range` ya no dice "error" cuando en realidad el resultado es simplemente "false".
+
 ## 0.31.14 - 2026-12-07
 
 - "Usar último plan" ahora sí restaura el plan de antes de empezar a tocar nada, no el paso anterior al último click en "A todas".
