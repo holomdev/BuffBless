@@ -189,7 +189,7 @@ BuffBlessSyncEvents = CreateFrame("Frame")
 BuffBlessSyncEvents:RegisterEvent("CHAT_MSG_ADDON")
 BuffBlessSyncEvents:RegisterEvent("RAID_ROSTER_UPDATE")
 BuffBlessSyncEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
-BuffBlessSyncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
+BuffBlessSyncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4)
     if event == "CHAT_MSG_ADDON" then
         if arg1 == SYNC_PREFIX then
             HandleSyncMessage(arg2, arg4)
@@ -246,13 +246,6 @@ local function FormatTime(expiration)
     return string.format("%d:%02d", minutes, seconds)
 end
 
-local function FormatDuration(seconds)
-    seconds = math.max(0, math.floor(seconds or 0))
-    local minutes = math.floor(seconds / 60)
-    local remainder = seconds % 60
-    return string.format("%d:%02d", minutes, remainder)
-end
-
 local function CasterName(caster)
     if not caster or caster == "" then
         return "desconocido"
@@ -296,7 +289,7 @@ GetRoster = function()
 
     if numRaid > 0 then
         for i = 1, numRaid do
-            local name, _, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(i)
+            local name, _, subgroup, level, class, fileName, _, online, isDead = GetRaidRosterInfo(i)
             local unit = "raid" .. i
             if name then
                 local connected = UnitIsConnected(unit)
@@ -395,7 +388,7 @@ local function ScanUnitBuffs(unit)
     local playerName = UnitName(unit)
 
     for i = 1, 40 do
-        local name, rank, icon, count, debuffType, duration, expirationTime, unitCaster = UnitBuff(unit, i)
+        local name, _, icon, _, _, duration, expirationTime, unitCaster = UnitBuff(unit, i)
         if not name then
             break
         end
@@ -648,7 +641,6 @@ local REASON_ORDER = { dead = 1, offline = 2, range = 3, expired = 4, lost = 5, 
 
 local function IsOutOfRange(player, id)
     local buff = BLESSINGS and BLESSINGS[id]
-    local spellInRange = nil
 
     if buff and IsSpellInRange then
         local spellNames = { buff.greaterName, buff.normalName }
@@ -657,8 +649,6 @@ local function IsOutOfRange(player, id)
                 local ok, inRange = pcall(IsSpellInRange, spellName, player.unit)
                 if ok and inRange == 0 then
                     return true
-                elseif ok and inRange == 1 then
-                    spellInRange = true
                 end
             end
         end
@@ -2669,7 +2659,7 @@ local function BuildNewUI()
                     row.classIcon:SetTexture(CLASS_ICON_TEXTURE)
                     row.classIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
                 else
-                    row.classIcon:SetTexture("Interface\Icons\INV_Misc_QuestionMark")
+                    row.classIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
                     row.classIcon:SetTexCoord(0, 1, 0, 1)
                 end
                 row.classIcon:Show()
@@ -3011,7 +3001,7 @@ local function HandleCommand(raw)
         SelectTab(1, true)
     elseif cmd == "hud" then
         EnsureDB()
-        BuffBlessDB.hud.shown = not (BuffBlessDB.hud.shown ~= false)
+        BuffBlessDB.hud.shown = (BuffBlessDB.hud.shown == false)
         if BuffBlessDB.hud.shown ~= false then
             hud:Show()
             Print("HUD on.")
@@ -3049,13 +3039,13 @@ local function HandleCommand(raw)
     elseif cmd == "range" then
         local spellName = GetSpellInfo(20217)
         for _, player in ipairs(GetRoster()) do
-            local ok, inRange, checked = pcall(UnitInRange, player.unit)
+            local okRange, inRange, checked = pcall(UnitInRange, player.unit)
             local okSpell, spellRange = pcall(IsSpellInRange, spellName, player.unit)
             local okVisible, visible = pcall(UnitIsVisible, player.unit)
             Print(string.format(
                 "%s: UnitInRange=%s checked=%s spell=%s visible=%s",
                 player.name,
-                ok and tostring(inRange) or "error",
+                okRange and tostring(inRange) or "error",
                 tostring(checked),
                 okSpell and tostring(spellRange) or "error",
                 okVisible and tostring(visible) or "error"
@@ -3064,7 +3054,7 @@ local function HandleCommand(raw)
     elseif cmd == "debug" then
         local found = false
         for i = 1, 40 do
-            local name, rank, icon, count, debuffType, duration, expirationTime, caster = UnitBuff("player", i)
+            local name, _, _, _, _, _, _, caster = UnitBuff("player", i)
             if not name then
                 break
             end
