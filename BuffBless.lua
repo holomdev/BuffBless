@@ -1,5 +1,5 @@
 local ADDON_NAME = "BuffBless"
-local ADDON_VERSION = "0.31.11"
+local ADDON_VERSION = GetAddOnMetadata(ADDON_NAME, "Version") or "?"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
@@ -166,7 +166,6 @@ end
 
 BuffBlessSyncEvents = CreateFrame("Frame")
 BuffBlessSyncEvents:RegisterEvent("CHAT_MSG_ADDON")
-BuffBlessSyncEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
 BuffBlessSyncEvents:RegisterEvent("RAID_ROSTER_UPDATE")
 BuffBlessSyncEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
 BuffBlessSyncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)

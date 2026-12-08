@@ -10,6 +10,12 @@ DEFAULT_CHAT_FRAME = {
 }
 
 SlashCmdList = {}
+GetAddOnMetadata = function(name, field)
+    if name == "BuffBless" and field == "Version" then
+        return "9.9.9-test"
+    end
+    return nil
+end
 
 -- Generic mock UI frame: any method call that isn't explicitly handled
 -- just returns the frame itself, so chained setter calls are harmless no-ops.
@@ -22,7 +28,7 @@ end
 
 ALL_FRAMES = {} -- records every mock frame created, so tests can locate anonymous internal frames
 local function NewMockFrame(frameType, name)
-    local f = setmetatable({ _scripts = {}, _shown = false }, MockFrame)
+    local f = setmetatable({ _scripts = {}, _shown = false, _events = {} }, MockFrame)
     if name then
         _G[name] = f
     end
@@ -46,6 +52,13 @@ frameOverrides = {
     Show = function(self) self._shown = true; return self end,
     Hide = function(self) self._shown = false; return self end,
     GetFrameLevel = function(self) return 1 end,
+    SetText = function(self, text) self._text = text; return self end,
+    GetText = function(self) return self._text end,
+    RegisterEvent = function(self, event)
+        self._events = self._events or {}
+        self._events[event] = true
+        return self
+    end,
     SetScript = function(self, event, fn)
         self._scripts = self._scripts or {}
         self._scripts[event] = fn
@@ -429,6 +442,49 @@ if mineFail then
     anyError = true
 else
     print("\nRESULT (mine/assign consolidation): PASS")
+end
+
+----------------------------------------------------------------------
+-- #8: ADDON_VERSION must come from the .toc via GetAddOnMetadata, not
+-- a hand-maintained literal that can drift out of sync.
+-- #9: GROUP_ROSTER_UPDATE (doesn't exist in 3.3.5a) must not be registered.
+----------------------------------------------------------------------
+print("\n=== Version metadata / dead event registration ===")
+local miscFail = false
+
+local sawMockVersion = false
+for _, entry in ipairs(ALL_FRAMES) do
+    if type(entry.frame._text) == "string" and string.find(entry.frame._text, "9.9.9-test", 1, true) then
+        sawMockVersion = true
+    end
+end
+if sawMockVersion then
+    print("ADDON_VERSION reflects GetAddOnMetadata(\"BuffBless\", \"Version\") -- OK")
+else
+    miscFail = true
+    print("FAIL: no displayed text reflects the mocked GetAddOnMetadata version; ADDON_VERSION may still be a hardcoded literal")
+end
+
+if BuffBlessSyncEvents and BuffBlessSyncEvents._events then
+    if BuffBlessSyncEvents._events["GROUP_ROSTER_UPDATE"] then
+        miscFail = true
+        print("FAIL: GROUP_ROSTER_UPDATE is still registered (doesn't exist in 3.3.5a)")
+    elseif BuffBlessSyncEvents._events["RAID_ROSTER_UPDATE"] then
+        print("GROUP_ROSTER_UPDATE not registered, RAID_ROSTER_UPDATE still is -- OK")
+    else
+        miscFail = true
+        print("FAIL: RAID_ROSTER_UPDATE isn't registered either; event setup looks broken")
+    end
+else
+    miscFail = true
+    print("FAIL: could not inspect BuffBlessSyncEvents registered events")
+end
+
+if miscFail then
+    print("\nRESULT (version metadata / dead event): FAIL")
+    anyError = true
+else
+    print("\nRESULT (version metadata / dead event): PASS")
 end
 
 if anyError then
