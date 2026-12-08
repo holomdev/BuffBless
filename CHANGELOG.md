@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.12 - 2026-12-07
+
+- El número de versión que ves en el addon ahora sale directo del instalador, no de un valor copiado a mano (menos riesgo de que quede desactualizado).
+- Se sacó un evento que no existe en 3.3.5a y no hacía nada.
+
 ## 0.31.11 - 2026-12-07
 
 - Limpieza interna: se sacó código que no se usaba (`FormatAssignments`, `CountConflicts`) y se unificaron dos listas internas que guardaban exactamente lo mismo (`mine`/`assign`), para que no puedan desincronizarse en el futuro.
