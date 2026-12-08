@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.16 - 2026-12-07
+
+- Las excepciones de "buff menor" (`/buffbless normal`) ya no quedan guardadas para siempre; se limpian solas si hace más de un día que no jugás con esa persona.
+- Seguridad: ya no se acepta información de sincronización de alguien que no esté en tu grupo/raid actual.
+- La sincronización entre paladines dejó de guardarse en el archivo de la cuenta entre sesiones (no tenía sentido y podía hacer que datos viejos no se limpiaran bien).
+
 ## 0.31.15 - 2026-12-07
 
 - El icono del minimapa ya no "se olvida" dónde lo dejaste al volver a entrar al juego (el HUD ya lo hacía bien; ahora el minimapa también).
