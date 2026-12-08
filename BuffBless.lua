@@ -452,18 +452,6 @@ main:EnableMouse(true)
 main:SetClampedToScreen(true)
 main:Hide()
 
-local function ApplySolidBackground(frame)
-    frame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true,
-        tileSize = 32,
-        edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
-    frame:SetBackdropColor(0.025, 0.025, 0.035, 1)
-end
-
 local function AddCloseButton(frame)
     local button = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     button:SetPoint("TOPRIGHT", -2, -2)
@@ -497,7 +485,6 @@ local castHost
 local HideAllCastButtons
 local AfterFrame
 
-ApplySolidBackground(main)
 main:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
     edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
@@ -843,13 +830,11 @@ end)
 hud.button:RegisterForDrag("LeftButton")
 
 hud.button:SetScript("OnDragStart", function()
-    hud.moving = true
     hud:StartMoving()
 end)
 
 hud.button:SetScript("OnDragStop", function()
     hud:StopMovingOrSizing()
-    hud.moving = false
     hud.justMoved = true
     AfterFrame(function()
         hud.justMoved = false
@@ -1331,12 +1316,6 @@ local function BuildNewUI()
     part.coverageDivider = part:CreateTexture(nil, "BACKGROUND")
     part.coverageDivider:SetHeight(1)
     part.coverageDivider:SetTexture(0.55, 0.48, 0.3, 0.45)
-
-    part.coverageSummary = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.coverageSummary:SetJustifyH("LEFT")
-    part.coverageSummary:SetWidth(600)
-    part.coverageSummary:SetText("")
-    part.coverageSummary:Hide()
 
     part.coverageRows = {}
     for index = 1, 10 do
@@ -1839,8 +1818,6 @@ local function BuildNewUI()
             end
         end
 
-        part.coverageSummary:Hide()
-        part.coverageSummary:SetText("")
 
 
         if #actionable == 0 then
