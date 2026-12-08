@@ -3134,7 +3134,6 @@ end
 
 SLASH_BUFFBLESS1 = "/buffbless"
 SLASH_BUFFBLESS2 = "/bbl"
-SLASH_BUFFBLESS3 = "/bb"
 SlashCmdList["BUFFBLESS"] = HandleCommand
 
 BuffBlessLoaded = true

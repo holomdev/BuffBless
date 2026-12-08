@@ -881,7 +881,7 @@ end
 
 ----------------------------------------------------------------------
 -- "Cheap fixes" batch: Raid tab scroll, confirmations, ESC, window
--- position, minimap default angle, /bb alias.
+-- position, minimap default angle, slash aliases.
 ----------------------------------------------------------------------
 print("\n=== Raid tab / safety / window cheap fixes ===")
 local cheapFail = false
@@ -970,8 +970,8 @@ local mp = rawget(BuffBlessMinimapButton, "_point")
 local expectX = math.cos(math.rad(220)) * 80
 check(mp and math.abs(mp[4] - expectX) < 0.001, "minimap default angle is 220 degrees (in radians)", "minimap default angle is still raw 220 radians")
 
--- /bb alias.
-check(SLASH_BUFFBLESS3 == "/bb", "/bb is registered", "/bb alias missing")
+-- /bb belongs to another addon (dungeon finder); BuffBless must only use /buffbless and /bbl.
+check(SLASH_BUFFBLESS3 == nil and SLASH_BUFFBLESS1 == "/buffbless" and SLASH_BUFFBLESS2 == "/bbl", "only /buffbless and /bbl are registered", "BuffBless registers a slash command it should not (e.g. /bb)")
 
 if cheapFail then
     print("\nRESULT (cheap fixes): FAIL")
