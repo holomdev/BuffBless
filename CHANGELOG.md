@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.10 - 2026-12-07
+
+- Menos trabajo innecesario en la pestaña Buffear: se dejó de recalcular el nombre del hechizo y de volver a contar los Símbolos de Reyes cuando ya se tenían esos datos.
+- Se corrigió el número de versión que se mostraba en el título de la ventana y en Créditos (había quedado desactualizado desde 0.31.6).
+
 ## 0.31.9 - 2026-12-07
 
 - Se arregló un bug donde mover el HUD o el icono del minimapa casi al mismo tiempo que se actualizaba la pestaña Buffear podía dejar el HUD "trabado" (ignoraba el siguiente click).
