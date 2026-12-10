@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.0 - 2026-12-09
+
+- **Nuevo: se sabe cuándo se perdió una bendición.** El addon ahora escucha el registro de combate para las bendiciones (`SPELL_AURA_APPLIED`, `SPELL_AURA_REFRESH` y `SPELL_AURA_REMOVED`) y guarda el momento exacto en que a un jugador se le quitó una.
+- En la pestaña Raid y en `/buffbless missing`, el motivo ahora distingue **venció** (se quitó al terminar su duración) de **se perdió hace 0:45** (se quitó antes: dispel, cancelada, reemplazada). Antes solo se adivinaba por el tiempo restante.
+- Cada evento también marca al jugador para volver a revisarlo enseguida.
+- Quién tiene qué buff sigue saliendo de la revisión de buffs: el registro de combate solo llega a los jugadores cercanos, así que sin esos eventos todo funciona como antes.
+- Sin cambios en el resto del uso normal.
+
 ## 0.33.0 - 2026-12-09
 
 - **El addon ahora está en inglés y en español.** Los clientes esES y esMX lo ven en español (igual que antes); cualquier otro cliente lo ve en inglés. Antes todos veían la interfaz en español.
