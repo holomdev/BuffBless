@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37.0 - 2026-12-10
+
+Segundo paso del rediseño de la pestaña Buffear (a partir de capturas de la 0.36.1):
+
+- **Barra de recursos abajo.** A la izquierda, el icono del Símbolo de Reyes con su cantidad. En el centro, una barra de maná: el relleno es tu maná y una marca dorada indica lo que cuesta terminar el plan (el relleno se pone rojo si no alcanza). A la derecha, el estado de combate. Antes eran tres textos sueltos del mismo tamaño.
+- **La barra de maná ya no desaparece.** Antes solo se veía mientras quedaba algo por castear, así que al pasar a "Lanzando..." o "Todo cubierto" la parte de abajo cambiaba de forma. Ahora siempre está (con "Maná: 1715" cuando no hay nada pendiente), y solo se oculta si el juego no informa maná.
+- **Filas de cobertura con barra de progreso.** Cada clase muestra: nombre, icono y nombre de la bendición, una barra con cuántos la tienen, el contador "n/total" y el estado o el tiempo restante. Es igual en todos los estados, también cuando todo está cubierto (antes la fila quedaba con huecos y sin barra). La barra era parte del diseño original pero nunca se mostraba.
+
 ## 0.36.1 - 2026-12-10
 
 Arreglos de diseño a partir de una captura de la 0.36.0:
