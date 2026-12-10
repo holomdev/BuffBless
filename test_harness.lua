@@ -1433,8 +1433,8 @@ else
 end
 
 ----------------------------------------------------------------------
--- Roster cache: structure rebuilt only on roster events / count changes /
--- full scans; dead & offline stay live between rebuilds.
+-- Roster cache: rebuilt only on roster events / count changes / a 5s max age;
+-- offline is picked up from those events, not polled.
 ----------------------------------------------------------------------
 print("\n=== Roster cache ===")
 local rosterFail = false
@@ -1442,13 +1442,12 @@ local function check11(cond, okmsg, failmsg)
     if cond then print(okmsg .. " -- OK") else rosterFail = true; print("FAIL: " .. failmsg) end
 end
 
-local origRosterInfo, origConnected, origDead = GetRaidRosterInfo, UnitIsConnected, UnitIsDeadOrGhost
+local origRosterInfo, origConnected = GetRaidRosterInfo, UnitIsConnected
 local origRaid2, origTime2, origOverride = MOCK_RAID_SIZE, MOCK_TIME, MOCK_RAID_CLASS_OVERRIDE
 local rosterCalls = 0
 GetRaidRosterInfo = function(...) rosterCalls = rosterCalls + 1; return origRosterInfo(...) end
-local offline, dead = {}, {}
+local offline = {}
 UnitIsConnected = function(unit) return not offline[unit] end
-UnitIsDeadOrGhost = function(unit) return dead[unit] == true end
 
 local rosterFrame
 for _, e in ipairs(ALL_FRAMES) do
@@ -1466,14 +1465,30 @@ rosterCalls = 0
 local r2 = BuffBless.GetRoster()
 check11(rosterCalls == 0 and #r2 == 8, "second call reuses the cache (no GetRaidRosterInfo)", "cache not used: " .. rosterCalls .. " calls")
 
+-- Offline is event-driven: nothing changes until an event (or the max age) says so.
 offline["raid3"] = true
-dead["raid5"] = true
 r2 = BuffBless.GetRoster()
-check11(r2[3].isOffline == true and r2[5].isDead == true and r2[4].isOffline == false,
-        "dead/offline refresh live without any roster event", "dead/offline went stale in the cache")
+check11(r2[3].isOffline == false, "no event -> the cached offline flag is not re-read", "offline was re-polled")
+rosterFrame._scripts.OnEvent(rosterFrame, "RAID_ROSTER_UPDATE")
+r2 = BuffBless.GetRoster()
+check11(r2[3].isOffline == true and r2[4].isOffline == false, "RAID_ROSTER_UPDATE picks up a member going offline", "offline not detected after the roster event")
 offline["raid3"] = nil
+MOCK_TIME = 9003 -- under the 5s max age: still cached
 r2 = BuffBless.GetRoster()
-check11(r2[3].isOffline == false, "a player coming back online is picked up", "offline flag stuck")
+check11(r2[3].isOffline == true, "inside the max age the roster is not re-read", "re-read too early")
+MOCK_TIME = 9006 -- past the 5s max age, with no event at all
+rosterCalls = 0
+r2 = BuffBless.GetRoster()
+check11(r2[3].isOffline == false and rosterCalls == 8, "the max age is a safety net for a missed offline/online event", "safety-net refresh did not happen")
+check11(r2[5].isDead == nil, "isDead is gone (nothing used it)", "isDead still present")
+
+-- Party-of-5: PARTY_MEMBER_DISABLE refreshes the roster but needs no buff rescan.
+rosterFrame._scripts.OnEvent(rosterFrame, "PARTY_MEMBER_DISABLE", "party2")
+rosterCalls = 0
+BuffBless.GetRoster()
+check11(rosterCalls == 8, "PARTY_MEMBER_DISABLE invalidates the roster", "party offline event ignored")
+check11(rosterFrame._events.PARTY_MEMBER_DISABLE and rosterFrame._events.PARTY_MEMBER_ENABLE, "both party offline/online events are registered", "party events not registered")
+check11(not rosterFrame._events.UNIT_HEALTH, "UNIT_HEALTH is deliberately not listened to", "UNIT_HEALTH registered")
 
 -- A swap with the same head count is only seen through the roster event.
 MOCK_RAID_CLASS_OVERRIDE = { [2] = "PALADIN" }
@@ -1509,7 +1524,7 @@ check11(r2[6].fileName == "PALADIN", "a full scan rebuilds the roster (safety ne
 local sc = BuffBless.GetScan()
 check11(sc.roster == BuffBless.GetRoster() and sc.byName["Raider9"] ~= nil, "scan.roster is the cached roster and covers everyone", "scan/roster mismatch")
 
-GetRaidRosterInfo, UnitIsConnected, UnitIsDeadOrGhost = origRosterInfo, origConnected, origDead
+GetRaidRosterInfo, UnitIsConnected = origRosterInfo, origConnected
 MOCK_RAID_SIZE, MOCK_TIME, MOCK_RAID_CLASS_OVERRIDE = origRaid2, origTime2, origOverride
 BuffBlessScanCache = nil
 if rosterFail then

@@ -21,11 +21,13 @@ for id, data in pairs(BLESSINGS) do
     end
 end
 
--- The roster is cached: its structure (who is in the group, class, unit tokens)
--- is rebuilt only when a roster event says it changed, when the member counts
--- differ, or on every full scan (safety net). Fields that change without a roster
--- event (dead / offline) are refreshed cheaply on every call.
-local rosterCache, rosterNumRaid, rosterNumParty
+-- The roster is cached and rebuilt only when a roster event says it changed
+-- (this includes a member going offline/online), when the member counts differ,
+-- or every ROSTER_MAX_AGE seconds as a safety net for events that never came.
+-- No UNIT_HEALTH listening: it fires constantly in combat and nothing here
+-- needs to know who is dead.
+local ROSTER_MAX_AGE = 5
+local rosterCache, rosterNumRaid, rosterNumParty, rosterAt
 local rosterDirty = true
 
 local function BuildRoster(numRaid, numParty)
@@ -33,7 +35,7 @@ local function BuildRoster(numRaid, numParty)
 
     if numRaid > 0 then
         for i = 1, numRaid do
-            local name, _, subgroup, level, class, fileName, _, online, isDead = GetRaidRosterInfo(i)
+            local name, _, subgroup, level, class, fileName, _, online = GetRaidRosterInfo(i)
             local unit = "raid" .. i
             if name then
                 local connected = UnitIsConnected(unit)
@@ -44,10 +46,8 @@ local function BuildRoster(numRaid, numParty)
                     subgroup = subgroup,
                     level = level,
                     online = online,
-                    isDead = isDead or UnitIsDeadOrGhost(unit),
                     isOffline = (online == false or online == 0 or not connected),
                     unit = unit,
-                    live = true, -- dead/offline are refreshed between rebuilds
                 }
             end
         end
@@ -72,7 +72,6 @@ local function BuildRoster(numRaid, numParty)
                     fileName = class,
                     unit = unit,
                     isOffline = not UnitIsConnected(unit),
-                    live = true,
                 }
             end
         end
@@ -97,17 +96,12 @@ end
 
 local function GetRoster()
     local numRaid, numParty = GetNumRaidMembers(), GetNumPartyMembers()
-    if rosterDirty or not rosterCache or numRaid ~= rosterNumRaid or numParty ~= rosterNumParty then
+    local now = GetTime()
+    if rosterDirty or not rosterCache or numRaid ~= rosterNumRaid or numParty ~= rosterNumParty
+        or (now - rosterAt) >= ROSTER_MAX_AGE then
         rosterCache = BuildRoster(numRaid, numParty)
-        rosterNumRaid, rosterNumParty = numRaid, numParty
+        rosterNumRaid, rosterNumParty, rosterAt = numRaid, numParty, now
         rosterDirty = false
-    else
-        for _, player in ipairs(rosterCache) do
-            if player.live then
-                player.isOffline = not UnitIsConnected(player.unit)
-                player.isDead = UnitIsDeadOrGhost(player.unit)
-            end
-        end
     end
     return rosterCache
 end
@@ -205,9 +199,13 @@ scanEvents:RegisterEvent("UNIT_AURA")
 scanEvents:RegisterEvent("RAID_ROSTER_UPDATE")
 scanEvents:RegisterEvent("PARTY_MEMBERS_CHANGED")
 scanEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
+scanEvents:RegisterEvent("PARTY_MEMBER_DISABLE") -- a party member went offline
+scanEvents:RegisterEvent("PARTY_MEMBER_ENABLE")  -- ...and came back
 scanEvents:SetScript("OnEvent", function(_, event, unit)
     if event == "UNIT_AURA" then
         MarkAuraChanged(unit)
+    elseif event == "PARTY_MEMBER_DISABLE" or event == "PARTY_MEMBER_ENABLE" then
+        rosterDirty = true -- only the offline flag changed: no buff rescan needed
     else
         rosterDirty = true
         needFullScan = true
