@@ -21,10 +21,15 @@ for id, data in pairs(BLESSINGS) do
     end
 end
 
-local function GetRoster()
+-- The roster is cached: its structure (who is in the group, class, unit tokens)
+-- is rebuilt only when a roster event says it changed, when the member counts
+-- differ, or on every full scan (safety net). Fields that change without a roster
+-- event (dead / offline) are refreshed cheaply on every call.
+local rosterCache, rosterNumRaid, rosterNumParty
+local rosterDirty = true
+
+local function BuildRoster(numRaid, numParty)
     local roster = {}
-    local numRaid = GetNumRaidMembers()
-    local numParty = GetNumPartyMembers()
 
     if numRaid > 0 then
         for i = 1, numRaid do
@@ -42,6 +47,7 @@ local function GetRoster()
                     isDead = isDead or UnitIsDeadOrGhost(unit),
                     isOffline = (online == false or online == 0 or not connected),
                     unit = unit,
+                    live = true, -- dead/offline are refreshed between rebuilds
                 }
             end
         end
@@ -66,6 +72,7 @@ local function GetRoster()
                     fileName = class,
                     unit = unit,
                     isOffline = not UnitIsConnected(unit),
+                    live = true,
                 }
             end
         end
@@ -86,6 +93,27 @@ local function GetRoster()
     end
 
     return roster
+end
+
+local function GetRoster()
+    local numRaid, numParty = GetNumRaidMembers(), GetNumPartyMembers()
+    if rosterDirty or not rosterCache or numRaid ~= rosterNumRaid or numParty ~= rosterNumParty then
+        rosterCache = BuildRoster(numRaid, numParty)
+        rosterNumRaid, rosterNumParty = numRaid, numParty
+        rosterDirty = false
+    else
+        for _, player in ipairs(rosterCache) do
+            if player.live then
+                player.isOffline = not UnitIsConnected(player.unit)
+                player.isDead = UnitIsDeadOrGhost(player.unit)
+            end
+        end
+    end
+    return rosterCache
+end
+
+local function InvalidateRoster()
+    rosterDirty = true
 end
 
 BuffBlessLastSeen = {}
@@ -181,6 +209,7 @@ scanEvents:SetScript("OnEvent", function(_, event, unit)
     if event == "UNIT_AURA" then
         MarkAuraChanged(unit)
     else
+        rosterDirty = true
         needFullScan = true
     end
 end)
@@ -198,6 +227,9 @@ local function GetScan(force)
     local full = force or needFullScan or not prev or not prev.fullAt
         or (now - prev.fullAt) >= FULL_SCAN_INTERVAL
 
+    if full then
+        rosterDirty = true
+    end
     local roster = GetRoster()
     local byName = {}
     for _, player in ipairs(roster) do
@@ -225,8 +257,10 @@ end
 -- Shared with the files loaded after this one.
 NS.GetRoster = GetRoster
 NS.GetScan = GetScan
+NS.InvalidateRoster = InvalidateRoster
 
 -- wired-exports-begin
 NS.GetRoster = GetRoster
 NS.GetScan = GetScan
+NS.InvalidateRoster = InvalidateRoster
 -- wired-exports-end

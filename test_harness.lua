@@ -1432,6 +1432,93 @@ else
     print("\nRESULT (dirty scanning): PASS")
 end
 
+----------------------------------------------------------------------
+-- Roster cache: structure rebuilt only on roster events / count changes /
+-- full scans; dead & offline stay live between rebuilds.
+----------------------------------------------------------------------
+print("\n=== Roster cache ===")
+local rosterFail = false
+local function check11(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else rosterFail = true; print("FAIL: " .. failmsg) end
+end
+
+local origRosterInfo, origConnected, origDead = GetRaidRosterInfo, UnitIsConnected, UnitIsDeadOrGhost
+local origRaid2, origTime2, origOverride = MOCK_RAID_SIZE, MOCK_TIME, MOCK_RAID_CLASS_OVERRIDE
+local rosterCalls = 0
+GetRaidRosterInfo = function(...) rosterCalls = rosterCalls + 1; return origRosterInfo(...) end
+local offline, dead = {}, {}
+UnitIsConnected = function(unit) return not offline[unit] end
+UnitIsDeadOrGhost = function(unit) return dead[unit] == true end
+
+local rosterFrame
+for _, e in ipairs(ALL_FRAMES) do
+    if e.frame._events and e.frame._events.UNIT_AURA then rosterFrame = e.frame end
+end
+
+MOCK_RAID_SIZE = 8
+MOCK_RAID_CLASS_OVERRIDE = nil
+MOCK_TIME = 9000
+BuffBlessScanCache = nil
+local r1 = BuffBless.GetRoster()
+check11(rosterCalls == 8 and #r1 == 8, "first GetRoster reads all 8 members", "first read made " .. rosterCalls .. " roster calls")
+
+rosterCalls = 0
+local r2 = BuffBless.GetRoster()
+check11(rosterCalls == 0 and #r2 == 8, "second call reuses the cache (no GetRaidRosterInfo)", "cache not used: " .. rosterCalls .. " calls")
+
+offline["raid3"] = true
+dead["raid5"] = true
+r2 = BuffBless.GetRoster()
+check11(r2[3].isOffline == true and r2[5].isDead == true and r2[4].isOffline == false,
+        "dead/offline refresh live without any roster event", "dead/offline went stale in the cache")
+offline["raid3"] = nil
+r2 = BuffBless.GetRoster()
+check11(r2[3].isOffline == false, "a player coming back online is picked up", "offline flag stuck")
+
+-- A swap with the same head count is only seen through the roster event.
+MOCK_RAID_CLASS_OVERRIDE = { [2] = "PALADIN" }
+rosterCalls = 0
+r2 = BuffBless.GetRoster()
+check11(r2[2].fileName == "WARRIOR" and rosterCalls == 0, "without an event the cached structure is kept", "structure rebuilt without cause")
+rosterFrame._scripts.OnEvent(rosterFrame, "RAID_ROSTER_UPDATE")
+r2 = BuffBless.GetRoster()
+check11(r2[2].fileName == "PALADIN", "RAID_ROSTER_UPDATE rebuilds the roster", "roster event did not rebuild")
+
+-- Member count change rebuilds on its own.
+MOCK_RAID_SIZE = 9
+rosterCalls = 0
+r2 = BuffBless.GetRoster()
+check11(#r2 == 9 and rosterCalls == 9, "a changed member count rebuilds the roster", "count change ignored")
+
+-- The Sync frame invalidates the cache itself (no dependence on handler order).
+MOCK_RAID_CLASS_OVERRIDE = { [2] = "PALADIN", [4] = "PALADIN" }
+BuffBlessSyncEvents._scripts.OnEvent(BuffBlessSyncEvents, "RAID_ROSTER_UPDATE")
+r2 = BuffBless.GetRoster()
+check11(r2[4].fileName == "PALADIN", "Sync's roster handler invalidates the cache too", "Sync handler left a stale roster")
+
+-- A full scan is the safety net for a missed roster event.
+MOCK_RAID_CLASS_OVERRIDE = { [2] = "PALADIN", [4] = "PALADIN", [6] = "PALADIN" }
+r2 = BuffBless.GetRoster()
+check11(r2[6].fileName == "WARRIOR", "missed event: still stale before the full scan", "unexpected rebuild")
+BuffBlessScanCache = nil
+BuffBless.GetScan()
+r2 = BuffBless.GetRoster()
+check11(r2[6].fileName == "PALADIN", "a full scan rebuilds the roster (safety net)", "full scan did not refresh the roster")
+
+-- Cached scan results stay consistent with the roster.
+local sc = BuffBless.GetScan()
+check11(sc.roster == BuffBless.GetRoster() and sc.byName["Raider9"] ~= nil, "scan.roster is the cached roster and covers everyone", "scan/roster mismatch")
+
+GetRaidRosterInfo, UnitIsConnected, UnitIsDeadOrGhost = origRosterInfo, origConnected, origDead
+MOCK_RAID_SIZE, MOCK_TIME, MOCK_RAID_CLASS_OVERRIDE = origRaid2, origTime2, origOverride
+BuffBlessScanCache = nil
+if rosterFail then
+    print("\nRESULT (roster cache): FAIL")
+    anyError = true
+else
+    print("\nRESULT (roster cache): PASS")
+end
+
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)

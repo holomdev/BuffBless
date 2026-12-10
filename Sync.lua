@@ -144,6 +144,8 @@ BuffBlessSyncEvents:SetScript("OnEvent", function(_, event, arg1, arg2, _, arg4)
             HandleSyncMessage(arg2, arg4)
         end
     else
+        -- Don't rely on Scan.lua's own handler having run first.
+        NS.InvalidateRoster()
         BroadcastPlan()
     end
 end)
