@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.1 - 2026-12-10
+
+Detalles de diseño a partir de capturas de la 0.37.0:
+
+- **La etiqueta de estado lleva icono:** una marca verde en "Listo", un reloj de espera en "Lanzando...", un triángulo de alerta en "Sin Símbolo" y una cruz roja en "falta maná" y "No se puede". Son texturas estándar del juego.
+- **La barra de maná muestra el máximo** cuando no hay nada pendiente ("Maná: 316 / 6000"), para que el relleno tenga una escala. Con algo pendiente sigue mostrando "Maná: 705 / necesitás ~474".
+
 ## 0.37.0 - 2026-12-10
 
 Segundo paso del rediseño de la pestaña Buffear (a partir de capturas de la 0.36.1):
