@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.0 - 2026-12-09
+
+- **El addon ahora tiene en cuenta tu maná.** Buffear una raid de 25 con bendiciones mayores gasta mucho maná, y antes el botón Castear se ofrecía igual aunque no alcanzara (el cast fallaba con "no tienes suficiente maná").
+- Si el siguiente cast cuesta más maná del que tienes, el botón no se arma y la tarea pasa detrás de las que sí puedes hacer, con el motivo **"falta maná (500/1000)"**. En cuanto recuperas maná, el botón vuelve solo.
+- En la esquina inferior derecha de la pestaña Buffear aparece una línea **"Maná: 2500 / necesitás ~5000"**: tu maná frente a una estimación de lo que cuesta terminar todo lo pendiente (en rojo si no alcanza).
+- El costo sale del propio juego para cada hechizo. Es una estimación: no incluye lo que recuperes mientras bufeas ni las bendiciones que otro paladín ya cubra. Si el juego no informa el costo, la función simplemente no actúa.
+- Sin cambios en el resto del uso normal.
+
 ## 0.34.2 - 2026-12-09
 
 Arreglos a partir de lo que notó un usuario con varias clases en el plan:
