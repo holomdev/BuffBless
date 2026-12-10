@@ -25,7 +25,7 @@ read_globals = {
     "GetTime", "InCombatLockdown", "GetCursorPosition", "GetAddOnMetadata",
     "UnitName", "UnitClass", "UnitIsDeadOrGhost", "UnitIsConnected",
     "UnitIsVisible", "UnitInRange", "UnitBuff", "GetPlayerInfoByGUID",
-    "GetRealmName", "GetNumRaidMembers", "GetNumPartyMembers", "GetRaidRosterInfo",
+    "GetLocale", "GetRealmName", "GetNumRaidMembers", "GetNumPartyMembers", "GetRaidRosterInfo",
     "GetSpellInfo", "IsSpellKnown", "IsSpellInRange", "GetItemCount", "GetBindingKey",
     "SendAddonMessage", "RegisterAddonMessagePrefix", "RegisterStateDriver",
     "SetCVar", "GetCVar", "UnitInBattleground", "geterrorhandler",

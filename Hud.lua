@@ -1,5 +1,6 @@
 -- HUD and minimap button.
 local NS = BuffBless
+local L = NS.L
 -- wired-imports-begin
 local ADDON_NAME = NS.ADDON_NAME
 local AfterFrame = NS.AfterFrame
@@ -97,9 +98,9 @@ end)
 hud.button:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine("BuffBless")
-    GameTooltip:AddLine("Click: abrir Buffear", 0.9, 0.85, 0.7)
-    GameTooltip:AddLine("Click derecho: ocultar", 0.8, 0.8, 0.75)
-    GameTooltip:AddLine("Arrastrar: mover", 0.8, 0.8, 0.75)
+    GameTooltip:AddLine(L["Click: open Buff"], 0.9, 0.85, 0.7)
+    GameTooltip:AddLine(L["Right click: hide"], 0.8, 0.8, 0.75)
+    GameTooltip:AddLine(L["Drag: move"], 0.8, 0.8, 0.75)
     GameTooltip:Show()
 end)
 hud.button:SetScript("OnLeave", function()
@@ -112,13 +113,13 @@ end
 
 local function UpdateHUD()
     if BuffBlessUIError then
-        hud.text:SetText("Buffs · error")
+        hud.text:SetText(L["Buffs · error"])
         hud.text:SetTextColor(0.95, 0.55, 0.5)
         hud:SetBackdropBorderColor(0.55, 0.2, 0.2, 1)
         return
     end
     if not IsPlayerPaladin() then
-        hud.text:SetText("Buffs · consulta")
+        hud.text:SetText(L["Buffs · view only"])
         hud.text:SetTextColor(0.7, 0.7, 0.65)
         hud:SetBackdropBorderColor(unpack(COLOR_IDLE))
         return
@@ -155,7 +156,7 @@ local function UpdateHUD()
     end
 
     if #actionable > 0 then
-        hud.text:SetText("Buffs · falta " .. (missingPlayers > 0 and missingPlayers or #actionable))
+        hud.text:SetText(string.format(L["Buffs · %d missing"], missingPlayers > 0 and missingPlayers or #actionable))
         hud.text:SetTextColor(1, 0.55, 0.45)
         hud:SetBackdropBorderColor(0.7, 0.25, 0.22, 1)
         return
@@ -175,7 +176,7 @@ local function UpdateHUD()
         return
     end
 
-    hud.text:SetText("Buffs · sin plan")
+    hud.text:SetText(L["Buffs · no plan"])
     hud.text:SetTextColor(0.75, 0.75, 0.7)
     hud:SetBackdropBorderColor(unpack(COLOR_IDLE))
 end
@@ -301,9 +302,9 @@ if Minimap then
     minimapButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("BuffBless")
-        GameTooltip:AddLine("Click: abrir Buffear", 0.9, 0.85, 0.7)
-        GameTooltip:AddLine("Click derecho: mostrar/ocultar HUD", 0.8, 0.8, 0.75)
-        GameTooltip:AddLine("Arrastrar: mover el icono", 0.8, 0.8, 0.75)
+        GameTooltip:AddLine(L["Click: open Buff"], 0.9, 0.85, 0.7)
+        GameTooltip:AddLine(L["Right click: show/hide HUD"], 0.8, 0.8, 0.75)
+        GameTooltip:AddLine(L["Drag: move the icon"], 0.8, 0.8, 0.75)
         GameTooltip:Show()
     end)
     minimapButton:SetScript("OnLeave", function()

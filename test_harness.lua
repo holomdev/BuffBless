@@ -5,6 +5,7 @@ local printed = {}
 DEFAULT_CHAT_FRAME = {
     AddMessage = function(self, msg)
         printed[#printed + 1] = msg
+        if STRING_LOG then STRING_LOG[#STRING_LOG + 1] = "C: " .. tostring(msg) end
         print("[CHAT] " .. tostring(msg))
     end,
 }
@@ -17,6 +18,7 @@ end
 RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
 UISpecialFrames = {}
 tinsert = table.insert
+GetLocale = GetLocale or function() return MOCK_LOCALE or "enUS" end
 GetAddOnMetadata = function(name, field)
     if name == "BuffBless" and field == "Version" then
         return "9.9.9-test"
@@ -80,7 +82,11 @@ frameOverrides = {
     GetTop = function() return 300 end,
     GetBottom = function() return 100 end,
     GetWidth = function() return 150 end,
-    SetText = function(self, text) self._text = text; return self end,
+    SetText = function(self, text)
+        self._text = text
+        if STRING_LOG then STRING_LOG[#STRING_LOG + 1] = "T: " .. tostring(text) end
+        return self
+    end,
     GetText = function(self) return self._text end,
     RegisterEvent = function(self, event)
         self._events = self._events or {}
@@ -947,8 +953,8 @@ MOCK_RAID_SIZE = 0
 MOCK_RAID_PALADINS = 0
 pcall(handler, "clear confirm")
 BuffBlessUI.updateRaid()
-check(raidUI.rows[1]._shown and raidUI.rows[1].name._text == "Nada pendiente",
-      "empty raid shows 'Nada pendiente'", "the empty-state row is wrong")
+check(raidUI.rows[1]._shown and raidUI.rows[1].name._text == BuffBless.L["Nothing pending"],
+      "empty raid shows the nothing-pending row", "the empty-state row is wrong")
 check(not rawget(raidUI.rows, 2) or not raidUI.rows[2]._shown, "extra rows hidden when nothing is pending", "stale rows still visible")
 
 -- /clear and /reset need confirmation; /reset keeps UI settings.
@@ -1246,8 +1252,10 @@ end
 local tabButtons = {}
 for _, e in ipairs(ALL_FRAMES) do
     local fr = e.frame
-    if rawget(fr, "_text") and ({ Buffear = 1, ["Mi plan"] = 2, Raid = 3, ["Créditos"] = 4 })[fr._text] and fr._scripts.OnClick then
-        tabButtons[({ Buffear = 1, ["Mi plan"] = 2, Raid = 3, ["Créditos"] = 4 })[fr._text]] = fr
+    local TL = BuffBless.L
+    local tabIndex = { [TL["Buff"]] = 1, [TL["My plan"]] = 2, [TL["Raid"]] = 3, [TL["Credits"]] = 4 }
+    if rawget(fr, "_text") and tabIndex[fr._text] and fr._scripts.OnClick then
+        tabButtons[tabIndex[fr._text]] = fr
     end
 end
 check7(tabButtons[1] and tabButtons[2] and tabButtons[3] and tabButtons[4], "the four tab buttons exist", "a tab button is missing")
@@ -1603,6 +1611,72 @@ if charFail then
     anyError = true
 else
     print("\nRESULT (per-character saved variables): PASS")
+end
+
+----------------------------------------------------------------------
+-- Localization: English keys, Spanish for esES/esMX, English fallback.
+----------------------------------------------------------------------
+print("\n=== Localization ===")
+local locFail = false
+local function check13(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else locFail = true; print("FAIL: " .. failmsg) end
+end
+
+local function readFile(path)
+    local f = assert(io.open(path, "rb")); local t = f:read("*a"); f:close(); return t
+end
+
+local origLocale = MOCK_LOCALE
+for _, case in ipairs({ { "enUS", "Kings", "Warrior", "Cast" }, { "deDE", "Kings", "Warrior", "Cast" },
+                        { "esES", "Reyes", "Guerrero", "Castear" }, { "esMX", "Reyes", "Guerrero", "Castear" } }) do
+    MOCK_LOCALE = case[1]
+    local okL = loadAddon()
+    local Lk = BuffBless.L
+    check13(okL and Lk["Kings"] == case[2] and Lk["Warrior"] == case[3] and Lk["Cast"] == case[4],
+            case[1] .. ": strings resolve to " .. case[2] .. "/" .. case[3] .. "/" .. case[4],
+            case[1] .. ": wrong strings: " .. tostring(Lk["Kings"]) .. "/" .. tostring(Lk["Warrior"]) .. "/" .. tostring(Lk["Cast"]))
+    check13(BuffBless.BLESSINGS[3].label == case[2] and BuffBless.PLAN_LABELS.WARRIOR == case[3],
+            case[1] .. ": blessing and class labels follow the language", case[1] .. ": labels not localized")
+    check13(Lk["a key nobody translated"] == "a key nobody translated", case[1] .. ": a missing key falls back to its English text", "missing key did not fall back")
+end
+
+-- Plural helper pairs read naturally in both languages.
+MOCK_LOCALE = "enUS"; loadAddon()
+check13(BuffBless.L["%s is offline"] == "%s is offline", "English plural keys are real English", "plural key not English")
+MOCK_LOCALE = "esES"; loadAddon()
+check13(string.format(BuffBless.L["%s are offline"], "A y B") == "A y B desconectados", "Spanish plural form", "bad Spanish plural")
+
+-- Audit: every L["..."] used in the code has a Spanish entry and vice versa; placeholders match.
+local used = {}
+for line in readFile("BuffBless.toc"):gmatch("[^\r\n]+") do
+    if not line:find("^##") and line:find("%.lua$") and line ~= "Locales.lua" then
+        local src = readFile(line)
+        for key in src:gmatch('L%["(.-[^\\])"%]') do used[key:gsub('\\"', '"')] = line end
+        for one, other in src:gmatch('Plural%([^,]+,%s*"(.-)",%s*"(.-)"%)') do used[one] = line; used[other] = line end
+    end
+end
+local esKeys = {}
+local locSrc = readFile("Locales.lua")
+for key, text in locSrc:gmatch('\n%s*%["(.-[^\\])"%] = "(.-[^\\])",') do
+    esKeys[key:gsub('\\"', '"')] = text:gsub('\\"', '"')
+end
+local missing, orphan, badFmt = {}, {}, {}
+for key, file in pairs(used) do if esKeys[key] == nil then missing[#missing + 1] = file .. ": " .. key end end
+for key in pairs(esKeys) do if not used[key] then orphan[#orphan + 1] = key end end
+local function specs(s) local t = {} for p in s:gmatch("%%[%-%d%.]*[sdf]") do t[#t + 1] = p end return table.concat(t, ",") end
+for key, text in pairs(esKeys) do if specs(key) ~= specs(text) then badFmt[#badFmt + 1] = key end end
+check13(#missing == 0, "every key used in the code has a Spanish translation", "untranslated keys: " .. table.concat(missing, " | "))
+check13(#orphan == 0, "no orphan translations", "unused translations: " .. table.concat(orphan, " | "))
+check13(#badFmt == 0, "format placeholders match between English and Spanish", "placeholder mismatch: " .. table.concat(badFmt, " | "))
+check13(next(used) ~= nil and next(esKeys) ~= nil, "the audit actually found keys", "audit found nothing")
+
+MOCK_LOCALE = origLocale
+loadAddon()
+if locFail then
+    print("\nRESULT (localization): FAIL")
+    anyError = true
+else
+    print("\nRESULT (localization): PASS")
 end
 
 if anyError then

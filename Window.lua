@@ -1,5 +1,6 @@
 -- Window: the main frame, its shared widgets/helpers, AfterFrame and the page factory.
 local NS = BuffBless
+local L = NS.L
 -- wired-imports-begin
 local ADDON_VERSION = NS.ADDON_VERSION
 local BLESSINGS = NS.BLESSINGS
@@ -134,7 +135,7 @@ local function MakeCell(row, buffId, width, height, iconSize, x, onClick, toolti
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(BLESSINGS[buffId].label)
         GameTooltip:AddLine(tooltipLine)
-        GameTooltip:AddLine("Click para asignar; click de nuevo para quitar")
+        GameTooltip:AddLine(L["Click to assign; click again to remove"])
         GameTooltip:Show()
     end)
     cell:SetScript("OnLeave", function()

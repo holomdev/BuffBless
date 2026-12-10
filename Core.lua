@@ -2,20 +2,21 @@
 -- Loads first. Everything other files need is exported on the BuffBless table.
 BuffBless = BuffBless or {}
 local NS = BuffBless
+local L = NS.L
 
 local ADDON_NAME = "BuffBless"
 local ADDON_VERSION = GetAddOnMetadata(ADDON_NAME, "Version") or "?"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
-_G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = "Castear Buffear"
+_G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = L["Cast Buff"]
 
 local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduría, Salvaguardia
 
 local BLESSINGS = {
-    [1] = { key = "WISDOM", label = "Sabiduría", short = "Sab.", en = "Wisdom", spells = { 19742, 25894 } },
-    [2] = { key = "MIGHT", label = "Poder", short = "Poder", en = "Might", spells = { 19740, 25782 } },
-    [3] = { key = "KINGS", label = "Reyes", short = "Reyes", en = "Kings", spells = { 20217, 25898 } },
-    [4] = { key = "SANCTUARY", label = "Salvaguardia", short = "Salv.", en = "Sanctuary", spells = { 20911, 25899 } },
+    [1] = { key = "WISDOM", label = L["Wisdom"], short = L["Wis."], en = "Wisdom", spells = { 19742, 25894 } },
+    [2] = { key = "MIGHT", label = L["Might"], short = L["Might"], en = "Might", spells = { 19740, 25782 } },
+    [3] = { key = "KINGS", label = L["Kings"], short = L["Kings"], en = "Kings", spells = { 20217, 25898 } },
+    [4] = { key = "SANCTUARY", label = L["Sanctuary"], short = L["Sanct."], en = "Sanctuary", spells = { 20911, 25899 } },
 }
 
 local CLASS_ORDER = {
@@ -24,16 +25,16 @@ local CLASS_ORDER = {
 }
 
 local PLAN_LABELS = {
-    WARRIOR = "Guerrero",
-    PALADIN = "Paladín",
-    PRIEST = "Sacerdote",
-    DRUID = "Druida",
-    DEATHKNIGHT = "Caballero de la Muerte",
-    HUNTER = "Cazador",
-    MAGE = "Mago",
-    WARLOCK = "Brujo",
-    SHAMAN = "Chamán",
-    ROGUE = "Pícaro",
+    WARRIOR = L["Warrior"],
+    PALADIN = L["Paladin"],
+    PRIEST = L["Priest"],
+    DRUID = L["Druid"],
+    DEATHKNIGHT = L["Death Knight"],
+    HUNTER = L["Hunter"],
+    MAGE = L["Mage"],
+    WARLOCK = L["Warlock"],
+    SHAMAN = L["Shaman"],
+    ROGUE = L["Rogue"],
 }
 
 local CLASS_ICON_TEXTURE = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
@@ -117,11 +118,11 @@ end
 
 local function CasterName(caster)
     if not caster or caster == "" then
-        return "desconocido"
+        return L["unknown"]
     end
 
     if caster == "player" then
-        return UnitName("player") or "vos"
+        return UnitName("player") or L["you"]
     end
 
     local name = UnitName(caster)
@@ -143,7 +144,7 @@ local function CasterName(caster)
         return caster
     end
 
-    return "desconocido"
+    return L["unknown"]
 end
 
 local function IsPlayerPaladin()

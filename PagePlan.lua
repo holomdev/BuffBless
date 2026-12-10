@@ -1,5 +1,6 @@
 -- Mi plan tab: pick a blessing per class, plus the per-player exceptions panel.
 local NS = BuffBless
+local L = NS.L
 -- wired-imports-begin
 local AddRowHover = NS.AddRowHover
 local ApplyBox = NS.ApplyBox
@@ -24,11 +25,11 @@ local function BuildPlanPage()
 
     plan.header = plan:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     plan.header:SetPoint("TOPLEFT", 10, -4)
-    plan.header:SetText("Cargá lo que pidió el raid leader. Una bendición por clase.")
+    plan.header:SetText(L["Load what the raid leader asked for. One blessing per class."])
 
     plan.allLabel = plan:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     plan.allLabel:SetPoint("TOPLEFT", 10, -28)
-    plan.allLabel:SetText("A todas:")
+    plan.allLabel:SetText(L["All classes:"])
 
     plan.allButtons = {}
     local UpdatePlan
@@ -52,13 +53,13 @@ local function BuildPlanPage()
 
     plan.colClass = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     plan.colClass:SetPoint("TOPLEFT", 8, -54)
-    plan.colClass:SetText("Clase")
+    plan.colClass:SetText(L["Class"])
 
     plan.colChosen = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     plan.colChosen:SetPoint("TOPLEFT", 200, -54)
-    plan.colChosen:SetText("Elegida")
+    plan.colChosen:SetText(L["Chosen"])
 
-    local columnLabels = { "Reyes", "Poder", "Sabid.", "Salvag." }
+    local columnLabels = { L["Kings"], L["Might"], L["Wisd."], L["Sanc."] }
     plan.colHeaders = {}
     for slotIndex = 1, 4 do
         local header = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -120,7 +121,7 @@ local function BuildPlanPage()
     plan.lastButton:SetWidth(150)
     plan.lastButton:SetHeight(24)
     plan.lastButton:SetPoint("BOTTOMLEFT", 10, 8)
-    plan.lastButton:SetText("Usar último plan")
+    plan.lastButton:SetText(L["Use last plan"])
     plan.lastButton:SetScript("OnClick", function()
         BuffBlessCharDB.assign = {}
         for class, value in pairs(BuffBlessCharDB.prevMine or {}) do
@@ -134,7 +135,7 @@ local function BuildPlanPage()
     plan.doneButton:SetWidth(120)
     plan.doneButton:SetHeight(28)
     plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 6)
-    plan.doneButton:SetText("Listo")
+    plan.doneButton:SetText(L["Done"])
     plan.doneButton:SetBackdropColor(0.2, 0.16, 0.06, 1)
     plan.doneButton:SetBackdropBorderColor(unpack(COLOR_GOLD))
     if plan.doneButton:GetFontString() then
@@ -153,11 +154,11 @@ local function BuildPlanPage()
 
     normalPanel.title = normalPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     normalPanel.title:SetPoint("TOPLEFT", 12, -10)
-    normalPanel.title:SetText("Buffs menores (10 min)")
+    normalPanel.title:SetText(L["Minor blessings (10 min)"])
 
     normalPanel.subtitle = normalPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     normalPanel.subtitle:SetPoint("TOPLEFT", 12, -32)
-    normalPanel.subtitle:SetText("Una excepción por jugador. Se aplican después de los mayores; un mayor pisa el menor.")
+    normalPanel.subtitle:SetText(L["One exception per player. They apply after the greater ones; a greater one overrides the minor."])
 
     local normalScroll = CreateFrame("ScrollFrame", nil, normalPanel, "UIPanelScrollFrameTemplate")
     normalScroll:SetPoint("TOPLEFT", 8, -54)
@@ -203,7 +204,7 @@ local function BuildPlanPage()
                 end
                 BroadcastPlan(true)
                 UpdateNormalPanel()
-            end, "Buff menor de 10 min")
+            end, L["Minor blessing, 10 min"])
         end
 
         normalPanel.rows[index] = row
@@ -240,7 +241,7 @@ local function BuildPlanPage()
     normalPanel.backButton:SetWidth(100)
     normalPanel.backButton:SetHeight(24)
     normalPanel.backButton:SetPoint("BOTTOMRIGHT", -10, 8)
-    normalPanel.backButton:SetText("Volver")
+    normalPanel.backButton:SetText(L["Back"])
     normalPanel.backButton:SetScript("OnClick", function()
         normalPanel:Hide()
     end)
@@ -249,7 +250,7 @@ local function BuildPlanPage()
     normalPanel.clearButton:SetWidth(100)
     normalPanel.clearButton:SetHeight(24)
     normalPanel.clearButton:SetPoint("BOTTOMLEFT", 10, 8)
-    normalPanel.clearButton:SetText("Limpiar")
+    normalPanel.clearButton:SetText(L["Clear"])
     normalPanel.clearButton:SetScript("OnClick", function()
         BuffBlessCharDB.normal = {}
         BroadcastPlan(true)
@@ -260,7 +261,7 @@ local function BuildPlanPage()
     plan.normalButton:SetWidth(120)
     plan.normalButton:SetHeight(24)
     plan.normalButton:SetPoint("BOTTOM", 0, 8)
-    plan.normalButton:SetText("Excepciones")
+    plan.normalButton:SetText(L["Exceptions"])
     plan.normalButton:SetScript("OnClick", function()
         normalPanel:Show()
         UpdateNormalPanel()

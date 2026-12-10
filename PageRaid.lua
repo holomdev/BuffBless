@@ -1,5 +1,6 @@
 -- Raid tab: pending blessings and the paladins in the group.
 local NS = BuffBless
+local L = NS.L
 -- wired-imports-begin
 local BLESSINGS = NS.BLESSINGS
 local BUFF_ORDER = NS.BUFF_ORDER
@@ -26,7 +27,7 @@ end
 local function BuildPaladinRows()
     PruneOthers()
     local scan = GetScan()
-    local selfName = UnitName("player") or "Tú"
+    local selfName = UnitName("player") or L["You"]
     local rows = {}
     local byName = {}
 
@@ -82,7 +83,7 @@ local function FormatPaladinSummary(row)
             counts[id] = (counts[id] or 0) + 1
         end
         local text = FormatBuffCounts(counts)
-        return text ~= "" and ("Plan: " .. text) or "Sin plan"
+        return text ~= "" and string.format(L["Plan: %s"], text) or L["No plan"]
     end
 
     if row.hasAddon then
@@ -91,11 +92,11 @@ local function FormatPaladinSummary(row)
             counts[id] = (counts[id] or 0) + 1
         end
         local text = FormatBuffCounts(counts)
-        return text ~= "" and ("Addon: " .. text) or "Addon · sin asignaciones"
+        return text ~= "" and string.format(L["Addon: %s"], text) or L["Addon · no assignments"]
     end
 
     local text = FormatBuffCounts(row.castCounts)
-    return text ~= "" and ("Sin addon · " .. text) or "Sin addon · sin buffs vistos"
+    return text ~= "" and string.format(L["No addon · %s"], text) or L["No addon · no buffs seen"]
 end
 
 local function BuildRaidPage()
@@ -104,7 +105,7 @@ local function BuildRaidPage()
 
     raid.header = raid:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     raid.header:SetPoint("TOPLEFT", 10, -4)
-    raid.header:SetText("Cobertura real · paladines sin addon se detectan por sus buffs.")
+    raid.header:SetText(L["Real coverage · paladins without the addon are detected by their buffs."])
 
     raid.more = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.more:SetPoint("TOPRIGHT", -10, -4)
@@ -113,15 +114,15 @@ local function BuildRaidPage()
 
     raid.colPlayer = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.colPlayer:SetPoint("TOPLEFT", 10, -28)
-    raid.colPlayer:SetText("Jugador")
+    raid.colPlayer:SetText(L["Player"])
 
     raid.colBuff = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.colBuff:SetPoint("TOPLEFT", 180, -28)
-    raid.colBuff:SetText("Bendición")
+    raid.colBuff:SetText(L["Blessing"])
 
     raid.colReason = raid:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.colReason:SetPoint("TOPLEFT", 310, -28)
-    raid.colReason:SetText("Motivo")
+    raid.colReason:SetText(L["Reason"])
 
     -- Both lists live in one scroll frame and rows are created on demand, so a
     -- 40-player raid is never truncated.
@@ -178,7 +179,7 @@ local function BuildRaidPage()
     end
 
     raid.paladinTitle = raid.content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    raid.paladinTitle:SetText("Paladines detectados")
+    raid.paladinTitle:SetText(L["Paladins detected"])
 
     raid.paladinMore = raid.content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     raid.paladinMore:SetJustifyH("RIGHT")
@@ -207,11 +208,11 @@ local function BuildRaidPage()
     local function UpdateRaid()
         local missing = BuildMissing()
         if #missing == 0 then
-            raid.header:SetText("Cobertura real · sin pendientes.")
+            raid.header:SetText(L["Real coverage · nothing pending."])
             raid.more:SetText("")
         else
-            raid.header:SetText("Cobertura real · paladines sin addon se detectan por sus buffs.")
-            raid.more:SetText(string.format("%d pendiente%s", #missing, #missing == 1 and "" or "s"))
+            raid.header:SetText(L["Real coverage · paladins without the addon are detected by their buffs."])
+            raid.more:SetText(#missing == 1 and L["1 pending"] or string.format(L["%d pending"], #missing))
         end
 
         local pendingShown = math.max(#missing, 1) -- the "Nada pendiente" row counts as one
@@ -229,7 +230,7 @@ local function BuildRaidPage()
                 row.buff:SetText(BLESSINGS[entry.buffId].label)
                 row.reason:SetText(tostring(entry.text or ""))
             else
-                row.name:SetText("Nada pendiente")
+                row.name:SetText(L["Nothing pending"])
                 row.name:SetTextColor(0.6, 0.9, 0.6)
                 row.classIcon:Hide()
                 row.buffIcon:Hide()
@@ -247,7 +248,7 @@ local function BuildRaidPage()
         raid.paladinTitle:SetPoint("TOPLEFT", 2, titleY)
         raid.paladinMore:ClearAllPoints()
         raid.paladinMore:SetPoint("TOPRIGHT", 0, titleY)
-        raid.paladinMore:SetText(string.format("%d en raid", #paladins))
+        raid.paladinMore:SetText(string.format(L["%d in raid"], #paladins))
 
         for index = 1, #paladins do
             local row = GetPaladinRow(index)
@@ -257,7 +258,7 @@ local function BuildRaidPage()
             row:Show()
             local summary = FormatPaladinSummary(paladin)
             if paladin.isSelf then
-                row.text:SetText("Tú · " .. summary)
+                row.text:SetText(L["You"] .. " · " .. summary)
             else
                 row.text:SetText(tostring(paladin.name) .. " · " .. summary)
             end

@@ -1,5 +1,11 @@
 -- Buffear tab: next blessing to cast, coverage per class, cast button.
 local NS = BuffBless
+local L = NS.L
+
+-- Picks the singular or plural phrase (both are English keys) for a count.
+local function Plural(n, one, other)
+    return L[n == 1 and one or other]
+end
 -- wired-imports-begin
 local AfterFrame = NS.AfterFrame
 local ApplyBox = NS.ApplyBox
@@ -49,7 +55,7 @@ local function BuildPartPage()
 
     part.primary.warning = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     part.primary.warning:SetPoint("BOTTOMRIGHT", -14, 44)
-    part.primary.warning:SetText("SIN SÍMBOLO")
+    part.primary.warning:SetText(L["NO SYMBOL"])
     part.primary.warning:SetTextColor(1, 0.4, 0.3)
     part.primary.warning:Hide()
 
@@ -64,13 +70,13 @@ local function BuildPartPage()
     part.cast:SetAttribute("type", "spell")
     part.cast.label = part.cast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     part.cast.label:SetPoint("CENTER")
-    part.cast.label:SetText("Castear")
+    part.cast.label:SetText(L["Cast"])
     part.cast:SetScript("OnEnter", function(self)
         if self.spellName then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine("Castear " .. self.spellName)
-            GameTooltip:AddLine("en " .. tostring(self.unitName or "?"))
-            GameTooltip:AddLine("También podés asignarle una tecla en Key Bindings > BuffBless.", 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(string.format(L["Cast %s"], self.spellName))
+            GameTooltip:AddLine(string.format(L["on %s"], tostring(self.unitName or "?")))
+            GameTooltip:AddLine(L["You can also bind a key in Key Bindings > BuffBless."], 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end
     end)
@@ -101,7 +107,7 @@ local function BuildPartPage()
     part.idleButton:SetHeight(30)
     part.idleButton:SetPoint("RIGHT", part.primary, "RIGHT", -12, 0)
     part.idleButton:SetFrameLevel(part:GetFrameLevel() + 3)
-    part.idleButton:SetText("Nada que castear")
+    part.idleButton:SetText(L["Nothing to cast"])
     part.idleButton:Disable()
     part.idleButton:Hide()
 
@@ -137,7 +143,7 @@ local function BuildPartPage()
     end
 
     part.coverageHeader = part:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    part.coverageHeader:SetText("Cobertura de Buffear")
+    part.coverageHeader:SetText(L["Buff coverage"])
 
     part.coverageCount = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     part.coverageCount:SetJustifyH("RIGHT")
@@ -214,13 +220,13 @@ local function BuildPartPage()
     part.empty:SetPoint("CENTER", 0, 40)
     part.empty:SetWidth(520)
     part.empty:SetJustifyH("CENTER")
-    part.empty:SetText("No tenés un plan personal todavía.")
+    part.empty:SetText(L["You don't have a personal plan yet."])
 
     part.emptyButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
     part.emptyButton:SetWidth(140)
     part.emptyButton:SetHeight(24)
     part.emptyButton:SetPoint("TOP", part.empty, "BOTTOM", 0, -14)
-    part.emptyButton:SetText("Cargar plan")
+    part.emptyButton:SetText(L["Load plan"])
     part.emptyButton:SetScript("OnClick", function()
         UI.SelectTab(2)
     end)
@@ -243,12 +249,12 @@ local function BuildPartPage()
 
     part.symbolText = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     part.symbolText:SetPoint("BOTTOMLEFT", 14, 8)
-    part.symbolText:SetText("Símbolos: 0")
+    part.symbolText:SetText(string.format(L["Symbols: %d"], 0))
 
     part.symbolFrame:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine("Símbolo de Reyes")
-        GameTooltip:AddLine("Cada bendición mayor consume 1.", 0.8, 0.8, 0.75)
+        GameTooltip:AddLine(L["Symbol of Kings"])
+        GameTooltip:AddLine(L["Each greater blessing consumes 1."], 0.8, 0.8, 0.75)
         GameTooltip:Show()
     end)
     part.symbolFrame:SetScript("OnLeave", function()
@@ -272,9 +278,9 @@ local function BuildPartPage()
         elseif #names == 1 then
             return names[1]
         elseif #names == 2 then
-            return names[1] .. " y " .. names[2]
+            return string.format(L["%s and %s"], names[1], names[2])
         end
-        return names[1] .. ", " .. names[2] .. " y " .. (#names - 2) .. " más"
+        return string.format(L["%s, %s and %d more"], names[1], names[2], #names - 2)
     end
 
     local function BuildPartTasks()
@@ -358,27 +364,27 @@ local function BuildPartPage()
                             task.castable = true
                         else
                             if offline >= missing then
-                                task.reason = ListNames(offlineNames) .. " desconectado" .. (offline == 1 and "" or "s")
+                                task.reason = string.format(Plural(offline, "%s is offline", "%s are offline"), ListNames(offlineNames))
                             elseif dead >= missing then
-                                task.reason = "todos muertos"
+                                task.reason = L["all dead"]
                             elseif out >= missing then
-                                task.reason = "nadie en rango"
+                                task.reason = L["nobody in range"]
                             elseif offline > 0 and dead > 0 then
-                                task.reason = "desconectados y muertos"
+                                task.reason = L["offline and dead"]
                             elseif offline > 0 and out > 0 then
-                                task.reason = "desconectados y fuera de rango"
+                                task.reason = L["offline and out of range"]
                             elseif dead > 0 and out > 0 then
-                                task.reason = "muertos y fuera de rango"
+                                task.reason = L["dead and out of range"]
                             elseif offline > 0 then
-                                task.reason = "hay desconectados"
+                                task.reason = L["some are offline"]
                             elseif dead > 0 then
-                                task.reason = "hay muertos"
+                                task.reason = L["some are dead"]
                             elseif out > 0 then
-                                task.reason = "hay gente fuera de rango"
+                                task.reason = L["some are out of range"]
                             elseif minorCount > 0 then
-                                task.reason = "solo tienen la menor"
+                                task.reason = L["they only have the minor"]
                             else
-                                task.reason = "sin objetivo disponible"
+                                task.reason = L["no target available"]
                             end
                         end
                     end
@@ -412,11 +418,11 @@ local function BuildPartPage()
                         covered = false,
                     }
                     if player.isOffline then
-                        task.reason = tostring(player.name) .. " desconectado"
+                        task.reason = string.format(L["%s is offline"], tostring(player.name))
                     elseif UnitIsDeadOrGhost(player.unit) then
-                        task.reason = "muerto"
+                        task.reason = L["dead"]
                     elseif IsOutOfRange(player, id) then
-                        task.reason = "fuera de rango"
+                        task.reason = L["out of range"]
                     else
                         task.candidate = player
                         task.castable = true
@@ -479,7 +485,7 @@ local function BuildPartPage()
         part.idleButton:Hide()
 
         local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
-        part.symbolText:SetText("Símbolos: " .. symbols)
+        part.symbolText:SetText(string.format(L["Symbols: %d"], symbols))
         if symbols == 0 then
             part.symbolText:SetTextColor(1, 0.4, 0.3)
         elseif symbols < 5 then
@@ -567,7 +573,7 @@ local function BuildPartPage()
                 }
 
                 if task.covered then
-                    local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or "Cubierto"
+                    local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or L["Covered"]
                     row.status:SetText(timeText)
                     local remaining = task.minExpiry > 0 and (task.minExpiry - GetTime()) or 9999
                     if remaining <= 60 then
@@ -577,31 +583,31 @@ local function BuildPartPage()
                     else
                         row.status:SetTextColor(0.65, 0.9, 0.65)
                     end
-                    lines[#lines + 1] = { text = "Cubierto " .. task.count .. "/" .. task.total, r = 0.65, g = 0.9, b = 0.65 }
+                    lines[#lines + 1] = { text = string.format(L["Covered %d/%d"], task.count, task.total), r = 0.65, g = 0.9, b = 0.65 }
                     if (task.coveredNames or {})[1] then
-                        lines[#lines + 1] = { text = "Con buff: " .. ListNames(task.coveredNames), r = 0.65, g = 0.85, b = 0.65 }
+                        lines[#lines + 1] = { text = string.format(L["With buff: %s"], ListNames(task.coveredNames)), r = 0.65, g = 0.85, b = 0.65 }
                     end
                 elseif task.castable then
-                    row.status:SetText("Falta " .. task.missing)
+                    row.status:SetText(string.format(L["Missing %d"], task.missing))
                     row.status:SetTextColor(1, 0.75, 0.35)
-                    lines[#lines + 1] = { text = "Faltan " .. task.missing, r = 1, g = 0.75, b = 0.35 }
+                    lines[#lines + 1] = { text = string.format(L["%d missing"], task.missing), r = 1, g = 0.75, b = 0.35 }
                 else
-                    row.status:SetText("Bloqueado")
+                    row.status:SetText(L["Blocked"])
                     row.status:SetTextColor(0.85, 0.55, 0.5)
-                    lines[#lines + 1] = { text = task.reason or "Sin objetivo", r = 0.85, g = 0.55, b = 0.5 }
+                    lines[#lines + 1] = { text = task.reason or L["No target"], r = 0.85, g = 0.55, b = 0.5 }
                 end
 
                 if (task.outNames or {})[1] then
-                    lines[#lines + 1] = { text = "Fuera de rango: " .. ListNames(task.outNames), r = 0.85, g = 0.7, b = 0.55 }
+                    lines[#lines + 1] = { text = string.format(L["Out of range: %s"], ListNames(task.outNames)), r = 0.85, g = 0.7, b = 0.55 }
                 end
                 if (task.deadNames or {})[1] then
-                    lines[#lines + 1] = { text = "Muertos: " .. ListNames(task.deadNames), r = 0.85, g = 0.55, b = 0.5 }
+                    lines[#lines + 1] = { text = string.format(L["Dead: %s"], ListNames(task.deadNames)), r = 0.85, g = 0.55, b = 0.5 }
                 end
                 if (task.offlineNames or {})[1] then
-                    lines[#lines + 1] = { text = "Desconectados: " .. ListNames(task.offlineNames), r = 0.7, g = 0.7, b = 0.7 }
+                    lines[#lines + 1] = { text = string.format(L["Offline: %s"], ListNames(task.offlineNames)), r = 0.7, g = 0.7, b = 0.7 }
                 end
                 if (task.minorNames or {})[1] then
-                    lines[#lines + 1] = { text = "Con menor: " .. ListNames(task.minorNames), r = 0.85, g = 0.7, b = 0.45 }
+                    lines[#lines + 1] = { text = string.format(L["With minor: %s"], ListNames(task.minorNames)), r = 0.85, g = 0.7, b = 0.45 }
                 end
 
                 row.tooltipLines = lines
@@ -609,7 +615,7 @@ local function BuildPartPage()
         end
 
         if totalPlayers > 0 then
-            part.coverageCount:SetText(string.format("%d de %d jugadores", coveredPlayers, totalPlayers))
+            part.coverageCount:SetText(string.format(L["%d of %d players"], coveredPlayers, totalPlayers))
         else
             part.coverageCount:SetText("")
         end
@@ -657,9 +663,9 @@ local function BuildPartPage()
                 part.emptyButton:Hide()
                 part.primary:Show()
                 part.primary.icon:SetTexture(BLESSINGS[first.id].icon)
-                part.primary.title:SetText("Todo cubierto")
+                part.primary.title:SetText(L["All covered"])
                 part.primary.title:SetTextColor(0.62, 0.9, 0.62)
-                part.primary.detail:SetText(string.format("%d de %d jugadores · La próxima vence en %s",
+                part.primary.detail:SetText(string.format(L["%d of %d players · Next expires in %s"],
                     coveredPlayers, totalPlayers,
                     first.minExpiry > 0 and FormatTime(first.minExpiry) or "??:??"))
                 part.primary.detail:SetTextColor(0.72, 0.88, 0.7)
@@ -678,7 +684,7 @@ local function BuildPartPage()
                 part.idleButton:Hide()
                 part.empty:Show()
                 part.emptyButton:Show()
-                part.empty:SetText("No tenés un plan personal todavía.")
+                part.empty:SetText(L["You don't have a personal plan yet."])
             end
             part.covered:SetText("")
         else
@@ -690,31 +696,31 @@ local function BuildPartPage()
             part.primary.title:SetTextColor(0.95, 0.85, 0.6)
             part.primary.icon:SetTexture(BLESSINGS[primary.id].icon)
             if primary.normal then
-                part.primary.title:SetText(BLESSINGS[primary.id].label .. " (normal) a " .. primary.playerName)
+                part.primary.title:SetText(string.format(L["%s (normal) to %s"], BLESSINGS[primary.id].label, primary.playerName))
             else
-                part.primary.title:SetText(BLESSINGS[primary.id].label .. " a " .. PLAN_LABELS[primary.class])
+                part.primary.title:SetText(string.format(L["%s to %s"], BLESSINGS[primary.id].label, PLAN_LABELS[primary.class]))
             end
             part.primary.time:SetText(primary.minExpiry > 0 and FormatTime(primary.minExpiry) or "")
 
             if primary.castable then
                 local extra = ""
                 if (primary.offline or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(primary.offlineNames or {}) .. " desconectado" .. (primary.offline == 1 and "" or "s")
+                    extra = extra .. " · " .. string.format(Plural(primary.offline, "%s is offline", "%s are offline"), ListNames(primary.offlineNames or {}))
                 end
                 if (primary.dead or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(primary.deadNames or {}) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                    extra = extra .. " · " .. string.format(Plural(primary.dead, "%s is dead", "%s are dead"), ListNames(primary.deadNames or {}))
                 end
                 if (primary.out or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(primary.outNames or {}) .. " fuera de rango"
+                    extra = extra .. " · " .. string.format(L["%s out of range"], ListNames(primary.outNames or {}))
                 end
                 if (primary.minorCount or 0) > 0 then
-                    extra = extra .. " · " .. ListNames(primary.minorNames or {}) .. " con menor"
+                    extra = extra .. " · " .. string.format(L["%s with the minor"], ListNames(primary.minorNames or {}))
                 end
 
                 if primary.normal then
-                    part.primary.detail:SetText("Buff menor de 10 min · objetivo " .. primary.candidate.name .. extra)
+                    part.primary.detail:SetText(string.format(L["Minor blessing, 10 min · target %s%s"], primary.candidate.name, extra))
                 else
-                    part.primary.detail:SetText(string.format("%d de %s sin buff · objetivo %s%s", primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
+                    part.primary.detail:SetText(string.format(L["%d of %s without buff · target %s%s"], primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
                 end
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
                 part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
@@ -746,10 +752,10 @@ local function BuildPartPage()
                         castMenor = true
                         if greaterKnown then
                             noSymbolFallback = true
-                            part.primary.detail:SetText("Sin Símbolo de Reyes; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                            part.primary.detail:SetText(string.format(L["No Symbol of Kings; the 10 min minor will be used · target %s"], primary.candidate.name))
                             part.primary.detail:SetTextColor(1, 0.55, 0.35)
                         else
-                            part.primary.detail:SetText("No tenés la mayor; se usará la menor de 10 min · objetivo " .. primary.candidate.name)
+                            part.primary.detail:SetText(string.format(L["You don't have the greater one; the 10 min minor will be used · target %s"], primary.candidate.name))
                         end
                     end
 
@@ -761,11 +767,11 @@ local function BuildPartPage()
                         part.cast.unitName = primary.candidate.name
                         local bindingKey = GetBindingKey and GetBindingKey("CLICK BuffBlessPartCast:LeftButton") or nil
                         if castMenor then
-                            part.cast.label:SetText("Castear menor")
+                            part.cast.label:SetText(L["Cast minor"])
                         elseif bindingKey then
-                            part.cast.label:SetText("Castear · " .. bindingKey)
+                            part.cast.label:SetText(string.format(L["Cast · %s"], bindingKey))
                         else
-                            part.cast.label:SetText("Castear")
+                            part.cast.label:SetText(L["Cast"])
                         end
                         if noSymbolFallback then
                             part.cast:SetBackdropBorderColor(0.8, 0.3, 0.2, 1)
@@ -786,51 +792,51 @@ local function BuildPartPage()
                             end)
                         end
                     elseif greaterKnown and symbols == 0 then
-                        local missingText = primary.missing > 1 and (" · faltan " .. primary.missing) or ""
-                        part.primary.detail:SetText("Sin Símbolo de Reyes" .. missingText)
+                        local missingText = primary.missing > 1 and (" · " .. string.format(L["missing %d"], primary.missing)) or ""
+                        part.primary.detail:SetText(L["No Symbol of Kings"] .. missingText)
                         part.primary.detail:SetTextColor(1, 0.55, 0.35)
                         part.primary.warning:Show()
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                         part.primary.icon:SetAlpha(0.55)
                     else
-                        part.primary.detail:SetText("No conocés " .. BLESSINGS[primary.id].label .. " mayor ni menor.")
+                        part.primary.detail:SetText(string.format(L["You don't know %s greater or minor."], BLESSINGS[primary.id].label))
                         part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                         part.primary.icon:SetAlpha(0.55)
                     end
                 end
             else
-                local blocked = primary.reason or "sin objetivo"
+                local blocked = primary.reason or L["no target"]
                 if (primary.out or 0) >= (primary.missing or 0) and (primary.outNames or {})[1] then
-                    blocked = ListNames(primary.outNames) .. " fuera de rango"
+                    blocked = string.format(L["%s out of range"], ListNames(primary.outNames))
                 elseif (primary.dead or 0) >= (primary.missing or 0) and (primary.deadNames or {})[1] then
-                    blocked = ListNames(primary.deadNames) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                    blocked = string.format(Plural(primary.dead, "%s is dead", "%s are dead"), ListNames(primary.deadNames))
                 elseif (primary.outNames or {})[1] then
-                    blocked = ListNames(primary.outNames) .. " fuera de rango"
+                    blocked = string.format(L["%s out of range"], ListNames(primary.outNames))
                 elseif (primary.deadNames or {})[1] then
-                    blocked = ListNames(primary.deadNames) .. " muerto" .. (primary.dead == 1 and "" or "s")
+                    blocked = string.format(Plural(primary.dead, "%s is dead", "%s are dead"), ListNames(primary.deadNames))
                 end
-                part.primary.detail:SetText("No se puede: " .. blocked)
+                part.primary.detail:SetText(string.format(L["Can't cast: %s"], blocked))
                 part.primary.detail:SetTextColor(0.8, 0.65, 0.6)
                 part.primary:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
                 part.primary.icon:SetAlpha(0.45)
             end
 
             if not IsPlayerPaladin() then
-                part.primary.detail:SetText((part.primary.detail:GetText() or "") .. " · Solo consulta")
+                part.primary.detail:SetText((part.primary.detail:GetText() or "") .. " · " .. L["View only"])
             end
 
             part.covered:SetText("")
         end
 
         if not IsPlayerPaladin() then
-            part.combat:SetText("Solo consulta")
+            part.combat:SetText(L["View only"])
             part.combat:SetTextColor(0.7, 0.7, 0.65)
         elseif InCombatLockdown() then
-            part.combat:SetText("En combate")
+            part.combat:SetText(L["In combat"])
             part.combat:SetTextColor(1, 0.6, 0.5)
         else
-            part.combat:SetText("Fuera de combate")
+            part.combat:SetText(L["Out of combat"])
             part.combat:SetTextColor(0.7, 0.75, 0.65)
         end
     end

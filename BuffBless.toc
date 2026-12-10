@@ -10,6 +10,7 @@
 ## X-Website: https://github.com/holomdev/BuffBless
 
 Bindings.xml
+Locales.lua
 Core.lua
 Scan.lua
 Coverage.lua

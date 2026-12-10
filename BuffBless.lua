@@ -1,5 +1,6 @@
 -- Wires the window together: builds the tabs, tab switching, tab buttons.
 local NS = BuffBless
+local L = NS.L
 -- wired-imports-begin
 local AddCloseButton = NS.AddCloseButton
 local Print = NS.Print
@@ -22,7 +23,7 @@ end
 local tabDescriptions = {
     "",
     "",
-    "Consulta: quién tiene algo pendiente y qué cubre cada paladín.",
+    L["View: who has something pending and what each paladin covers."],
     "",
 }
 
@@ -128,10 +129,10 @@ if main.closeButton then
 end
 
 local mainTabs = {
-    { "Buffear", function() UI.SelectTab(1) end, 96, true },
-    { "Mi plan", function() UI.SelectTab(2) end, 96 },
-    { "Raid", function() UI.SelectTab(3) end, 78 },
-    { "Créditos", function() UI.SelectTab(4) end, 96 },
+    { L["Buff"], function() UI.SelectTab(1) end, 96, true },
+    { L["My plan"], function() UI.SelectTab(2) end, 96 },
+    { L["Raid"], function() UI.SelectTab(3) end, 78 },
+    { L["Credits"], function() UI.SelectTab(4) end, 96 },
 }
 
 local tabX = 16

@@ -132,6 +132,7 @@ Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones
 - Las bendiciones mayores consumen **1 Símbolo de Reyes**.
 - Los demás paladines no necesitan tener el addon.
 - No requiere otros addons.
+- **Idiomas:** español (clientes esES y esMX) e inglés. Cualquier otro cliente ve el addon en inglés. Los textos están en `Locales.lua`; para agregar un idioma, copiá el bloque de español y traducí los valores (las claves son el texto en inglés).
 
 ## Créditos
 

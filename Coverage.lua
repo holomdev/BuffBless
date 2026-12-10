@@ -1,5 +1,6 @@
 -- Coverage: who is missing which blessing, and why.
 local NS = BuffBless
+local L = NS.L
 -- Shared names exported by the files loaded before this one.
 local BLESSINGS = NS.BLESSINGS
 local EnsureDB = NS.EnsureDB
@@ -33,27 +34,27 @@ end
 
 local function MissingReason(player, id)
     if not player.unit then
-        return "notgroup", "not in group"
+        return "notgroup", L["not in group"]
     end
     if not UnitIsConnected(player.unit) then
-        return "offline", "offline"
+        return "offline", L["offline"]
     end
     if UnitIsDeadOrGhost(player.unit) then
-        return "dead", "dead"
+        return "dead", L["dead"]
     end
     if IsOutOfRange(player, id) then
-        return "range", "fuera de rango"
+        return "range", L["out of range"]
     end
 
     local seen = BuffBlessLastSeen[player.name .. ":" .. id]
     if seen then
         if seen.expiration and seen.expiration > GetTime() then
-            return "lost", "se perdió"
+            return "lost", L["lost"]
         end
-        return "expired", "vencido"
+        return "expired", L["expired"]
     end
 
-    return "never", "nunca tuvo"
+    return "never", L["never had it"]
 end
 
 local function BuildMissing()
@@ -128,13 +129,13 @@ end
 
 local function PrintMissing()
     local missing = BuildMissing()
-    Print("Missing (" .. #missing .. "):")
+    Print(string.format(L["Missing (%d):"], #missing))
     if #missing == 0 then
-        Print("  none")
+        Print("  " .. L["none"])
         return
     end
     for _, entry in ipairs(missing) do
-        Print(string.format("  %s: %s (%s)", tostring(entry.player.name), BLESSINGS[entry.buffId].en, entry.text))
+        Print(string.format("  %s: %s (%s)", tostring(entry.player.name), BLESSINGS[entry.buffId].label, entry.text))
     end
 end
 

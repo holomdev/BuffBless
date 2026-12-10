@@ -1,5 +1,6 @@
 -- Slash commands (/buffbless, /bbl).
 local NS = BuffBless
+local L = NS.L
 -- wired-imports-begin
 local BLESSINGS = NS.BLESSINGS
 local BroadcastPlan = NS.BroadcastPlan
@@ -67,7 +68,7 @@ end
 local function HandleAssign(rest)
     local first, second = string.match(rest or "", "^(%S+)%s+(%S+)")
     if not first then
-        Print("usage: /buffbless assign <buff> <class>")
+        Print(L["usage: /buffbless assign <buff> <class>"])
         return
     end
 
@@ -79,11 +80,11 @@ local function HandleAssign(rest)
     end
 
     if not id then
-        Print("invalid buff. Use: kings, might, wisdom, sanctuary.")
+        Print(L["invalid buff. Use: kings, might, wisdom, sanctuary."])
         return
     end
     if not class then
-        Print("invalid class. Use: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue.")
+        Print(L["invalid class. Use: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue."])
         return
     end
 
@@ -92,19 +93,19 @@ local function HandleAssign(rest)
     if BuffBlessUI and BuffBlessUI.updatePlan then
         BuffBlessUI.updatePlan()
     end
-    Print(string.format("Assigned: %s -> %s (greater).", class, BLESSINGS[id].en))
+    Print(string.format(L["Assigned: %s -> %s (greater)."], class, BLESSINGS[id].label))
 end
 
 local function HandleNormal(rest)
     local buffToken, playerName = string.match(rest or "", "^(%S+)%s+(.+)$")
     if not buffToken or not playerName then
-        Print("usage: /buffbless normal <buff> <player>")
+        Print(L["usage: /buffbless normal <buff> <player>"])
         return
     end
 
     local id = ResolveBuff(buffToken)
     if not id then
-        Print("invalid buff. Use: kings, might, wisdom, sanctuary.")
+        Print(L["invalid buff. Use: kings, might, wisdom, sanctuary."])
         return
     end
 
@@ -113,13 +114,13 @@ local function HandleNormal(rest)
 
     local player = FindPlayer(playerName)
     if not player then
-        Print("player '" .. playerName .. "' not found in party/raid.")
+        Print(string.format(L["player '%s' not found in party/raid."], playerName))
         return
     end
 
     BuffBlessCharDB.normal[player.name] = id
     BroadcastPlan(true)
-    Print(string.format("Normal: %s -> %s (10 min).", player.name, BLESSINGS[id].en))
+    Print(string.format(L["Normal: %s -> %s (10 min)."], player.name, BLESSINGS[id].label))
     if BuffBlessUI and BuffBlessUI.updatePlan then
         BuffBlessUI.updatePlan()
     end
@@ -165,10 +166,10 @@ local function HandleCommand(raw)
         BuffBlessCharDB.hud.shown = (BuffBlessCharDB.hud.shown == false)
         if BuffBlessCharDB.hud.shown ~= false then
             hud:Show()
-            Print("HUD on.")
+            Print(L["HUD on."])
         else
             hud:Hide()
-            Print("HUD off.")
+            Print(L["HUD off."])
         end
     elseif cmd == "board" then
         UI.SelectTab(1, true)
@@ -179,7 +180,7 @@ local function HandleCommand(raw)
     elseif cmd == "missingchat" then
         PrintMissing()
     elseif cmd == "clear" and NormalizeToken(rest) ~= "confirm" then
-        Print("This erases your whole plan and every exception. Type /buffbless clear confirm to proceed.")
+        Print(L["This erases your whole plan and every exception. Type /buffbless clear confirm to proceed."])
     elseif cmd == "clear" then
         BuffBlessCharDB.assign = {}
         BuffBlessCharDB.normal = {}
@@ -189,14 +190,14 @@ local function HandleCommand(raw)
             if BuffBlessUI.updatePart then BuffBlessUI.updatePart() end
             if BuffBlessUI.updateRaid then BuffBlessUI.updateRaid() end
         end
-        Print("Plan cleared.")
+        Print(L["Plan cleared."])
     elseif cmd == "scan" then
         if BuffBlessUI then
             if BuffBlessUI.updatePart then BuffBlessUI.updatePart() end
             if BuffBlessUI.updatePlan then BuffBlessUI.updatePlan() end
             if BuffBlessUI.updateRaid then BuffBlessUI.updateRaid() end
         end
-        Print("scan updated.")
+        Print(L["scan updated."])
     elseif cmd == "range" then
         local spellName = GetSpellInfo(20217)
         for _, player in ipairs(GetRoster()) do
@@ -232,7 +233,7 @@ local function HandleCommand(raw)
         end
         Print("assign entries: " .. count)
     elseif cmd == "reset" and NormalizeToken(rest) ~= "confirm" then
-        Print("This erases your plan and exceptions (HUD, minimap and window positions are kept). Type /buffbless reset confirm to proceed.")
+        Print(L["This erases your plan and exceptions (HUD, minimap and window positions are kept). Type /buffbless reset confirm to proceed."])
     elseif cmd == "reset" then
         local old = BuffBlessCharDB
         BuffBlessCharDB = {
@@ -247,15 +248,15 @@ local function HandleCommand(raw)
             if BuffBlessUI.updatePart then BuffBlessUI.updatePart() end
             if BuffBlessUI.updateRaid then BuffBlessUI.updateRaid() end
         end
-        Print("DB reset.")
+        Print(L["DB reset."])
     elseif cmd == "resetpos" then
         BuffBlessCharDB.window = nil
         main:ClearAllPoints()
         main:SetPoint("CENTER")
-        Print("window centered.")
+        Print(L["window centered."])
     elseif cmd == "help" then
-        Print("Commands:")
-        Print("  /buffbless                      open/close")
+        Print(L["Commands:"])
+        Print("  /buffbless                      " .. L["open/close"])
         Print("  /buffbless assign <buff> <class>")
         Print("  /buffbless normal <buff> <player>")
         Print("  /buffbless normals")
@@ -274,10 +275,10 @@ local function HandleCommand(raw)
         Print("  /buffbless dump")
         Print("  /buffbless resetpos")
         Print("  /buffbless reset confirm")
-        Print("Buffs: kings, might, wisdom, sanctuary")
-        Print("Classes: warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue")
+        Print(L["Buffs:"] .. " kings, might, wisdom, sanctuary")
+        Print(L["Classes:"] .. " warrior, paladin, priest, druid, deathknight, hunter, mage, warlock, shaman, rogue")
     else
-        Print("unknown command. Use /buffbless help.")
+        Print(L["unknown command. Use /buffbless help."])
     end
 end
 
