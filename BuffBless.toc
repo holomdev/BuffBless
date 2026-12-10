@@ -2,7 +2,7 @@
 ## Title: BuffBless
 ## Notes: Paladin buff assignment and missing-buff tracker for 3.3.5a. Use /buffbless.
 ## Author: Felposo
-## Version: 0.36.0
+## Version: 0.36.1
 ## SavedVariables: BuffBlessDB
 ## SavedVariablesPerCharacter: BuffBlessCharDB
 ## X-Category: Paladin

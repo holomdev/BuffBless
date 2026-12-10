@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.1 - 2026-12-10
+
+Arreglos de diseño a partir de una captura de la 0.36.0:
+
+- **El maná ya no se pisa con "Fuera de combate".** Los dos textos estaban anclados en la misma esquina inferior derecha y se encimaban. Ahora el maná va centrado abajo, entre los Símbolos (izquierda) y el estado de combate (derecha).
+- **La etiqueta de estado va centrada** bajo la línea de detalle, alineada con el título, en vez de pegada bajo el icono.
+- **Sin encabezado "Cobertura" sobre una lista vacía.** La lista omite la clase que ya se muestra arriba; con una sola clase en el plan quedaba el título y el contador sin nada debajo.
+
 ## 0.36.0 - 2026-12-10
 
 Primer paso del rediseño de la pestaña Buffear:
