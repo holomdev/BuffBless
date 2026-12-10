@@ -168,7 +168,7 @@ local function FinishWindowMove()
     dragBar:SetScript("OnUpdate", nil)
     local point, _, _, x, y = main:GetPoint(1)
     if point then
-        BuffBlessDB.window = { point = point, x = x, y = y }
+        BuffBlessCharDB.window = { point = point, x = x, y = y }
     end
     if not InCombatLockdown() and castHost then
         castHost:Show()

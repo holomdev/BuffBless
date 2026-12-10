@@ -282,7 +282,7 @@ local function BuildPartPage()
         local tasks = {}
 
         for _, class in ipairs(CLASS_ORDER) do
-            local id = BuffBlessDB.assign[class]
+            local id = BuffBlessCharDB.assign[class]
             if id then
                 local total = 0
                 local count = 0
@@ -388,7 +388,7 @@ local function BuildPartPage()
             end
         end
 
-        for playerName, id in pairs(BuffBlessDB.normal or {}) do
+        for playerName, id in pairs(BuffBlessCharDB.normal or {}) do
             local player = nil
             for _, candidate in ipairs(scan.roster) do
                 if string.lower(candidate.name or "") == string.lower(playerName) then

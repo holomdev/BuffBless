@@ -55,7 +55,7 @@ La ventana tiene 8 pestañas:
 - Colores: verde cubierto, ámbar por vencer, rojo faltante.
 - Abajo muestra “Mi próxima acción”.
 - Tiene un botón **Castear** que busca un jugador de esa clase sin el buff, en rango, y castea la versión mayor fuera de combate.
-- El plan personal se guarda en `BuffBlessDB.mine`; el plan global en `BuffBlessDB.assign`.
+- El plan personal se guarda en `BuffBlessCharDB.mine`; el plan global en `BuffBlessCharDB.assign`.
 - El Tablero no reemplaza todavía a las otras pestañas.
 
 ### Lo que ya funciona

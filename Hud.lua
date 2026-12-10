@@ -31,7 +31,7 @@ hud:Hide()
 
 local function SetHudShown(shown)
     EnsureDB()
-    BuffBlessDB.hud.shown = shown and true or false
+    BuffBlessCharDB.hud.shown = shown and true or false
     if shown then
         hud:Show()
     else
@@ -88,9 +88,9 @@ hud.button:SetScript("OnDragStop", function()
     end)
     local point, _, _, x, y = hud:GetPoint(1)
     if point then
-        BuffBlessDB.hud.point = point
-        BuffBlessDB.hud.x = x
-        BuffBlessDB.hud.y = y
+        BuffBlessCharDB.hud.point = point
+        BuffBlessCharDB.hud.x = x
+        BuffBlessCharDB.hud.y = y
     end
 end)
 
@@ -195,7 +195,7 @@ end)
 
 local function ApplyHudPosition()
     EnsureDB()
-    local data = BuffBlessDB.hud
+    local data = BuffBlessCharDB.hud
     hud:ClearAllPoints()
     hud:SetPoint(data.point or "TOPLEFT", UIParent, data.point or "TOPLEFT", data.x or 20, data.y or -200)
 end
@@ -210,13 +210,13 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
     if (event == "ADDON_LOADED" and arg1 == ADDON_NAME) or event == "PLAYER_LOGIN" then
         EnsureDB()
         ApplyHudPosition()
-        if BuffBlessDB.hud.shown ~= false then
+        if BuffBlessCharDB.hud.shown ~= false then
             hud:Show()
         else
             hud:Hide()
         end
         UpdateMinimapButton()
-        local win = BuffBlessDB.window
+        local win = BuffBlessCharDB.window
         if win and win.point then
             main:ClearAllPoints()
             main:SetPoint(win.point, UIParent, win.point, win.x or 0, win.y or 0)
@@ -234,7 +234,7 @@ UpdateMinimapButton = function()
     if not minimapButton then
         return
     end
-    local angle = BuffBlessDB.minimapAngle or math.rad(220)
+    local angle = BuffBlessCharDB.minimapAngle or math.rad(220)
     local radius = 80
     minimapButton:ClearAllPoints()
     minimapButton:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
@@ -273,7 +273,7 @@ if Minimap then
             local scale = UIParent:GetEffectiveScale()
             local px, py = GetCursorPosition()
             local angle = math.atan2((py / scale) - my, (px / scale) - mx)
-            BuffBlessDB.minimapAngle = angle
+            BuffBlessCharDB.minimapAngle = angle
             UpdateMinimapButton()
         end)
     end)

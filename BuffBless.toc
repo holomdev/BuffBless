@@ -4,6 +4,7 @@
 ## Author: Felposo
 ## Version: 0.31.31
 ## SavedVariables: BuffBlessDB
+## SavedVariablesPerCharacter: BuffBlessCharDB
 ## X-Category: Paladin
 ## X-License: MIT
 ## X-Website: https://github.com/holomdev/BuffBless

@@ -260,13 +260,13 @@ for _, input in ipairs(tests) do
     end
 end
 
-print("\n=== BuffBlessDB.assign after tests ===")
-for class, id in pairs(BuffBlessDB.assign) do
+print("\n=== BuffBlessCharDB.assign after tests ===")
+for class, id in pairs(BuffBlessCharDB.assign) do
     print(class .. " = " .. tostring(id))
 end
 
-print("\n=== BuffBlessDB.normal after tests ===")
-for name, id in pairs(BuffBlessDB.normal) do
+print("\n=== BuffBlessCharDB.normal after tests ===")
+for name, id in pairs(BuffBlessCharDB.normal) do
     print(name .. " = " .. tostring(id))
 end
 
@@ -464,18 +464,18 @@ else
 end
 
 ----------------------------------------------------------------------
--- #7: BuffBlessDB.mine was removed as a duplicate of BuffBlessDB.assign.
+-- #7: BuffBlessCharDB.mine was removed as a duplicate of BuffBlessCharDB.assign.
 -- Confirm the plan-cell click path writes only .assign, and that .mine
 -- never comes back (e.g. via EnsureDB on a fresh load).
 ----------------------------------------------------------------------
-print("\n=== BuffBlessDB.mine/.assign consolidation ===")
+print("\n=== BuffBlessCharDB.mine/.assign consolidation ===")
 local mineFail = false
 
-if BuffBlessDB.mine ~= nil then
+if BuffBlessCharDB.mine ~= nil then
     mineFail = true
-    print("FAIL: BuffBlessDB.mine should no longer exist, found: " .. tostring(BuffBlessDB.mine))
+    print("FAIL: BuffBlessCharDB.mine should no longer exist, found: " .. tostring(BuffBlessCharDB.mine))
 else
-    print("BuffBlessDB.mine is nil -- OK")
+    print("BuffBlessCharDB.mine is nil -- OK")
 end
 
 local paladinRow = BuffBlessUI and BuffBlessUI.plan and BuffBlessUI.plan.rows and BuffBlessUI.plan.rows.PALADIN
@@ -484,22 +484,22 @@ if not kingsCell or not kingsCell._scripts.OnClick then
     mineFail = true
     print("FAIL: could not find the Paladin/Kings plan cell to click-test")
 else
-    -- "assign kings paladin" above already set BuffBlessDB.assign.PALADIN = KINGS_ID.
+    -- "assign kings paladin" above already set BuffBlessCharDB.assign.PALADIN = KINGS_ID.
     -- Clicking the same cell again should toggle it off (and only touch .assign).
     kingsCell._scripts.OnClick()
-    if BuffBlessDB.assign.PALADIN ~= nil then
+    if BuffBlessCharDB.assign.PALADIN ~= nil then
         mineFail = true
-        print("FAIL: expected clicking the already-selected cell to clear the assignment, got " .. tostring(BuffBlessDB.assign.PALADIN))
-    elseif BuffBlessDB.mine ~= nil then
+        print("FAIL: expected clicking the already-selected cell to clear the assignment, got " .. tostring(BuffBlessCharDB.assign.PALADIN))
+    elseif BuffBlessCharDB.mine ~= nil then
         mineFail = true
-        print("FAIL: plan-cell click resurrected BuffBlessDB.mine")
+        print("FAIL: plan-cell click resurrected BuffBlessCharDB.mine")
     else
-        print("plan-cell click toggled BuffBlessDB.assign.PALADIN off, .mine still absent -- OK")
+        print("plan-cell click toggled BuffBlessCharDB.assign.PALADIN off, .mine still absent -- OK")
     end
 
     kingsCell._scripts.OnClick() -- click again: re-select it
-    if BuffBlessDB.assign.PALADIN == KINGS_ID and BuffBlessDB.mine == nil then
-        print("plan-cell click toggled BuffBlessDB.assign.PALADIN back on, .mine still absent -- OK")
+    if BuffBlessCharDB.assign.PALADIN == KINGS_ID and BuffBlessCharDB.mine == nil then
+        print("plan-cell click toggled BuffBlessCharDB.assign.PALADIN back on, .mine still absent -- OK")
     else
         mineFail = true
         print("FAIL: re-clicking the cell didn't restore the assignment correctly")
@@ -650,7 +650,7 @@ print("\n=== \"Usar ultimo plan\" undo (#3) ===")
 local undoFail = false
 
 local WISDOM_ID, MIGHT_ID = 1, 2
-BuffBlessDB.assign = { WARRIOR = WISDOM_ID } -- the "original" plan before this session
+BuffBlessCharDB.assign = { WARRIOR = WISDOM_ID } -- the "original" plan before this session
 BuffBlessUI.plan.session = false
 BuffBlessUI.plan._scripts.OnShow() -- simulate opening the Plan tab: snapshots prevMine once
 
@@ -659,13 +659,13 @@ BuffBlessUI.plan.allButtons[MIGHT_ID]._scripts.OnClick() -- second "A todas" cli
 
 BuffBlessUI.plan.lastButton._scripts.OnClick() -- "Usar ultimo plan"
 
-if BuffBlessDB.assign.WARRIOR == WISDOM_ID and BuffBlessDB.assign.PALADIN == nil then
+if BuffBlessCharDB.assign.WARRIOR == WISDOM_ID and BuffBlessCharDB.assign.PALADIN == nil then
     print("undo restored the pre-session plan, not the state before the last click -- OK")
 else
     undoFail = true
     print(string.format(
         "FAIL: expected WARRIOR=%d (original) and PALADIN=nil after undo, got WARRIOR=%s PALADIN=%s",
-        WISDOM_ID, tostring(BuffBlessDB.assign.WARRIOR), tostring(BuffBlessDB.assign.PALADIN)
+        WISDOM_ID, tostring(BuffBlessCharDB.assign.WARRIOR), tostring(BuffBlessCharDB.assign.PALADIN)
     ))
 end
 
@@ -798,15 +798,15 @@ else
 end
 
 ----------------------------------------------------------------------
--- #7: BuffBlessDB.normal exceptions must be pruned once their player
+-- #7: BuffBlessCharDB.normal exceptions must be pruned once their player
 -- hasn't been seen in the roster for a long time, not kept forever.
 ----------------------------------------------------------------------
-print("\n=== BuffBlessDB.normal pruning (#7) ===")
+print("\n=== BuffBlessCharDB.normal pruning (#7) ===")
 local normalPruneFail = false
 
 MOCK_RAID_SIZE = 2 -- roster: Raider1, Raider2
-BuffBlessDB.normal["Raider1"] = KINGS_ID
-BuffBlessDB.normalLastSeen["Raider1"] = nil -- simulate a pre-existing entry with no tracked timestamp yet
+BuffBlessCharDB.normal["Raider1"] = KINGS_ID
+BuffBlessCharDB.normalLastSeen["Raider1"] = nil -- simulate a pre-existing entry with no tracked timestamp yet
 
 if not BuffBlessMainFrame._shown then
     pcall(handler, "")
@@ -814,13 +814,13 @@ end
 MOCK_TIME = 3000000
 pcall(handler, "scan")
 
-if BuffBlessDB.normal["Raider1"] == KINGS_ID and BuffBlessDB.normalLastSeen["Raider1"] == MOCK_TIME then
+if BuffBlessCharDB.normal["Raider1"] == KINGS_ID and BuffBlessCharDB.normalLastSeen["Raider1"] == MOCK_TIME then
     print("new/untracked exception got stamped instead of deleted -- OK")
 else
     normalPruneFail = true
     print(string.format(
         "FAIL: expected normal.Raider1=%s and normalLastSeen.Raider1=%s, got normal=%s lastSeen=%s",
-        tostring(KINGS_ID), tostring(MOCK_TIME), tostring(BuffBlessDB.normal["Raider1"]), tostring(BuffBlessDB.normalLastSeen["Raider1"])
+        tostring(KINGS_ID), tostring(MOCK_TIME), tostring(BuffBlessCharDB.normal["Raider1"]), tostring(BuffBlessCharDB.normalLastSeen["Raider1"])
     ))
 end
 
@@ -828,18 +828,18 @@ MOCK_RAID_SIZE = 0 -- Raider1 leaves the group entirely (and never comes back)
 MOCK_TIME = MOCK_TIME + 90000 -- past the 86400s TTL since Raider1 was last stamped
 pcall(handler, "scan")
 
-if BuffBlessDB.normal["Raider1"] == nil and BuffBlessDB.normalLastSeen["Raider1"] == nil then
+if BuffBlessCharDB.normal["Raider1"] == nil and BuffBlessCharDB.normalLastSeen["Raider1"] == nil then
     print("stale exception pruned after exceeding the TTL -- OK")
 else
     normalPruneFail = true
-    print("FAIL: BuffBlessDB.normal.Raider1 was not pruned after exceeding the TTL")
+    print("FAIL: BuffBlessCharDB.normal.Raider1 was not pruned after exceeding the TTL")
 end
 
 if normalPruneFail then
-    print("\nRESULT (BuffBlessDB.normal pruning): FAIL")
+    print("\nRESULT (BuffBlessCharDB.normal pruning): FAIL")
     anyError = true
 else
-    print("\nRESULT (BuffBlessDB.normal pruning): PASS")
+    print("\nRESULT (BuffBlessCharDB.normal pruning): PASS")
 end
 
 ----------------------------------------------------------------------
@@ -849,14 +849,14 @@ end
 print("\n=== Sync validation / non-persistence (#10) ===")
 local syncFail = false
 
-if BuffBlessDB.others ~= nil then
+if BuffBlessCharDB.others ~= nil then
     syncFail = true
-    print("FAIL: BuffBlessDB.others still exists (should be a separate non-persisted table)")
+    print("FAIL: BuffBlessCharDB.others still exists (should be a separate non-persisted table)")
 elseif type(BuffBlessOthers) ~= "table" then
     syncFail = true
     print("FAIL: BuffBlessOthers global doesn't exist")
 else
-    print("others-cache lives outside BuffBlessDB/SavedVariables -- OK")
+    print("others-cache lives outside BuffBlessCharDB/SavedVariables -- OK")
 end
 
 MOCK_RAID_SIZE = 2 -- roster: Raider1, Raider2 (Raider1 is a legitimate in-group sender)
@@ -953,16 +953,16 @@ check(not rawget(raidUI.rows, 2) or not raidUI.rows[2]._shown, "extra rows hidde
 
 -- /clear and /reset need confirmation; /reset keeps UI settings.
 pcall(handler, "assign kings warrior")
-BuffBlessDB.hud.point = "TOPLEFT"
-BuffBlessDB.minimapAngle = 1.5
-BuffBlessDB.window = { point = "TOP", x = 5, y = -5 }
+BuffBlessCharDB.hud.point = "TOPLEFT"
+BuffBlessCharDB.minimapAngle = 1.5
+BuffBlessCharDB.window = { point = "TOP", x = 5, y = -5 }
 pcall(handler, "clear")
-check(BuffBlessDB.assign.WARRIOR ~= nil, "/clear without 'confirm' keeps the plan", "/clear erased the plan without confirmation")
+check(BuffBlessCharDB.assign.WARRIOR ~= nil, "/clear without 'confirm' keeps the plan", "/clear erased the plan without confirmation")
 pcall(handler, "reset")
-check(BuffBlessDB.assign.WARRIOR ~= nil, "/reset without 'confirm' keeps the plan", "/reset erased the plan without confirmation")
+check(BuffBlessCharDB.assign.WARRIOR ~= nil, "/reset without 'confirm' keeps the plan", "/reset erased the plan without confirmation")
 pcall(handler, "reset confirm")
-check(BuffBlessDB.assign.WARRIOR == nil, "/reset confirm wipes the plan", "/reset confirm didn't wipe the plan")
-check(BuffBlessDB.hud.point == "TOPLEFT" and BuffBlessDB.minimapAngle == 1.5 and BuffBlessDB.window and BuffBlessDB.window.point == "TOP",
+check(BuffBlessCharDB.assign.WARRIOR == nil, "/reset confirm wipes the plan", "/reset confirm didn't wipe the plan")
+check(BuffBlessCharDB.hud.point == "TOPLEFT" and BuffBlessCharDB.minimapAngle == 1.5 and BuffBlessCharDB.window and BuffBlessCharDB.window.point == "TOP",
       "/reset keeps HUD, minimap and window positions", "/reset lost the HUD/minimap/window settings")
 
 -- ESC closes the window.
@@ -983,9 +983,9 @@ for _, e in ipairs(ALL_FRAMES) do
     end
 end
 if dragBarFrame then
-    BuffBlessDB.window = nil
+    BuffBlessCharDB.window = nil
     dragBarFrame._scripts.OnDragStop()
-    check(BuffBlessDB.window and BuffBlessDB.window.point == "BOTTOM" and BuffBlessDB.window.x == 12 and BuffBlessDB.window.y == 34,
+    check(BuffBlessCharDB.window and BuffBlessCharDB.window.point == "BOTTOM" and BuffBlessCharDB.window.x == 12 and BuffBlessCharDB.window.y == 34,
           "moving the window saves its position", "window position wasn't saved after a move")
 else
     cheapFail = true; print("FAIL: couldn't find the title drag bar")
@@ -1000,10 +1000,10 @@ loginFrame._scripts.OnEvent(loginFrame, "PLAYER_LOGIN")
 local p = rawget(moveFrame, "_point")
 check(p and p[1] == "BOTTOM" and p[4] == 12 and p[5] == 34, "PLAYER_LOGIN restores the saved window position", "saved window position wasn't restored on login")
 pcall(handler, "resetpos")
-check(BuffBlessDB.window == nil, "/resetpos forgets the saved position", "/resetpos left a saved position behind")
+check(BuffBlessCharDB.window == nil, "/resetpos forgets the saved position", "/resetpos left a saved position behind")
 
 -- Minimap default angle is 220 degrees expressed in radians.
-BuffBlessDB.minimapAngle = nil
+BuffBlessCharDB.minimapAngle = nil
 loginFrame._scripts.OnEvent(loginFrame, "PLAYER_LOGIN")
 local mp = rawget(BuffBlessMinimapButton, "_point")
 local expectX = math.cos(math.rad(220)) * 80
@@ -1081,7 +1081,7 @@ else
 end
 
 ----------------------------------------------------------------------
--- Real client load order: the file runs with NO BuffBlessDB, THEN the
+-- Real client load order: the file runs with NO BuffBlessCharDB, THEN the
 -- client assigns the saved variables, THEN ADDON_LOADED fires. Defaults
 -- must be applied to the saved table, saved values kept, and obsolete
 -- keys dropped.
@@ -1092,15 +1092,15 @@ local function check3(cond, okmsg, failmsg)
     if cond then print(okmsg .. " -- OK") else loadFail = true; print("FAIL: " .. failmsg) end
 end
 
-BuffBlessDB = nil
+BuffBlessCharDB = nil
 local framesBefore = #ALL_FRAMES
 local okReload, errReload = loadAddon()
-check3(okReload, "file loads with no BuffBlessDB present", "reloading with BuffBlessDB=nil errored: " .. tostring(errReload))
-check3(BuffBlessDB == nil, "loading the file does not create BuffBlessDB (the client would discard it)", "BuffBlessDB was created at load time")
+check3(okReload, "file loads with no BuffBlessCharDB present", "reloading with BuffBlessCharDB=nil errored: " .. tostring(errReload))
+check3(BuffBlessCharDB == nil, "loading the file does not create BuffBlessCharDB (the client would discard it)", "BuffBlessCharDB was created at load time")
 
 -- the client now assigns the saved variables (an old-format save)
 local savedAssign = { WARRIOR = 3 }
-BuffBlessDB = {
+BuffBlessCharDB = {
     version = 1, assign = savedAssign, normal = {}, mine = { WARRIOR = 3 }, prevMine = {},
     others = { Someone = { seq = 1 } }, mineMigrated = true, syncSeq = 7, minimapAngle = 2,
     hud = { point = "TOP", x = 11, y = -22, shown = false },
@@ -1118,14 +1118,14 @@ if not loginFrame3 then
 else
     -- another addon loading must not touch our DB
     loginFrame3._scripts.OnEvent(loginFrame3, "ADDON_LOADED", "SomeOtherAddon")
-    check3(BuffBlessDB.normalLastSeen == nil, "another addon's ADDON_LOADED is ignored", "initialised on someone else's ADDON_LOADED")
+    check3(BuffBlessCharDB.normalLastSeen == nil, "another addon's ADDON_LOADED is ignored", "initialised on someone else's ADDON_LOADED")
 
     loginFrame3._scripts.OnEvent(loginFrame3, "ADDON_LOADED", "BuffBless")
-    check3(type(BuffBlessDB.normalLastSeen) == "table", "defaults added to the saved table", "normalLastSeen default missing after ADDON_LOADED")
-    check3(BuffBlessDB.assign == savedAssign and BuffBlessDB.assign.WARRIOR == 3 and BuffBlessDB.syncSeq == 7,
+    check3(type(BuffBlessCharDB.normalLastSeen) == "table", "defaults added to the saved table", "normalLastSeen default missing after ADDON_LOADED")
+    check3(BuffBlessCharDB.assign == savedAssign and BuffBlessCharDB.assign.WARRIOR == 3 and BuffBlessCharDB.syncSeq == 7,
            "saved values preserved", "saved plan/syncSeq were replaced")
-    check3(BuffBlessDB.hud.point == "TOP" and BuffBlessDB.hud.shown == false, "saved HUD settings preserved", "saved HUD settings lost")
-    check3(BuffBlessDB.mine == nil and BuffBlessDB.others == nil and BuffBlessDB.mineMigrated == nil,
+    check3(BuffBlessCharDB.hud.point == "TOP" and BuffBlessCharDB.hud.shown == false, "saved HUD settings preserved", "saved HUD settings lost")
+    check3(BuffBlessCharDB.mine == nil and BuffBlessCharDB.others == nil and BuffBlessCharDB.mineMigrated == nil,
            "obsolete keys (mine/others/mineMigrated) dropped from the save", "obsolete keys still in the save")
     local mp = rawget(BuffBlessMinimapButton, "_point")
     check3(mp and math.abs(mp[4] - math.cos(2) * 80) < 0.001, "minimap button uses the SAVED angle", "minimap button ignored the saved angle")
@@ -1180,7 +1180,7 @@ end
 MOCK_RAID_SIZE = 3
 MOCK_RAID_CLASS_OVERRIDE = { [3] = "NOTACLASS" }
 MOCK_TIME = MOCK_TIME + 100
-BuffBlessDB.assign, BuffBlessDB.normal = {}, { Raider1 = 3 } -- Raider1 has a Kings exception
+BuffBlessCharDB.assign, BuffBlessCharDB.normal = {}, { Raider1 = 3 } -- Raider1 has a Kings exception
 BuffBlessUI.plan.normalPanel.Update()
 local rows = BuffBlessUI.plan.normalPanel.rows
 local r1, r3 = rows[1], rows[3]
@@ -1280,7 +1280,7 @@ local function check9(cond, okmsg, failmsg)
 end
 
 
-BuffBlessDB = nil
+BuffBlessCharDB = nil
 BuffBlessUIError = nil
 REPORTED_ERRORS = {}
 printed = {}
@@ -1532,6 +1532,77 @@ if rosterFail then
     anyError = true
 else
     print("\nRESULT (roster cache): PASS")
+end
+
+----------------------------------------------------------------------
+-- Per-character saved variables: BuffBlessCharDB is the live table; the old
+-- account-wide BuffBlessDB is only read, once, to seed a character.
+----------------------------------------------------------------------
+print("\n=== Per-character saved variables ===")
+local charFail = false
+local function check12(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else charFail = true; print("FAIL: " .. failmsg) end
+end
+
+local function legacyTable()
+    return { version = 1, assign = { WARRIOR = 3 }, normal = { Bob = { [1] = 2 } }, normalLastSeen = { Bob = 1 },
+             prevMine = {}, hud = { point = "CENTER", x = 5, y = 6, shown = false }, minimapAngle = 1.5,
+             window = { point = "TOP", x = 1, y = 2 }, syncSeq = 7, mine = { stale = true } }
+end
+
+-- 1. First login of a character that has no data yet: seeded from the legacy table.
+BuffBlessDB = legacyTable()
+BuffBlessCharDB = nil
+BuffBless.EnsureDB()
+check12(BuffBlessCharDB and BuffBlessCharDB.assign.WARRIOR == 3 and BuffBlessCharDB.hud.x == 5
+        and BuffBlessCharDB.minimapAngle == 1.5 and BuffBlessCharDB.window.y == 2 and BuffBlessCharDB.syncSeq == 7,
+        "a new character inherits the old account-wide plan, HUD and positions", "legacy data was not migrated")
+check12(BuffBlessCharDB.hud.shown == false and BuffBlessCharDB.normal.Bob[1] == 2, "exceptions and HUD visibility migrate too", "exceptions/hud.shown lost")
+check12(BuffBlessCharDB.mine == nil, "stale legacy keys are cleaned from the character's copy", "stale key survived")
+
+-- 2. The copy is independent, and the legacy table is never touched.
+BuffBlessCharDB.assign.WARRIOR = 99
+BuffBlessCharDB.hud.x = 500
+BuffBlessCharDB.normal.Bob[1] = 42
+check12(BuffBlessDB.assign.WARRIOR == 3 and BuffBlessDB.hud.x == 5 and BuffBlessDB.normal.Bob[1] == 2,
+        "editing the character's data does not change the legacy table (deep copy)", "legacy table was modified through the copy")
+check12(BuffBlessDB.mine and BuffBlessDB.mine.stale, "EnsureDB never cleans or writes the legacy table", "legacy table was modified by EnsureDB")
+
+-- 3. A second character seeds from the ORIGINAL legacy data, not from the first one's edits.
+BuffBlessCharDB = nil
+BuffBless.EnsureDB()
+check12(BuffBlessCharDB.assign.WARRIOR == 3 and BuffBlessCharDB.hud.x == 5, "another character also migrates from the original data", "second character got the first one's edits")
+
+-- 4. A character that already has data never re-reads the legacy table.
+BuffBlessCharDB.assign.WARRIOR = 8
+BuffBlessDB.assign.WARRIOR = 1
+BuffBless.EnsureDB()
+check12(BuffBlessCharDB.assign.WARRIOR == 8, "existing per-character data wins over the legacy table", "legacy overwrote character data")
+
+-- 5. Fresh install: no legacy at all.
+BuffBlessDB = nil
+BuffBlessCharDB = nil
+BuffBless.EnsureDB()
+check12(BuffBlessCharDB and BuffBlessCharDB.version == 1 and next(BuffBlessCharDB.assign) == nil and BuffBlessCharDB.hud.shown == true,
+        "a fresh install starts with clean defaults", "fresh defaults wrong")
+check12(BuffBlessDB == nil, "a fresh install does not create the legacy table", "legacy table was created")
+
+-- 6. /buffbless reset only touches the character's table.
+BuffBlessDB = legacyTable()
+BuffBlessCharDB = nil
+BuffBless.EnsureDB()
+BuffBlessCharDB.assign.PRIEST = 4
+SlashCmdList["BUFFBLESS"]("reset confirm")
+check12(next(BuffBlessCharDB.assign) == nil and BuffBlessCharDB.hud.x == 5, "reset clears this character's plan and keeps its positions", "reset result wrong")
+check12(BuffBlessDB.assign.WARRIOR == 3, "reset leaves the legacy table alone", "reset modified the legacy table")
+
+BuffBlessDB = nil
+BuffBlessCharDB = nil
+if charFail then
+    print("\nRESULT (per-character saved variables): FAIL")
+    anyError = true
+else
+    print("\nRESULT (per-character saved variables): PASS")
 end
 
 if anyError then

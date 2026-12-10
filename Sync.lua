@@ -8,7 +8,7 @@ local EnsureDB = NS.EnsureDB
 local GetRoster = NS.GetRoster
 
 -- Cross-paladin sync cache: rebuilt entirely from live CHAT_MSG_ADDON traffic
--- each session, so it's deliberately NOT part of BuffBlessDB/SavedVariables.
+-- each session, so it's deliberately NOT part of BuffBlessCharDB/SavedVariables.
 -- Persisting it previously meant "updated" (a GetTime() timestamp, which
 -- resets near zero every session) could end up larger than the new session's
 -- current time, making PruneOthers' age check go negative and never expire it.
@@ -45,19 +45,19 @@ local function BroadcastPlan(force)
 
     local parts = {}
     for _, class in ipairs(CLASS_ORDER) do
-        local id = BuffBlessDB.assign[class]
+        local id = BuffBlessCharDB.assign[class]
         if id then
             parts[#parts + 1] = class .. "=" .. id
         end
     end
 
     local normalCount = 0
-    for _ in pairs(BuffBlessDB.normal or {}) do
+    for _ in pairs(BuffBlessCharDB.normal or {}) do
         normalCount = normalCount + 1
     end
 
-    BuffBlessDB.syncSeq = (BuffBlessDB.syncSeq or 0) + 1
-    local message = string.format("v1;%d;%s;%d", BuffBlessDB.syncSeq, table.concat(parts, ","), normalCount)
+    BuffBlessCharDB.syncSeq = (BuffBlessCharDB.syncSeq or 0) + 1
+    local message = string.format("v1;%d;%s;%d", BuffBlessCharDB.syncSeq, table.concat(parts, ","), normalCount)
     pcall(SendAddonMessage, SYNC_PREFIX, message, channel)
 end
 

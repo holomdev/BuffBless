@@ -41,7 +41,7 @@ local function BuildPaladinRows()
                 hasAddon = false,
             }
             if row.isSelf then
-                row.assign = BuffBlessDB.assign or {}
+                row.assign = BuffBlessCharDB.assign or {}
             else
                 local other = BuffBlessOthers[player.name]
                 if other then

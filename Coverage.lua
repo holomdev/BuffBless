@@ -87,7 +87,7 @@ local function BuildMissing()
         }
     end
 
-    for class, id in pairs(BuffBlessDB.assign or {}) do
+    for class, id in pairs(BuffBlessCharDB.assign or {}) do
         for _, player in ipairs(playersByClass[class] or {}) do
             local data = buffsByName[player.name][id]
             if not (data and data.greater) then
@@ -96,7 +96,7 @@ local function BuildMissing()
         end
     end
 
-    for playerName, id in pairs(BuffBlessDB.normal or {}) do
+    for playerName, id in pairs(BuffBlessCharDB.normal or {}) do
         local player = nil
         for _, candidate in ipairs(roster) do
             if string.lower(candidate.name or "") == string.lower(playerName) then

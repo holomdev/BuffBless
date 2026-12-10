@@ -126,20 +126,20 @@ local NORMAL_TTL = 86400 -- drop a normal-blessing exception once its player has
 
 local function PruneNormal()
     local now = GetTime()
-    for name in pairs(BuffBlessDB.normal) do
-        local seenAt = BuffBlessDB.normalLastSeen[name]
+    for name in pairs(BuffBlessCharDB.normal) do
+        local seenAt = BuffBlessCharDB.normalLastSeen[name]
         if not seenAt then
             -- first time we've tracked this entry (new, or pre-existing from an
             -- older save) -- stamp it as seen now rather than discarding it.
-            BuffBlessDB.normalLastSeen[name] = now
+            BuffBlessCharDB.normalLastSeen[name] = now
         elseif (now - seenAt) > NORMAL_TTL then
-            BuffBlessDB.normal[name] = nil
-            BuffBlessDB.normalLastSeen[name] = nil
+            BuffBlessCharDB.normal[name] = nil
+            BuffBlessCharDB.normalLastSeen[name] = nil
         end
     end
-    for name in pairs(BuffBlessDB.normalLastSeen) do
-        if not BuffBlessDB.normal[name] then
-            BuffBlessDB.normalLastSeen[name] = nil
+    for name in pairs(BuffBlessCharDB.normalLastSeen) do
+        if not BuffBlessCharDB.normal[name] then
+            BuffBlessCharDB.normalLastSeen[name] = nil
         end
     end
 end
@@ -236,8 +236,8 @@ local function GetScan(force)
             buffs = ScanUnitBuffs(player.unit)
         end
         byName[player.name] = buffs
-        if BuffBlessDB.normal[player.name] then
-            BuffBlessDB.normalLastSeen[player.name] = now
+        if BuffBlessCharDB.normal[player.name] then
+            BuffBlessCharDB.normalLastSeen[player.name] = now
         end
     end
     dirty = {}

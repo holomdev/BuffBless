@@ -87,7 +87,7 @@ local function HandleAssign(rest)
         return
     end
 
-    BuffBlessDB.assign[class] = id
+    BuffBlessCharDB.assign[class] = id
     BroadcastPlan(true)
     if BuffBlessUI and BuffBlessUI.updatePlan then
         BuffBlessUI.updatePlan()
@@ -117,7 +117,7 @@ local function HandleNormal(rest)
         return
     end
 
-    BuffBlessDB.normal[player.name] = id
+    BuffBlessCharDB.normal[player.name] = id
     BroadcastPlan(true)
     Print(string.format("Normal: %s -> %s (10 min).", player.name, BLESSINGS[id].en))
     if BuffBlessUI and BuffBlessUI.updatePlan then
@@ -162,8 +162,8 @@ local function HandleCommand(raw)
         UI.SelectTab(1, true)
     elseif cmd == "hud" then
         EnsureDB()
-        BuffBlessDB.hud.shown = (BuffBlessDB.hud.shown == false)
-        if BuffBlessDB.hud.shown ~= false then
+        BuffBlessCharDB.hud.shown = (BuffBlessCharDB.hud.shown == false)
+        if BuffBlessCharDB.hud.shown ~= false then
             hud:Show()
             Print("HUD on.")
         else
@@ -181,8 +181,8 @@ local function HandleCommand(raw)
     elseif cmd == "clear" and NormalizeToken(rest) ~= "confirm" then
         Print("This erases your whole plan and every exception. Type /buffbless clear confirm to proceed.")
     elseif cmd == "clear" then
-        BuffBlessDB.assign = {}
-        BuffBlessDB.normal = {}
+        BuffBlessCharDB.assign = {}
+        BuffBlessCharDB.normal = {}
         BroadcastPlan(true)
         if BuffBlessUI then
             if BuffBlessUI.updatePlan then BuffBlessUI.updatePlan() end
@@ -226,7 +226,7 @@ local function HandleCommand(raw)
         end
     elseif cmd == "dump" then
         local count = 0
-        for class, id in pairs(BuffBlessDB.assign or {}) do
+        for class, id in pairs(BuffBlessCharDB.assign or {}) do
             Print(string.format("%s = %s", class, tostring(id)))
             count = count + 1
         end
@@ -234,8 +234,8 @@ local function HandleCommand(raw)
     elseif cmd == "reset" and NormalizeToken(rest) ~= "confirm" then
         Print("This erases your plan and exceptions (HUD, minimap and window positions are kept). Type /buffbless reset confirm to proceed.")
     elseif cmd == "reset" then
-        local old = BuffBlessDB
-        BuffBlessDB = {
+        local old = BuffBlessCharDB
+        BuffBlessCharDB = {
             version = 1, assign = {}, normal = {}, prevMine = {},
             syncSeq = old.syncSeq or 0,
             hud = old.hud, minimapAngle = old.minimapAngle, window = old.window,
@@ -249,7 +249,7 @@ local function HandleCommand(raw)
         end
         Print("DB reset.")
     elseif cmd == "resetpos" then
-        BuffBlessDB.window = nil
+        BuffBlessCharDB.window = nil
         main:ClearAllPoints()
         main:SetPoint("CENTER")
         Print("window centered.")

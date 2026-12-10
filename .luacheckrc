@@ -5,7 +5,7 @@ max_line_length = false -- UI code has long SetBackdrop/SetText lines
 -- Globals this addon defines on purpose (SavedVariables, slash commands,
 -- cross-file/debug handles).
 globals = {
-    "BuffBless", "BuffBlessDB",
+    "BuffBless", "BuffBlessCharDB",
     "BuffBlessUI", "BuffBlessUIError", "BuffBlessLoaded",
     "BuffBlessLastSeen", "BuffBlessOthers", "BuffBlessScanCache",
     "BuffBlessSpellNameToBuff", "BuffBlessUnitNames",
@@ -19,6 +19,7 @@ globals = {
 
 -- Blizzard API / UI globals the addon only reads (3.3.5a client).
 read_globals = {
+    "BuffBlessDB", -- legacy account-wide saved variables: read once to migrate, never written
     "CreateFrame", "UIParent", "Minimap", "GameTooltip", "DEFAULT_CHAT_FRAME",
     "RAID_CLASS_COLORS", "MAX_RAID_MEMBERS", "tinsert",
     "GetTime", "InCombatLockdown", "GetCursorPosition", "GetAddOnMetadata",

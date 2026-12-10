@@ -41,7 +41,7 @@ local function BuildPlanPage()
         button:SetText(BLESSINGS[buffId].label)
         button:SetScript("OnClick", function()
             for _, class in ipairs(CLASS_ORDER) do
-                BuffBlessDB.assign[class] = buffId
+                BuffBlessCharDB.assign[class] = buffId
             end
             plan.lastAllId = buffId
             BroadcastPlan(true)
@@ -103,10 +103,10 @@ local function BuildPlanPage()
         for slotIndex, id in ipairs(BUFF_ORDER) do
             local buffId = id
             row.cells[buffId] = MakeCell(row, buffId, 28, 26, 20, 396 + (slotIndex - 1) * 50, function()
-                if BuffBlessDB.assign[classToken] == buffId then
-                    BuffBlessDB.assign[classToken] = nil
+                if BuffBlessCharDB.assign[classToken] == buffId then
+                    BuffBlessCharDB.assign[classToken] = nil
                 else
-                    BuffBlessDB.assign[classToken] = buffId
+                    BuffBlessCharDB.assign[classToken] = buffId
                 end
                 BroadcastPlan(true)
                 UpdatePlan()
@@ -122,9 +122,9 @@ local function BuildPlanPage()
     plan.lastButton:SetPoint("BOTTOMLEFT", 10, 8)
     plan.lastButton:SetText("Usar último plan")
     plan.lastButton:SetScript("OnClick", function()
-        BuffBlessDB.assign = {}
-        for class, value in pairs(BuffBlessDB.prevMine or {}) do
-            BuffBlessDB.assign[class] = value
+        BuffBlessCharDB.assign = {}
+        for class, value in pairs(BuffBlessCharDB.prevMine or {}) do
+            BuffBlessCharDB.assign[class] = value
         end
         BroadcastPlan(true)
         UpdatePlan()
@@ -196,10 +196,10 @@ local function BuildPlanPage()
                 if not playerName then
                     return
                 end
-                if BuffBlessDB.normal[playerName] == buffId then
-                    BuffBlessDB.normal[playerName] = nil
+                if BuffBlessCharDB.normal[playerName] == buffId then
+                    BuffBlessCharDB.normal[playerName] = nil
                 else
-                    BuffBlessDB.normal[playerName] = buffId
+                    BuffBlessCharDB.normal[playerName] = buffId
                 end
                 BroadcastPlan(true)
                 UpdateNormalPanel()
@@ -222,7 +222,7 @@ local function BuildPlanPage()
                 SetClassIcon(row.classIcon, player.fileName)
                 SetClassColor(row.name, player.fileName)
 
-                local selectedId = BuffBlessDB.normal[player.name]
+                local selectedId = BuffBlessCharDB.normal[player.name]
                 for _, id in ipairs(BUFF_ORDER) do
                     local cell = row.cells[id]
                     local selected = (selectedId == id)
@@ -251,7 +251,7 @@ local function BuildPlanPage()
     normalPanel.clearButton:SetPoint("BOTTOMLEFT", 10, 8)
     normalPanel.clearButton:SetText("Limpiar")
     normalPanel.clearButton:SetScript("OnClick", function()
-        BuffBlessDB.normal = {}
+        BuffBlessCharDB.normal = {}
         BroadcastPlan(true)
         UpdateNormalPanel()
     end)
@@ -276,7 +276,7 @@ local function BuildPlanPage()
         end
 
         for _, class in ipairs(CLASS_ORDER) do
-            local selectedId = BuffBlessDB.assign[class]
+            local selectedId = BuffBlessCharDB.assign[class]
             local row = plan.rows[class]
             local hasPlayers = present[class]
             row:SetAlpha(hasPlayers and 1 or 0.45)
@@ -312,9 +312,9 @@ local function BuildPlanPage()
 
     plan:SetScript("OnShow", function()
         if not plan.session then
-            BuffBlessDB.prevMine = {}
-            for class, value in pairs(BuffBlessDB.assign) do
-                BuffBlessDB.prevMine[class] = value
+            BuffBlessCharDB.prevMine = {}
+            for class, value in pairs(BuffBlessCharDB.assign) do
+                BuffBlessCharDB.prevMine[class] = value
             end
             plan.session = true
         end

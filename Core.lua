@@ -50,26 +50,43 @@ local CLASS_ICON_TCOORDS = {
     DEATHKNIGHT = { 0.25, 0.5, 0.5, 0.75 },
 }
 
+local function DeepCopy(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local copy = {}
+    for k, v in pairs(value) do
+        copy[k] = DeepCopy(v)
+    end
+    return copy
+end
+
+-- Saved data is per character (BuffBlessCharDB, SavedVariablesPerCharacter).
+-- BuffBlessDB is the old account-wide table from versions before 0.32.0; it is
+-- only ever READ, to seed a character that has no data of its own yet. It is
+-- never written, so every other character can still migrate from it later.
 local function EnsureDB()
-    BuffBlessDB = BuffBlessDB or {}
-    BuffBlessDB.version = BuffBlessDB.version or 1
-    BuffBlessDB.assign = BuffBlessDB.assign or {}
-    BuffBlessDB.normal = BuffBlessDB.normal or {}
-    BuffBlessDB.normalLastSeen = BuffBlessDB.normalLastSeen or {}
-    BuffBlessDB.prevMine = BuffBlessDB.prevMine or {}
-    BuffBlessDB.hud = BuffBlessDB.hud or {}
-    BuffBlessDB.syncSeq = BuffBlessDB.syncSeq or 0
-    if BuffBlessDB.hud.shown == nil then
-        BuffBlessDB.hud.shown = true
+    if BuffBlessCharDB == nil then
+        BuffBlessCharDB = type(BuffBlessDB) == "table" and DeepCopy(BuffBlessDB) or {}
+    end
+    BuffBlessCharDB.version = BuffBlessCharDB.version or 1
+    BuffBlessCharDB.assign = BuffBlessCharDB.assign or {}
+    BuffBlessCharDB.normal = BuffBlessCharDB.normal or {}
+    BuffBlessCharDB.normalLastSeen = BuffBlessCharDB.normalLastSeen or {}
+    BuffBlessCharDB.prevMine = BuffBlessCharDB.prevMine or {}
+    BuffBlessCharDB.hud = BuffBlessCharDB.hud or {}
+    BuffBlessCharDB.syncSeq = BuffBlessCharDB.syncSeq or 0
+    if BuffBlessCharDB.hud.shown == nil then
+        BuffBlessCharDB.hud.shown = true
     end
     -- Keys written by older versions that nothing reads anymore.
-    BuffBlessDB.mine = nil
-    BuffBlessDB.mineMigrated = nil
-    BuffBlessDB.others = nil
+    BuffBlessCharDB.mine = nil
+    BuffBlessCharDB.mineMigrated = nil
+    BuffBlessCharDB.others = nil
 end
 
 -- Note: EnsureDB() must NOT run while the file loads. The client assigns the
--- saved BuffBlessDB after the file has executed (and before ADDON_LOADED), so a
+-- saved BuffBlessCharDB after the file has executed (and before ADDON_LOADED), so a
 -- table created at load time is just thrown away, and code that read it would
 -- see defaults instead of the player's saved data. Initialisation happens in
 -- the ADDON_LOADED/PLAYER_LOGIN handler (and defensively in the entry points).
