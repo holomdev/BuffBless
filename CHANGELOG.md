@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.36.0 - 2026-12-10
+
+Primer paso del rediseño de la pestaña Buffear:
+
+- **Etiqueta de estado con color.** Una pastilla junto al botón dice en qué estado está la tarea: verde "Listo", dorado "Lanzando...", naranja "Sin Símbolo de Reyes" (con cuántas clases esperan, o "bendición menor" si se usará la menor), rojo "falta maná (500/1000)" o "No se puede: …", y gris "Solo ver" si no eres paladín. La línea de detalle queda solo para el objetivo y los números ("2 de Guerrero sin buff · objetivo Raider3").
+- **El botón Castear no desaparece.** Es más grande (170×34) y, cuando no hay nada que castear, queda en pantalla atenuado y con su texto ("Castear", o "Nada que castear" si todo está cubierto), en vez de ocultarse y hacer saltar la tarjeta. El motivo lo da la etiqueta. Se actualiza solo fuera de combate, y ya no se oculta en combate.
+- Sin cambios en la lógica de a quién y qué se bendice.
+
 ## 0.35.0 - 2026-12-09
 
 - **El addon ahora tiene en cuenta tu maná.** Buffear una raid de 25 con bendiciones mayores gasta mucho maná, y antes el botón Castear se ofrecía igual aunque no alcanzara (el cast fallaba con "no tienes suficiente maná").
