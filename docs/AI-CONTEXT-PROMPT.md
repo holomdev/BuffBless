@@ -57,6 +57,7 @@ La ventana tiene 8 pestañas:
 - Tiene un botón **Castear** que busca un jugador de esa clase sin el buff, en rango, y castea la versión mayor fuera de combate.
 - El plan personal se guarda en `BuffBlessCharDB.mine`; el plan global en `BuffBlessCharDB.assign`.
 - El Tablero no reemplaza todavía a las otras pestañas.
+- Textos visibles: se escriben como `L["English text"]` (`NS.L`, `Locales.lua`); la clave es el inglés y el español de esES/esMX está en `Locales.lua`. Los mensajes de diagnóstico de error de la ventana quedan en inglés a propósito.
 
 ### Lo que ya funciona
 

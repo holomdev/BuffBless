@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.33.0 - 2026-12-09
+
+- **El addon ahora está en inglés y en español.** Los clientes esES y esMX lo ven en español (igual que antes); cualquier otro cliente lo ve en inglés. Antes todos veían la interfaz en español.
+- Se tradujo todo: pestañas, HUD, tooltips, mensajes de estado, motivos ("desconectado", "fuera de rango", …) y la salida de los comandos de chat, que antes estaba en inglés aun con el cliente en español.
+- Los nombres de bendiciones y de clases siguen el idioma. Los comandos se escriben igual (`/buffbless assign kings warrior`).
+- Los mensajes de error de diagnóstico de la ventana quedan en inglés a propósito, para poder reportarlos.
+- Los textos viven en `Locales.lua`; para sumar otro idioma basta con copiar el bloque de español y traducirlo.
+- Si instalas a mano, copia **todos** los archivos de la carpeta `BuffBless`, incluido el nuevo `Locales.lua` (el ZIP ya los trae).
+
 ## 0.32.0 - 2026-12-09
 
 - **Los datos ahora se guardan por personaje**, no por cuenta: el plan de bendiciones, las excepciones, la posición del HUD, del minimapa y de la ventana son independientes en cada personaje.
