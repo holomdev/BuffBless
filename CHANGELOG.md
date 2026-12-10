@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.31 - 2026-12-09
+
+- Quién está desconectado ya no se consulta jugador por jugador en cada revisión: se actualiza cuando el juego avisa que el grupo cambió (incluido cuando alguien se desconecta o vuelve, también en grupos de 5) y, como red de seguridad, como máximo cada 5 segundos.
+- Se dejó de calcular "muerto" en la lista del grupo, porque nada del addon lo usaba. No se escucha `UNIT_HEALTH`: dispara constantemente en combate y habría costado más de lo que ahorra.
+- Sin cambios visibles en el uso normal. En el peor caso, un cambio de conectado/desconectado que el juego no avise tarda hasta 5 segundos en verse.
+
 ## 0.31.30 - 2026-12-09
 
 - La lista del grupo (quién está, su clase y su unidad) ya no se vuelve a armar desde cero en cada revisión: se guarda y solo se reconstruye cuando el juego avisa que el grupo cambió, cuando cambia la cantidad de miembros y en cada revisión completa (cada 10 s).
