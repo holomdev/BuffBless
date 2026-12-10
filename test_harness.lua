@@ -2079,6 +2079,14 @@ flPress(); flSecond()
 check16(BuffBlessPartCast._shown and BuffBlessPartCast.label._text == TL["Nothing to cast"] and BuffBlessPartCast._attrs.spell == nil, "all covered: the button stays, dimmed, saying 'Nothing to cast'", "covered state: label=" .. tostring(BuffBlessPartCast.label._text))
 check16(not flPart.primary.status._shown, "and the pill is hidden", "pill still visible: " .. tostring(pillText()))
 check16(not flPart.idleButton._shown, "the old disabled placeholder button is not shown at the same time", "idle button visible")
+
+-- The coverage list leaves out the class shown on the card; with one class it is empty, and then so is its header.
+flReset({ WARRIOR = 3 }, 30)
+fl.update()
+check16(not flPart.coverageHeader._shown, "one class only: no 'Coverage' header over an empty list", "header shown over an empty list")
+flReset(plan5, 30)
+fl.update()
+check16(flPart.coverageHeader._shown, "several classes: the coverage header is shown", "header missing with several classes")
 end
 
 flMana = nil

@@ -65,7 +65,7 @@ local function BuildPartPage()
     -- left for the target and the numbers.
     part.primary.status = CreateFrame("Frame", nil, part.primary)
     part.primary.status:SetHeight(20)
-    part.primary.status:SetPoint("BOTTOMLEFT", 72, 12)
+    part.primary.status:SetPoint("TOP", part.primary.detail, "BOTTOM", 0, -8) -- centered under the detail line
     ApplyBox(part.primary.status, 6, 10, 2, { 0.1, 0.1, 0.1, 1 }, COLOR_IDLE)
     part.primary.status.text = part.primary.status:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     part.primary.status.text:SetPoint("CENTER")
@@ -264,7 +264,7 @@ local function BuildPartPage()
     part.symbolText:SetText(string.format(L["Symbols: %d"], 0))
 
     part.manaText = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.manaText:SetPoint("BOTTOMRIGHT", -14, 8)
+    part.manaText:SetPoint("BOTTOM", 0, 8) -- centered: the combat label owns the bottom-right corner
     part.manaText:SetText("")
 
     part.symbolFrame:SetScript("OnEnter", function(self)
@@ -841,7 +841,7 @@ local function BuildPartPage()
         part.coverageDivider:ClearAllPoints()
         part.coverageDivider:SetPoint("TOPLEFT", 12, -(headerY - 10))
         part.coverageDivider:SetPoint("TOPRIGHT", -12, -(headerY - 10))
-        if not allCovered and #allEntries > 0 then
+        if not allCovered and #entries > 0 then
             part.coverageHeader:Show()
             part.coverageCount:Show()
             part.coverageDivider:Show()
