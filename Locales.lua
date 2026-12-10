@@ -174,6 +174,8 @@ if locale == "esES" or locale == "esMX" then
         ["Out of combat"] = "Fuera de combate",
         ["%s and %s"] = "%s y %s",
         ["%s, %s and %d more"] = "%s, %s y %d más",
+        -- Coverage
+        ["lost %s ago"] = "se perdió hace %s",
 -- es-end
     }
     for key, text in pairs(es) do

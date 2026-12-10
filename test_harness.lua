@@ -1679,6 +1679,118 @@ else
     print("\nRESULT (localization): PASS")
 end
 
+----------------------------------------------------------------------
+-- Combat log: SPELL_AURA_REMOVED / APPLIED of a tracked blessing record the
+-- exact time it came off, so "lost" vs "expired" is no longer a guess.
+----------------------------------------------------------------------
+print("\n=== Combat log blessing events ===")
+local clFail = false
+local function check14(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else clFail = true; print("FAIL: " .. failmsg) end
+end
+
+local clOrigBuff, clOrigName, clOrigRaid, clOrigTime = UnitBuff, UnitName, MOCK_RAID_SIZE, MOCK_TIME
+local clCalls, clHas, clExp = {}, {}, {}
+UnitName = function(unit)
+    local n = unit:match("^raid(%d+)$")
+    return n and ("Raider" .. n) or "TestPlayer"
+end
+UnitBuff = function(unit, index)
+    clCalls[unit] = (clCalls[unit] or 0) + 1
+    if index == 1 and clHas[unit] then
+        return "Blessing of Kings", nil, "Interface\\Icons\\Spell_Holy_Test", 1, nil, 1800, clExp[unit], "Raider1"
+    end
+    return nil
+end
+
+local clFrame
+for _, e in ipairs(ALL_FRAMES) do
+    if e.frame._events and e.frame._events.COMBAT_LOG_EVENT_UNFILTERED then clFrame = e.frame end
+end
+check14(clFrame ~= nil, "the combat log event is registered", "COMBAT_LOG_EVENT_UNFILTERED not registered")
+local function combat(subevent, destName, spellName)
+    clFrame._scripts.OnEvent(clFrame, "COMBAT_LOG_EVENT_UNFILTERED", MOCK_TIME, subevent, "0x1", "Raider1", 0x514, "0x2", destName, 0x514, 20217, spellName)
+end
+
+BuffBless.EnsureDB()
+BuffBlessCharDB.assign = { WARRIOR = 3 }
+MOCK_RAID_SIZE = 3
+BuffBlessScanCache = nil
+BuffBlessLastSeen = {}
+
+-- Raider2 and Raider3 both have Kings; Raider1 never did.
+MOCK_TIME = 7000
+clHas["raid2"], clExp["raid2"] = true, 7000 + 1800
+clHas["raid3"], clExp["raid3"] = true, 7000 + 100
+BuffBless.GetScan(true)
+check14(BuffBlessLastSeen["Raider2:3"] and BuffBlessLastSeen["Raider3:3"], "both buffed players are tracked", "LastSeen not populated")
+
+-- Removed early (dispel/cancel): 'lost', with how long ago.
+clHas["raid2"] = nil
+MOCK_TIME = 7030
+combat("SPELL_AURA_REMOVED", "Raider2", "Blessing of Kings")
+check14(BuffBlessLastSeen["Raider2:3"].removedAt == 7030, "REMOVED records the exact time", "removedAt not recorded")
+MOCK_TIME = 7075
+local function reasonFor(name)
+    BuffBlessScanCache = nil
+    for _, entry in ipairs(BuffBless.BuildMissing()) do
+        if entry.player.name == name then return entry.code, entry.text end
+    end
+end
+local code2, text2 = reasonFor("Raider2")
+check14(code2 == "lost" and text2 == "lost 45s ago", "an early removal is 'lost 45s ago'", "got " .. tostring(code2) .. " / " .. tostring(text2))
+
+-- Removed right at its expiry time: 'expired', not 'lost'.
+clHas["raid3"] = nil
+MOCK_TIME = 7099
+combat("SPELL_AURA_REMOVED", "Raider3", "Blessing of Kings")
+MOCK_TIME = 7102
+local code3, text3 = reasonFor("Raider3")
+check14(code3 == "expired" and text3 == "expired", "a removal at the expiry time is 'expired'", "got " .. tostring(code3) .. " / " .. tostring(text3))
+
+-- Longer ago shows m:ss.
+MOCK_TIME = 7030 + 125
+local _, text2b = reasonFor("Raider2")
+check14(text2b == "lost 2:05 ago", "longer spans show m:ss", "got " .. tostring(text2b))
+
+-- Re-applied: the removal mark is cleared.
+combat("SPELL_AURA_APPLIED", "Raider2", "Blessing of Kings")
+check14(BuffBlessLastSeen["Raider2:3"].removedAt == nil, "APPLIED clears the removal mark", "removedAt survived a re-apply")
+
+-- An event for a tracked blessing marks the player for a rescan; unrelated events don't.
+clHas["raid2"], clExp["raid2"] = true, MOCK_TIME + 1800
+MOCK_TIME = 7300
+BuffBless.GetScan(true) -- settle: fresh full scan
+clCalls = {}
+combat("SPELL_DAMAGE", "Raider1", "Blessing of Kings")
+combat("SPELL_AURA_APPLIED", "Raider1", "Some Other Spell")
+combat("SPELL_AURA_APPLIED", nil, "Blessing of Kings")
+MOCK_TIME = 7302
+BuffBless.GetScan()
+local scannedAny = next(clCalls) ~= nil
+check14(not scannedAny, "other subevents / spells / nil targets cause no rescans", "an irrelevant combat event triggered a rescan")
+combat("SPELL_AURA_APPLIED", "Raider1", "Blessing of Kings")
+MOCK_TIME = 7304
+clCalls = {}
+BuffBless.GetScan()
+check14(clCalls["raid1"] and clCalls["raid2"] == nil and clCalls["raid3"] == nil, "a tracked blessing event rescans just that player", "wrong rescan set after a tracked event")
+
+-- No combat log info at all: the old inference still applies.
+BuffBlessLastSeen["Raider1:3"] = { expiration = MOCK_TIME + 500, at = MOCK_TIME }
+BuffBlessScanCache = nil
+local code1, text1 = reasonFor("Raider1")
+check14(code1 == "lost" and text1 == "lost", "without events, 'lost' keeps its old meaning (no 'ago')", "got " .. tostring(code1) .. " / " .. tostring(text1))
+
+UnitBuff, UnitName, MOCK_RAID_SIZE, MOCK_TIME = clOrigBuff, clOrigName, clOrigRaid, clOrigTime
+BuffBlessScanCache = nil
+BuffBlessLastSeen = {}
+if clFail then
+    print("\nRESULT (combat log): FAIL")
+    anyError = true
+else
+    print("\nRESULT (combat log): PASS")
+end
+
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)

@@ -32,6 +32,17 @@ local function IsOutOfRange(player, id)
     return false
 end
 
+-- "0:45" / "12" style span for "lost 0:45 ago".
+local function FormatAgo(seconds)
+    seconds = math.max(0, math.floor(seconds))
+    if seconds < 60 then
+        return seconds .. "s"
+    end
+    return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+end
+
+local EXPIRY_SLACK = 2 -- a removal within this many seconds of the expiry time counts as expiring
+
 local function MissingReason(player, id)
     if not player.unit then
         return "notgroup", L["not in group"]
@@ -48,6 +59,14 @@ local function MissingReason(player, id)
 
     local seen = BuffBlessLastSeen[player.name .. ":" .. id]
     if seen then
+        if seen.removedAt then
+            -- The combat log told us exactly when it came off.
+            local expiration = seen.expiration or 0
+            if expiration > 0 and seen.removedAt >= expiration - EXPIRY_SLACK then
+                return "expired", L["expired"]
+            end
+            return "lost", string.format(L["lost %s ago"], FormatAgo(GetTime() - seen.removedAt))
+        end
         if seen.expiration and seen.expiration > GetTime() then
             return "lost", L["lost"]
         end

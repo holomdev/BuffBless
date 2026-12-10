@@ -212,6 +212,30 @@ scanEvents:SetScript("OnEvent", function(_, event, unit)
     end
 end)
 
+-- Combat log: exact moments a tracked blessing is applied or removed. This only
+-- adds detail (when it was lost); who has what still comes from the buff scan,
+-- since the combat log only reaches players near us.
+local TRACKED_SUBEVENTS = { SPELL_AURA_APPLIED = true, SPELL_AURA_REFRESH = true, SPELL_AURA_REMOVED = true }
+
+local combatEvents = CreateFrame("Frame")
+combatEvents:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+-- 3.3.5a args: timestamp, subevent, sourceGUID, sourceName, sourceFlags, destGUID, destName, destFlags, spellID, spellName
+combatEvents:SetScript("OnEvent", function(_, _, _, subevent, _, _, _, _, destName, _, _, spellName)
+    if not TRACKED_SUBEVENTS[subevent] then
+        return
+    end
+    local info = BuffBlessSpellNameToBuff[spellName]
+    if not info or not destName then
+        return
+    end
+
+    local seen = BuffBlessLastSeen[destName .. ":" .. info.id]
+    if seen then
+        seen.removedAt = (subevent == "SPELL_AURA_REMOVED") and GetTime() or nil
+    end
+    dirty[destName] = true
+end)
+
 local function GetScan(force)
     local now = GetTime()
     local prev = BuffBlessScanCache
