@@ -2107,6 +2107,25 @@ fl.update()
 check16(not flPart.manaBar._shown, "if the client reports no mana, the bar is hidden", "bar still shown without mana")
 check16(string.find(flPart.symbolText._text or "", "30", 1, true) or string.find(flPart.symbolText._text or "", "29", 1, true), "the symbol counter keeps its number next to the icon", "symbol text: " .. tostring(flPart.symbolText._text))
 
+-- Status pill icons, and the mana maximum shown when nothing is pending.
+flMana = nil
+flReset(plan5, 30)
+fl.update()
+check16(flPart.primary.status.icon._shown and string.find(flPart.primary.status.icon._texture or "", "ReadyCheck-Ready", 1, true), "the 'Ready' pill carries a check mark", "ready icon: " .. tostring(flPart.primary.status.icon._texture))
+flMana = 100
+fl.update()
+check16(flPart.primary.status.icon._shown and string.find(flPart.primary.status.icon._texture or "", "ReadyCheck-NotReady", 1, true), "a blocked pill (no mana) carries a cross", "blocked icon: " .. tostring(flPart.primary.status.icon._texture))
+flMana = 2500
+flReset({ WARRIOR = 3 }, 30)
+flPress(); flSecond(); flSecond()
+check16(not flPart.primary.status._shown, "all covered: no pill, so no icon either", "pill visible when covered")
+UnitPowerMax = function() return 6000 end
+flMana = 316
+fl.update()
+check16(flPart.manaText._text == string.format(TL["Mana: %d / %d"], 316, 6000), "nothing pending: the mana bar shows your mana and the maximum", "mana text: " .. tostring(flPart.manaText._text))
+UnitPowerMax = nil
+flMana = nil
+
 -- Coverage rows: every row has a progress bar and a count, covered or not.
 flReset(plan5, 30)
 fl.update()

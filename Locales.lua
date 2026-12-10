@@ -183,6 +183,7 @@ if locale == "esES" or locale == "esMX" then
         ["No Symbol · minor blessing"] = "Sin Símbolo · bendición menor",
         ["%d of %s without buff"] = "%d de %s sin buff",
         ["Mana: %d"] = "Maná: %d",
+        ["Mana: %d / %d"] = "Maná: %d / %d",
 -- es-end
     }
     for key, text in pairs(es) do

@@ -74,6 +74,11 @@ local function BuildPartPage()
     ApplyBox(part.primary.status, 6, 10, 2, { 0.1, 0.1, 0.1, 1 }, COLOR_IDLE)
     part.primary.status.text = part.primary.status:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     part.primary.status.text:SetPoint("CENTER")
+    part.primary.status.icon = part.primary.status:CreateTexture(nil, "OVERLAY")
+    part.primary.status.icon:SetWidth(14)
+    part.primary.status.icon:SetHeight(14)
+    part.primary.status.icon:SetPoint("LEFT", 7, 0)
+    part.primary.status.icon:Hide()
     part.primary.status:Hide()
 
     part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
@@ -608,6 +613,14 @@ local function BuildPartPage()
         idle = { 0.55, 0.55, 0.6 },
     }
     local STATUS_MAX_WIDTH = 340
+    local STATUS_ICON_WIDTH = 18
+    -- Stock game textures (ready check marks and the alert triangle).
+    local STATUS_ICONS = {
+        ready = "Interface\\RAIDFRAME\\ReadyCheck-Ready",
+        casting = "Interface\\RAIDFRAME\\ReadyCheck-Waiting",
+        warn = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
+        bad = "Interface\\RAIDFRAME\\ReadyCheck-NotReady",
+    }
 
     local function SetStatus(kind, text)
         local pill = part.primary.status
@@ -620,15 +633,25 @@ local function BuildPartPage()
         pill.kind = kind
         pill:SetBackdropColor(c[1] * 0.22, c[2] * 0.22, c[3] * 0.22, 1)
         pill:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+        local iconPath = STATUS_ICONS[kind]
+        if iconPath then
+            pill.icon:SetTexture(iconPath)
+            pill.icon:Show()
+        else
+            pill.icon:Hide()
+        end
+        local iconSpace = iconPath and STATUS_ICON_WIDTH or 0
+        pill.text:ClearAllPoints()
+        pill.text:SetPoint("CENTER", pill, "CENTER", iconSpace / 2, 0)
         pill.text:SetText(text)
         pill.text:SetTextColor(math.min(1, c[1] * 1.25), math.min(1, c[2] * 1.25), math.min(1, c[3] * 1.25))
         local width = pill.text.GetStringWidth and pill.text:GetStringWidth() or 0
         if type(width) ~= "number" or width <= 0 then
             width = #text * 6 -- no font metrics available (test harness)
         end
-        width = math.min(STATUS_MAX_WIDTH, width + 20)
+        width = math.min(STATUS_MAX_WIDTH, width + 20 + iconSpace)
         pill:SetWidth(width)
-        pill.text:SetWidth(width - 8)
+        pill.text:SetWidth(width - 8 - iconSpace)
         pill:Show()
     end
 
@@ -730,7 +753,11 @@ local function BuildPartPage()
                 part.manaText:SetText(string.format(L["Mana: %d / needs ~%d"], mana, manaNeeded))
             else
                 bar.marker:Hide()
-                part.manaText:SetText(string.format(L["Mana: %d"], mana))
+                if type(UnitPowerMax and UnitPowerMax("player", 0)) == "number" then
+                    part.manaText:SetText(string.format(L["Mana: %d / %d"], mana, maxMana))
+                else
+                    part.manaText:SetText(string.format(L["Mana: %d"], mana))
+                end
             end
             part.manaText:SetTextColor(1, 1, 1)
             bar:Show()
