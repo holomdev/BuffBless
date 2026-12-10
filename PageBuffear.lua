@@ -12,6 +12,7 @@ local ApplyBox = NS.ApplyBox
 local BLESSINGS = NS.BLESSINGS
 local CLASS_ORDER = NS.CLASS_ORDER
 local COLOR_GOLD = NS.COLOR_GOLD
+local COLOR_IDLE = NS.COLOR_IDLE
 local FormatTime = NS.FormatTime
 local GetScan = NS.GetScan
 local IsOutOfRange = NS.IsOutOfRange
@@ -59,9 +60,20 @@ local function BuildPartPage()
     part.primary.warning:SetTextColor(1, 0.4, 0.3)
     part.primary.warning:Hide()
 
+    -- Status pill: one short, colored label that says what state the task is in
+    -- (ready / casting / waiting on symbols or mana / blocked). The detail line is
+    -- left for the target and the numbers.
+    part.primary.status = CreateFrame("Frame", nil, part.primary)
+    part.primary.status:SetHeight(20)
+    part.primary.status:SetPoint("BOTTOMLEFT", 72, 12)
+    ApplyBox(part.primary.status, 6, 10, 2, { 0.1, 0.1, 0.1, 1 }, COLOR_IDLE)
+    part.primary.status.text = part.primary.status:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    part.primary.status.text:SetPoint("CENTER")
+    part.primary.status:Hide()
+
     part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
-    part.cast:SetWidth(150)
-    part.cast:SetHeight(30)
+    part.cast:SetWidth(170)
+    part.cast:SetHeight(34)
     part.cast:SetPoint("CENTER", castHost, "CENTER")
     part.cast:SetFrameStrata("DIALOG")
     part.cast:SetFrameLevel(100)
@@ -96,7 +108,7 @@ local function BuildPartPage()
         if not left or not right or not top or not bottom then
             return
         end
-        local width = part.cast:GetWidth() or 150
+        local width = part.cast:GetWidth() or 170
         castHost:ClearAllPoints()
         castHost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", right - 12 - width / 2, (top + bottom) / 2)
     end
@@ -558,9 +570,81 @@ local function BuildPartPage()
 
     BuffBlessUI.getTasks = BuildPartTasks
 
+    local STATUS_COLORS = {
+        ready = { 0.4, 0.75, 0.4 },
+        casting = { 0.85, 0.65, 0.2 },
+        warn = { 0.95, 0.55, 0.25 },
+        bad = { 0.85, 0.35, 0.3 },
+        idle = { 0.55, 0.55, 0.6 },
+    }
+    local STATUS_MAX_WIDTH = 340
+
+    local function SetStatus(kind, text)
+        local pill = part.primary.status
+        if not text or text == "" then
+            pill:Hide()
+            pill.kind = nil
+            return
+        end
+        local c = STATUS_COLORS[kind] or STATUS_COLORS.idle
+        pill.kind = kind
+        pill:SetBackdropColor(c[1] * 0.22, c[2] * 0.22, c[3] * 0.22, 1)
+        pill:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+        pill.text:SetText(text)
+        pill.text:SetTextColor(math.min(1, c[1] * 1.25), math.min(1, c[2] * 1.25), math.min(1, c[3] * 1.25))
+        local width = pill.text.GetStringWidth and pill.text:GetStringWidth() or 0
+        if type(width) ~= "number" or width <= 0 then
+            width = #text * 6 -- no font metrics available (test harness)
+        end
+        width = math.min(STATUS_MAX_WIDTH, width + 20)
+        pill:SetWidth(width)
+        pill.text:SetWidth(width - 8)
+        pill:Show()
+    end
+
+    -- One line about what the task is, so the pill can carry the state.
+    local function TaskSummary(task)
+        if task.normal then
+            return string.format(L["Minor blessing, 10 min · target %s%s"], task.playerName or "?", "")
+        end
+        return string.format(L["%d of %s without buff"], task.missing or 0, PLAN_LABELS[task.class] or "?")
+    end
+
+    -- The Cast button stays on screen even when there is nothing to cast: dimmed and
+    -- with no spell, so the card doesn't change shape from one second to the next.
+    -- Only outside combat: a secure button can't be touched in combat.
+    local function ShowIdleCast(label)
+        if InCombatLockdown() or not IsPlayerPaladin() then
+            return
+        end
+        part.cast:SetAttribute("spell", nil)
+        part.cast:SetAttribute("unit", nil)
+        part.cast.taskKey = nil
+        part.cast.spellName = nil
+        part.cast.label:SetText(label)
+        part.cast.label:SetTextColor(0.6, 0.6, 0.58)
+        part.cast:SetBackdropBorderColor(unpack(COLOR_IDLE))
+        part.cast:SetAlpha(0.55)
+        part.castWanted = true
+        if part.castWasShown then
+            PositionPartCast()
+            part.cast:Show()
+        else
+            AfterFrame(function()
+                if part.castWanted and UI.activeTab == 1 and part:IsShown()
+                    and part.primary:IsShown() and not InCombatLockdown() then
+                    PositionPartCast()
+                    part.cast:Show()
+                end
+            end)
+        end
+    end
+
     local function UpdatePart()
         if not main:IsShown() or UI.activeTab ~= 1 or not part:IsShown() then
-            part.cast:Hide()
+            if not InCombatLockdown() then
+                part.cast:Hide()
+            end
             return
         end
 
@@ -585,7 +669,10 @@ local function BuildPartPage()
             row:Hide()
         end
         local castWasShown = part.cast:IsShown()
-        part.cast:Hide()
+        part.castWasShown = castWasShown
+        if not InCombatLockdown() then
+            part.cast:Hide()
+        end
         part.castWanted = false
         part.primary.warning:Hide()
         part.idleButton:Hide()
@@ -789,8 +876,13 @@ local function BuildPartPage()
                 part.primary.time:SetText("")
                 part.primary:SetBackdropBorderColor(0.3, 0.6, 0.32, 1)
                 part.primary.icon:SetAlpha(1)
-                part.cast:Hide()
-                part.idleButton:Show()
+                SetStatus(nil)
+                if IsPlayerPaladin() then
+                    ShowIdleCast(L["Nothing to cast"])
+                end
+                if not part.cast:IsShown() and not part.castWanted then
+                    part.idleButton:Show()
+                end
             elseif #allEntries > 0 then
                 part.empty:Hide()
                 part.emptyButton:Hide()
@@ -810,6 +902,9 @@ local function BuildPartPage()
 
             local primary = actionable[1]
             part.primary:Show()
+            if not InCombatLockdown() then
+                SetStatus(nil)
+            end
             part.primary.title:SetTextColor(0.95, 0.85, 0.6)
             part.primary.icon:SetTexture(BLESSINGS[primary.id].icon)
             if primary.normal then
@@ -851,11 +946,6 @@ local function BuildPartPage()
                     local castID
                     local castMenor = false
                     local noSymbolFallback = false
-                    local noSymbol = greaterKnown and symbols == 0 and not primary.normal
-
-                    if noSymbol then
-                        part.primary.warning:Show()
-                    end
 
                     if primary.normal then
                         if normalKnown then
@@ -869,8 +959,7 @@ local function BuildPartPage()
                         castMenor = true
                         if greaterKnown then
                             noSymbolFallback = true
-                            part.primary.detail:SetText(string.format(L["No Symbol of Kings; the 10 min minor will be used · target %s"], primary.candidate.name))
-                            part.primary.detail:SetTextColor(1, 0.55, 0.35)
+                            part.primary.detail:SetTextColor(1, 0.7, 0.5)
                         else
                             part.primary.detail:SetText(string.format(L["You don't have the greater one; the 10 min minor will be used · target %s"], primary.candidate.name))
                         end
@@ -891,10 +980,14 @@ local function BuildPartPage()
                         else
                             part.cast.label:SetText(L["Cast"])
                         end
+                        part.cast.label:SetTextColor(1, 0.82, 0)
+                        part.cast:SetAlpha(1)
                         if noSymbolFallback then
                             part.cast:SetBackdropBorderColor(0.8, 0.3, 0.2, 1)
+                            SetStatus("warn", L["No Symbol · minor blessing"])
                         else
                             part.cast:SetBackdropBorderColor(unpack(COLOR_GOLD))
+                            SetStatus("ready", L["Ready"])
                         end
                         part.castWanted = true
                         if castWasShown then
@@ -916,28 +1009,37 @@ local function BuildPartPage()
                                 waiting = waiting + 1
                             end
                         end
-                        local missingText = primary.missing > 1 and (" · " .. string.format(L["missing %d"], primary.missing)) or ""
                         if waiting > 1 then
-                            part.primary.detail:SetText(string.format(L["No Symbol of Kings · %d classes waiting"], waiting))
+                            SetStatus("warn", string.format(L["No Symbol of Kings · %d classes waiting"], waiting))
                         else
-                            part.primary.detail:SetText(L["No Symbol of Kings"] .. missingText)
+                            SetStatus("warn", L["No Symbol of Kings"])
                         end
-                        part.primary.detail:SetTextColor(1, 0.55, 0.35)
-                        part.primary.warning:Show()
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                         part.primary.icon:SetAlpha(0.55)
+                        ShowIdleCast(L["Cast"])
                     else
-                        part.primary.detail:SetText(string.format(L["You don't know %s greater or minor."], BLESSINGS[primary.id].label))
-                        part.primary.detail:SetTextColor(0.85, 0.65, 0.6)
+                        SetStatus("bad", string.format(L["You don't know %s greater or minor."], BLESSINGS[primary.id].label))
+                        part.primary.detail:SetText(TaskSummary(primary))
+                        part.primary.detail:SetTextColor(0.85, 0.7, 0.65)
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                         part.primary.icon:SetAlpha(0.55)
+                        ShowIdleCast(L["Cast"])
                     end
                 end
             elseif primary.pending then
-                part.primary.detail:SetText(L["Casting..."])
+                SetStatus("casting", L["Casting..."])
+                part.primary.detail:SetText(TaskSummary(primary))
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
                 part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
                 part.primary.icon:SetAlpha(1)
+                ShowIdleCast(L["Cast"])
+            elseif primary.noMana then
+                SetStatus("bad", primary.reason)
+                part.primary.detail:SetText(TaskSummary(primary))
+                part.primary.detail:SetTextColor(0.9, 0.75, 0.65)
+                part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
+                part.primary.icon:SetAlpha(0.55)
+                ShowIdleCast(L["Cast"])
             else
                 local blocked = primary.reason or L["no target"]
                 if (primary.out or 0) >= (primary.missing or 0) and (primary.outNames or {})[1] then
@@ -949,14 +1051,16 @@ local function BuildPartPage()
                 elseif (primary.deadNames or {})[1] then
                     blocked = string.format(Plural(primary.dead, "%s is dead", "%s are dead"), ListNames(primary.deadNames))
                 end
-                part.primary.detail:SetText(string.format(L["Can't cast: %s"], blocked))
-                part.primary.detail:SetTextColor(0.8, 0.65, 0.6)
+                SetStatus("bad", string.format(L["Can't cast: %s"], blocked))
+                part.primary.detail:SetText(TaskSummary(primary))
+                part.primary.detail:SetTextColor(0.8, 0.68, 0.62)
                 part.primary:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
                 part.primary.icon:SetAlpha(0.45)
+                ShowIdleCast(L["Cast"])
             end
 
             if not IsPlayerPaladin() then
-                part.primary.detail:SetText((part.primary.detail:GetText() or "") .. " · " .. L["View only"])
+                SetStatus("idle", L["View only"])
             end
 
             part.covered:SetText("")

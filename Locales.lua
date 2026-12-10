@@ -160,11 +160,9 @@ if locale == "esES" or locale == "esMX" then
         ["%s with the minor"] = "%s con menor",
         ["Minor blessing, 10 min · target %s%s"] = "Buff menor de 10 min · objetivo %s%s",
         ["%d of %s without buff · target %s%s"] = "%d de %s sin buff · objetivo %s%s",
-        ["No Symbol of Kings; the 10 min minor will be used · target %s"] = "Sin Símbolo de Reyes; se usará la menor de 10 min · objetivo %s",
         ["You don't have the greater one; the 10 min minor will be used · target %s"] = "No tenés la mayor; se usará la menor de 10 min · objetivo %s",
         ["Cast minor"] = "Castear menor",
         ["Cast · %s"] = "Castear · %s",
-        ["missing %d"] = "faltan %d",
         ["No Symbol of Kings"] = "Sin Símbolo de Reyes",
         ["You don't know %s greater or minor."] = "No conocés %s mayor ni menor.",
         ["no target"] = "sin objetivo",
@@ -181,6 +179,9 @@ if locale == "esES" or locale == "esMX" then
         ["No Symbol of Kings · %d classes waiting"] = "Sin Símbolo de Reyes · %d clases esperando",
         ["not enough mana (%d/%d)"] = "falta maná (%d/%d)",
         ["Mana: %d / needs ~%d"] = "Maná: %d / necesitás ~%d",
+        ["Ready"] = "Listo",
+        ["No Symbol · minor blessing"] = "Sin Símbolo · bendición menor",
+        ["%d of %s without buff"] = "%d de %s sin buff",
 -- es-end
     }
     for key, text in pairs(es) do

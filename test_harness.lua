@@ -1950,7 +1950,26 @@ local function flPress(applyBuff)
     BuffBlessUI.onCastClicked()
     return class, spell
 end
-local function flSecond() MOCK_TIME = MOCK_TIME + 1.1; BuffBlessUI.updatePart(); BuffBlessUI.refreshCastAttributes() end
+-- A refresh, plus the "next frame" tick that actually shows the Cast button (AfterFrame).
+-- AfterFrame's internal frame is found once, by queueing a probe callback and seeing
+-- which unnamed frame runs it.
+fl.update = function()
+    BuffBlessUI.updatePart(); BuffBlessUI.refreshCastAttributes()
+    if not fl.tickFrame then
+        local probed = false
+        BuffBless.AfterFrame(function() probed = true end)
+        for _, e in ipairs(ALL_FRAMES) do
+            local f = e.frame
+            if not probed and e.frameType == "Frame" and e.name == nil and f._shown and f._scripts.OnUpdate then
+                pcall(f._scripts.OnUpdate, f)
+                if probed then fl.tickFrame = f end
+            end
+        end
+    else
+        fl.tickFrame._scripts.OnUpdate(fl.tickFrame)
+    end
+end
+local function flSecond() MOCK_TIME = MOCK_TIME + 1.1; fl.update() end
 local plan5 = { WARRIOR = 3, MAGE = 2, WARLOCK = 1, PRIEST = 3, HUNTER = 2 }
 
 -- S1: five classes, everything available: one cast per class, then "All covered".
@@ -1977,7 +1996,7 @@ check16(nextUnit and flClassOf(nextUnit) ~= firstClass, "right after a press the
 -- S3: only one class in the plan: shows 'Casting...', not 'All covered'; the lock expires if nothing landed.
 flReset({ WARRIOR = 3 }, 30)
 flPress(false) -- the cast didn't land yet (buff not applied)
-check16(BuffBlessPartCast._attrs.spell == nil and flPart.primary.detail._text == TL["Casting..."], "while the cast is in progress: button idle and 'Casting...'", "in-progress state wrong: " .. tostring(flPart.primary.detail._text))
+check16(BuffBlessPartCast._attrs.spell == nil and flPart.primary.status.text._text == TL["Casting..."], "while the cast is in progress: button idle and 'Casting...'", "in-progress state wrong: " .. tostring(flPart.primary.detail._text))
 check16(flPart.primary.title._text ~= TL["All covered"], "it does not claim everything is covered", "showed 'All covered' too early")
 MOCK_TIME = MOCK_TIME + 3
 BuffBlessUI.updatePart(); BuffBlessUI.refreshCastAttributes()
@@ -1997,11 +2016,11 @@ local dup4 = false
 for _, n in pairs(classes4) do if n > 1 then dup4 = true end end
 check16(classes4.WARLOCK and classes4.HUNTER and not dup4 and casts4 == 4,
         "with 2 symbols: 2 greater, then the single-member classes get the minor, no class twice", "wrong sequence with scarce symbols (casts=" .. casts4 .. ", dup=" .. tostring(dup4) .. ")")
-check16(string.find(flPart.primary.detail._text or "", TL["No Symbol of Kings"], 1, true), "only then does it say there are no symbols left", "final message: " .. tostring(flPart.primary.detail._text))
+check16(string.find(flPart.primary.status.text._text or "", TL["No Symbol of Kings"], 1, true), "only then does it say there are no symbols left", "final message: " .. tostring(flPart.primary.detail._text))
 
 -- S5: no symbols at all and three classes waiting: one clear summary.
 flReset({ WARRIOR = 3, MAGE = 2, PRIEST = 3 }, 0)
-check16(flPart.primary.detail._text == string.format(TL["No Symbol of Kings · %d classes waiting"], 3), "no symbols: a summary of how many classes are waiting", "summary text: " .. tostring(flPart.primary.detail._text))
+check16(flPart.primary.status.text._text == string.format(TL["No Symbol of Kings · %d classes waiting"], 3), "no symbols: a summary of how many classes are waiting", "summary text: " .. tostring(flPart.primary.detail._text))
 
 -- S6: mana. Five greater blessings cost 5000; the paladin starts with 2500.
 flMana = 2500
@@ -2010,7 +2029,7 @@ check16(flPart.manaText._text == string.format(TL["Mana: %d / needs ~%d"], 2500,
 flPress(); flSecond()
 flPress(); flSecond()
 check16(flMana == 500 and BuffBlessPartCast._attrs.spell == nil, "with 500 mana left the button is empty instead of failing to cast", "button still armed with " .. tostring(BuffBlessPartCast._attrs.spell))
-check16(string.find(flPart.primary.detail._text or "", string.format(TL["not enough mana (%d/%d)"], 500, 1000), 1, true), "it says why: not enough mana (500/1000)", "detail: " .. tostring(flPart.primary.detail._text))
+check16(string.find(flPart.primary.status.text._text or "", string.format(TL["not enough mana (%d/%d)"], 500, 1000), 1, true), "it says why: not enough mana (500/1000)", "detail: " .. tostring(flPart.primary.detail._text))
 check16(flPart.manaText._text == string.format(TL["Mana: %d / needs ~%d"], 500, 3000), "the mana line now shows 500 / ~3000", "mana text: " .. tostring(flPart.manaText._text))
 flMana = 5000
 flSecond()
@@ -2020,6 +2039,48 @@ flReset({ WARRIOR = 3, WARLOCK = 1 }, 0) -- no symbols: warrior can't be done, w
 flMana = 450
 flSecond()
 check16(BuffBlessPartCast._attrs.spell == "Blessing of Wisdom", "with scarce mana and no symbols the affordable cast is still offered", "offered: " .. tostring(BuffBlessPartCast._attrs.spell))
+flMana = nil
+
+-- S7: the status pill and the always-visible Cast button.
+do
+local function pillText() return flPart.primary.status.text._text end
+local function dim() return BuffBlessPartCast._shown and BuffBlessPartCast._attrs.spell == nil and BuffBlessPartCast._alpha == 0.55 end
+flMana = nil
+flReset(plan5, 30)
+fl.update()
+check16(pillText() == TL["Ready"] and BuffBlessPartCast._shown and BuffBlessPartCast._alpha == 1, "a castable task shows a 'Ready' pill and an armed button", "ready state: pill=" .. tostring(pillText()) .. " shown=" .. tostring(BuffBlessPartCast._shown))
+check16(string.find(flPart.primary.detail._text or "", "Raider", 1, true), "the detail line keeps the target", "detail: " .. tostring(flPart.primary.detail._text))
+
+flReset({ WARRIOR = 3 }, 30)
+flPress(false); fl.update()
+check16(pillText() == TL["Casting..."] and dim(), "while casting: gold pill, button still on screen but dimmed", "casting state: pill=" .. tostring(pillText()) .. " dim=" .. tostring(dim()))
+check16(BuffBlessPartCast.label._text == TL["Cast"], "the dimmed button keeps its 'Cast' label", "label: " .. tostring(BuffBlessPartCast.label._text))
+
+flReset({ WARRIOR = 3, MAGE = 2, PRIEST = 3 }, 0)
+fl.update()
+check16(string.find(pillText() or "", TL["No Symbol of Kings"], 1, true) and dim(), "no symbols: warning pill and a dimmed button", "no-symbol state: pill=" .. tostring(pillText()))
+
+flMana = 100
+flReset({ WARRIOR = 3 }, 30)
+fl.update()
+check16(string.find(pillText() or "", string.format(TL["not enough mana (%d/%d)"], 100, 1000), 1, true) and dim(), "no mana: red pill with the numbers and a dimmed button", "no-mana state: pill=" .. tostring(pillText()))
+flMana = nil
+
+flReset({ WARRIOR = 3 }, 30)
+flOffline.raid1, flOffline.raid2 = true, true
+BuffBlessScanCache = nil
+flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
+fl.update()
+check16(string.find(pillText() or "", "Can't cast", 1, true) or string.find(pillText() or "", TL["Can't cast: %s"]:gsub("%%s.*", ""), 1, true), "blocked (everyone offline): a 'can't cast' pill", "blocked state: pill=" .. tostring(pillText()))
+flOffline = {}
+
+flReset({ WARRIOR = 3 }, 30)
+flPress(); flSecond()
+check16(BuffBlessPartCast._shown and BuffBlessPartCast.label._text == TL["Nothing to cast"] and BuffBlessPartCast._attrs.spell == nil, "all covered: the button stays, dimmed, saying 'Nothing to cast'", "covered state: label=" .. tostring(BuffBlessPartCast.label._text))
+check16(not flPart.primary.status._shown, "and the pill is hidden", "pill still visible: " .. tostring(pillText()))
+check16(not flPart.idleButton._shown, "the old disabled placeholder button is not shown at the same time", "idle button visible")
+end
+
 flMana = nil
 
 MOCK_PLAYER_CLASS_TOKEN, MOCK_RAID_SIZE, MOCK_RAID_CLASS_OVERRIDE, MOCK_TIME = fl.token, fl.raid, fl.over, fl.time
