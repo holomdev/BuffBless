@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.1 - 2026-12-09
+
+- **Corregido: "BuffBless could not build its window"** (la ventana no se abría y los comandos decían "The window is not available"). Causa: el HUD y la construcción de la ventana leían tus datos guardados antes de que el juego los cargara (`attempt to index global 'BuffBlessCharDB'`). Ahora hay una tabla provisoria hasta que el juego carga los datos; al cargarlos se usan los del personaje o, si es la primera vez, se migran los de la cuenta.
+- **Corregido: el error real quedaba tapado.** El addon le pasaba el error al manejador de errores del juego en un momento en que este falla (`Blizzard_DebugTools.lua: bad argument #6 to 'format'`), y ese fallo reemplazaba al error original. Ahora el error real se guarda primero y se reporta después.
+- Si instalas a mano, copia **todos** los archivos de la carpeta `BuffBless`.
+
 ## 0.34.0 - 2026-12-09
 
 - **Nuevo: se sabe cuándo se perdió una bendición.** El addon ahora escucha el registro de combate para las bendiciones (`SPELL_AURA_APPLIED`, `SPELL_AURA_REFRESH` y `SPELL_AURA_REMOVED`) y guarda el momento exacto en que a un jugador se le quitó una.
