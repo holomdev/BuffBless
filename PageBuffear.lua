@@ -24,6 +24,11 @@ local main = NS.main
 -- wired-imports-end
 local UI = NS.UI
 
+local COVERAGE_BAR_WIDTH = 190
+local MANA_BAR_WIDTH = 240
+local SYMBOL_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_QuestionMark"
+local SYMBOL_ITEM = 21177 -- Symbol of Kings
+
 local function BuildPartPage()
     local part = NewPage()
     part.pageHeight = 424
@@ -178,39 +183,40 @@ local function BuildPartPage()
 
         row.className = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         row.className:SetPoint("LEFT", 8, 0)
-        row.className:SetWidth(140)
+        row.className:SetWidth(110)
+        row.className:SetJustifyH("LEFT")
 
         row.buffIcon = row:CreateTexture(nil, "ARTWORK")
         row.buffIcon:SetWidth(18)
         row.buffIcon:SetHeight(18)
-        row.buffIcon:SetPoint("LEFT", 152, 0)
+        row.buffIcon:SetPoint("LEFT", 122, 0)
 
         row.buffName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.buffName:SetPoint("LEFT", 174, 0)
-        row.buffName:SetWidth(100)
+        row.buffName:SetPoint("LEFT", 146, 0)
+        row.buffName:SetWidth(90)
+        row.buffName:SetJustifyH("LEFT")
 
+        -- Progress bar: how many of the class have the buff. Same layout in every state.
         row.barBg = row:CreateTexture(nil, "ARTWORK")
-        row.barBg:SetPoint("LEFT", 235, 0)
-        row.barBg:SetWidth(180)
-        row.barBg:SetHeight(7)
+        row.barBg:SetPoint("LEFT", 246, 0)
+        row.barBg:SetWidth(COVERAGE_BAR_WIDTH)
+        row.barBg:SetHeight(8)
         row.barBg:SetTexture(0.16, 0.16, 0.18, 0.9)
-        row.barBg:Hide()
 
         row.barFill = row:CreateTexture(nil, "OVERLAY")
-        row.barFill:SetPoint("LEFT", 235, 0)
-        row.barFill:SetHeight(7)
+        row.barFill:SetPoint("LEFT", 246, 0)
+        row.barFill:SetHeight(8)
         row.barFill:SetWidth(1)
         row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
-        row.barFill:Hide()
 
         row.count = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.count:SetPoint("RIGHT", -170, 0)
-        row.count:SetWidth(40)
-        row.count:SetJustifyH("RIGHT")
+        row.count:SetPoint("LEFT", 246 + COVERAGE_BAR_WIDTH + 8, 0)
+        row.count:SetWidth(50)
+        row.count:SetJustifyH("LEFT")
 
         row.status = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         row.status:SetPoint("RIGHT", -8, 0)
-        row.status:SetWidth(150)
+        row.status:SetWidth(120)
         row.status:SetJustifyH("RIGHT")
 
         row:EnableMouse(true)
@@ -259,13 +265,37 @@ local function BuildPartPage()
     part.symbolFrame:SetPoint("BOTTOMLEFT", 10, 4)
     part.symbolFrame:EnableMouse(true)
 
+    part.symbolIcon = part:CreateTexture(nil, "ARTWORK")
+    part.symbolIcon:SetWidth(16)
+    part.symbolIcon:SetHeight(16)
+    part.symbolIcon:SetPoint("BOTTOMLEFT", 14, 6)
+    part.symbolIcon:SetTexture(SYMBOL_ICON_FALLBACK)
+
     part.symbolText = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.symbolText:SetPoint("BOTTOMLEFT", 14, 8)
+    part.symbolText:SetPoint("LEFT", part.symbolIcon, "RIGHT", 6, 0)
     part.symbolText:SetText(string.format(L["Symbols: %d"], 0))
 
-    part.manaText = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.manaText:SetPoint("BOTTOM", 0, 8) -- centered: the combat label owns the bottom-right corner
+    -- Mana bar, centered (the combat label owns the bottom-right corner): the fill is
+    -- your mana, the marker is roughly what finishing the plan needs.
+    part.manaBar = CreateFrame("Frame", nil, part)
+    part.manaBar:SetWidth(MANA_BAR_WIDTH)
+    part.manaBar:SetHeight(16)
+    part.manaBar:SetPoint("BOTTOM", 0, 6)
+    ApplyBox(part.manaBar, 4, 8, 2, { 0.05, 0.05, 0.08, 1 }, COLOR_IDLE)
+    part.manaBar.fill = part.manaBar:CreateTexture(nil, "ARTWORK")
+    part.manaBar.fill:SetPoint("LEFT", part.manaBar, "LEFT", 2, 0)
+    part.manaBar.fill:SetHeight(10)
+    part.manaBar.fill:SetWidth(1)
+    part.manaBar.fill:SetTexture(0.2, 0.4, 0.85, 0.9)
+    part.manaBar.marker = part.manaBar:CreateTexture(nil, "OVERLAY")
+    part.manaBar.marker:SetWidth(2)
+    part.manaBar.marker:SetHeight(14)
+    part.manaBar.marker:SetTexture(1, 0.85, 0.3, 1)
+    part.manaBar.marker:Hide()
+    part.manaText = part.manaBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.manaText:SetPoint("CENTER")
     part.manaText:SetText("")
+    part.manaBar:Hide()
 
     part.symbolFrame:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -679,16 +709,36 @@ local function BuildPartPage()
 
         local symbols = part.symbols or 0 -- read by the BuildPartTasks call above
         local mana, manaNeeded = part.mana, part.manaNeeded or 0
-        if mana and manaNeeded > 0 then
-            part.manaText:SetText(string.format(L["Mana: %d / needs ~%d"], mana, manaNeeded))
-            if manaNeeded > mana then
-                part.manaText:SetTextColor(1, 0.4, 0.3)
-            else
-                part.manaText:SetTextColor(0.7, 0.85, 0.65)
+        if mana then
+            local bar = part.manaBar
+            local maxMana = UnitPowerMax and UnitPowerMax("player", 0)
+            if type(maxMana) ~= "number" or maxMana <= 0 then
+                maxMana = math.max(mana, manaNeeded, 1)
             end
+            local inner = MANA_BAR_WIDTH - 4
+            local short = manaNeeded > mana
+            bar.fill:SetWidth(math.max(1, inner * math.min(1, mana / maxMana)))
+            if short then
+                bar.fill:SetTexture(0.75, 0.3, 0.25, 0.9)
+            else
+                bar.fill:SetTexture(0.2, 0.4, 0.85, 0.9)
+            end
+            if manaNeeded > 0 then
+                bar.marker:ClearAllPoints()
+                bar.marker:SetPoint("LEFT", bar, "LEFT", 2 + inner * math.min(1, manaNeeded / maxMana), 0)
+                bar.marker:Show()
+                part.manaText:SetText(string.format(L["Mana: %d / needs ~%d"], mana, manaNeeded))
+            else
+                bar.marker:Hide()
+                part.manaText:SetText(string.format(L["Mana: %d"], mana))
+            end
+            part.manaText:SetTextColor(1, 1, 1)
+            bar:Show()
         else
+            part.manaBar:Hide()
             part.manaText:SetText("")
         end
+        part.symbolIcon:SetTexture((GetItemIcon and GetItemIcon(SYMBOL_ITEM)) or SYMBOL_ICON_FALLBACK)
         part.symbolText:SetText(string.format(L["Symbols: %d"], symbols))
         if symbols == 0 then
             part.symbolText:SetTextColor(1, 0.4, 0.3)
@@ -770,7 +820,16 @@ local function BuildPartPage()
 
                 row.buffIcon:SetTexture(BLESSINGS[id].icon)
                 row.buffName:SetText(BLESSINGS[id].label)
-                row.count:SetText(task.covered and "" or string.format("%d/%d", task.count, task.total))
+                row.count:SetText(string.format("%d/%d", task.count, task.total))
+                local fraction = task.total > 0 and (task.count / task.total) or 0
+                row.barFill:SetWidth(math.max(1, COVERAGE_BAR_WIDTH * math.min(1, fraction)))
+                if task.covered then
+                    row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
+                elseif task.count == 0 or not task.castable then
+                    row.barFill:SetTexture(0.8, 0.35, 0.3, 1)
+                else
+                    row.barFill:SetTexture(0.9, 0.7, 0.25, 1)
+                end
 
                 local lines = {
                     { text = (PLAN_LABELS[class] or class) .. " · " .. BLESSINGS[id].label, r = 1, g = 0.9, b = 0.7 },

@@ -74,6 +74,7 @@ frameOverrides = {
     SetBackdropColor = function(self, ...) self._bdColor = { ... }; return self end,
     SetBackdropBorderColor = function(self, ...) self._bdBorder = { ... }; return self end,
     SetTexture = function(self, tex) self._texture = tex; return self end,
+    SetWidth = function(self, w) self._w = w; return self end,
     SetTexCoord = function(self, ...) self._texCoord = { ... }; return self end,
     SetTextColor = function(self, ...) self._textColor = { ... }; return self end,
     SetAlpha = function(self, a) self._alpha = a; return self end,
@@ -2087,6 +2088,31 @@ check16(not flPart.coverageHeader._shown, "one class only: no 'Coverage' header 
 flReset(plan5, 30)
 fl.update()
 check16(flPart.coverageHeader._shown, "several classes: the coverage header is shown", "header missing with several classes")
+
+-- Footer resource bar: symbol icon + count, mana bar that is always there while mana is known.
+flMana = 2500
+flReset(plan5, 30)
+fl.update()
+check16(flPart.manaBar._shown and flPart.manaText._text == string.format(TL["Mana: %d / needs ~%d"], 2500, 5000), "the mana bar shows mana against what is needed", "mana bar: shown=" .. tostring(flPart.manaBar._shown) .. " text=" .. tostring(flPart.manaText._text))
+check16(flPart.manaBar.fill._w == 118 and flPart.manaBar.marker._shown, "its fill is half full (2500 of 5000) and the marker is on", "fill width=" .. tostring(flPart.manaBar.fill._w) .. " marker=" .. tostring(flPart.manaBar.marker._shown))
+flMana = 100
+fl.update()
+check16(flPart.manaBar.fill._w < 20, "with 100 mana the fill is nearly empty", "fill width=" .. tostring(flPart.manaBar.fill._w))
+flMana = 2500
+flReset({ WARRIOR = 3 }, 30)
+flPress(); flSecond(); flSecond()
+check16(flPart.manaBar._shown and flPart.manaText._text == string.format(TL["Mana: %d"], flMana), "with everything covered the mana bar stays, showing just your mana", "covered mana text: " .. tostring(flPart.manaText._text))
+flMana = nil
+fl.update()
+check16(not flPart.manaBar._shown, "if the client reports no mana, the bar is hidden", "bar still shown without mana")
+check16(string.find(flPart.symbolText._text or "", "30", 1, true) or string.find(flPart.symbolText._text or "", "29", 1, true), "the symbol counter keeps its number next to the icon", "symbol text: " .. tostring(flPart.symbolText._text))
+
+-- Coverage rows: every row has a progress bar and a count, covered or not.
+flReset(plan5, 30)
+fl.update()
+check16(flPart.coverageRows[1].count._text and flPart.coverageRows[1].count._text:match("^%d+/%d+$") and flPart.coverageRows[1].barFill._w and flPart.coverageRows[1].barFill._w >= 1, "a pending row shows 'n/total' and a bar", "row: count=" .. tostring(flPart.coverageRows[1].count._text) .. " bar=" .. tostring(flPart.coverageRows[1].barFill._w))
+;(function() for _ = 1, 6 do flPress(); flSecond() end end)() -- its own function: the main chunk is out of local slots
+check16(flPart.coverageRows[1].count._text and flPart.coverageRows[1].count._text:match("^(%d+)/%1$") and flPart.coverageRows[1].barFill._w == 190, "a covered row shows 'n/n' and a full bar", "covered row: count=" .. tostring(flPart.coverageRows[1].count._text) .. " bar=" .. tostring(flPart.coverageRows[1].barFill._w))
 end
 
 flMana = nil
