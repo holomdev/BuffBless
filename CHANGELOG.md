@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.0 - 2026-12-09
+
+- **Los datos ahora se guardan por personaje**, no por cuenta: el plan de bendiciones, las excepciones, la posición del HUD, del minimapa y de la ventana son independientes en cada personaje.
+- **No pierdes nada al actualizar:** la primera vez que entra cada personaje, recibe una copia de lo que tenías guardado hasta ahora. Los datos viejos no se modifican, así que tus otros personajes también heredan lo mismo cuando entren por primera vez.
+- `/buffbless reset confirm` solo borra el plan y las excepciones del personaje actual.
+- Archivo nuevo de datos: `WTF\Account\<cuenta>\<reino>\<personaje>\SavedVariables\BuffBless.lua`. El archivo de cuenta anterior se conserva como respaldo.
+- Si instalas a mano, copia **todos** los archivos de la carpeta `BuffBless` (el ZIP ya los trae).
+
 ## 0.31.31 - 2026-12-09
 
 - Quién está desconectado ya no se consulta jugador por jugador en cada revisión: se actualiza cuando el juego avisa que el grupo cambió (incluido cuando alguien se desconecta o vuelve, también en grupos de 5) y, como red de seguridad, como máximo cada 5 segundos.
