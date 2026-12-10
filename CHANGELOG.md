@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.2 - 2026-12-09
+
+Arreglos a partir de lo que notó un usuario con varias clases en el plan:
+
+- **El botón Castear ya no repite la misma clase.** Antes seguía apuntando a la clase recién buffeada hasta el siguiente refresco (1 s) y la bendición tarda en aparecer, así que pulsarlo seguido volvía a castear lo mismo y gastaba maná y un Símbolo. Ahora, al pulsarlo, esa clase queda "en curso" unos 2,5 s: el botón pasa enseguida a la siguiente y muestra "Lanzando...". Si el cast no llegó a hacerse, la clase vuelve a ofrecerse.
+- **Quedarse sin Símbolos ya no "bloquea" el botón.** Antes se mostraba primero una clase que necesitaba bendición mayor y no se podía hacer, y las demás (por ejemplo, clases con un solo jugador, que pueden recibir la bendición menor) quedaban ocultas. Ahora primero van las que sí se pueden hacer, y solo al final aparece el aviso de falta de Símbolos. Si hay varias clases esperando, dice cuántas ("Sin Símbolo de Reyes · 3 clases esperando").
+- **La bendición menor ya no se ofrece una y otra vez al mismo jugador.** Como una bendición menor no cuenta como cubierta, el addon la volvía a ofrecer sin parar. Ahora se elige primero a quien no tiene ninguna bendición de ese tipo y, si todos los que faltan ya tienen la menor, se pasa a la siguiente tarea.
+- Sin cambios en el resto del uso normal.
+
 ## 0.34.1 - 2026-12-09
 
 - **Corregido: "BuffBless could not build its window"** (la ventana no se abría y los comandos decían "The window is not available"). Causa: el HUD y la construcción de la ventana leían tus datos guardados antes de que el juego los cargara (`attempt to index global 'BuffBlessCharDB'`). Ahora hay una tabla provisoria hasta que el juego carga los datos; al cargarlos se usan los del personaje o, si es la primera vez, se migran los de la cuenta.
