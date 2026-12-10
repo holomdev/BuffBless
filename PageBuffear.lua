@@ -283,6 +283,19 @@ local function BuildPartPage()
         return string.format(L["%s, %s and %d more"], names[1], names[2], #names - 2)
     end
 
+    -- After the Cast button is pressed, that task is "in progress" for a moment: the
+    -- buff takes a while to show up, and without this the button keeps pointing at
+    -- the same class, so pressing it again recasts (and wastes a symbol).
+    local PENDING_SECONDS = 2.5
+    local pendingUntil = {}
+
+    local function TaskKey(task)
+        if task.normal then
+            return "N:" .. tostring(task.playerName) .. ":" .. task.id
+        end
+        return tostring(task.class) .. ":" .. task.id
+    end
+
     local function BuildPartTasks()
         local scan = GetScan()
         local tasks = {}
@@ -294,6 +307,7 @@ local function BuildPartPage()
                 local count = 0
                 local minExpiry = 0
                 local candidate = nil
+                local fallbackCandidate = nil -- first player lacking the greater one, if all have a minor
                 local dead = 0
                 local out = 0
                 local offline = 0
@@ -330,12 +344,16 @@ local function BuildPartPage()
                             elseif IsOutOfRange(player, id) then
                                 out = out + 1
                                 outNames[#outNames + 1] = player.name
-                            elseif not candidate then
-                                candidate = player
+                            elseif not data and not candidate then
+                                candidate = player -- prefer someone with no blessing of this kind at all
+                            elseif not fallbackCandidate then
+                                fallbackCandidate = player
                             end
                         end
                     end
                 end
+
+                candidate = candidate or fallbackCandidate
 
                 if total > 0 then
                     local missing = total - count
@@ -432,9 +450,51 @@ local function BuildPartPage()
             end
         end
 
+        local now = GetTime()
+        local paladin = IsPlayerPaladin()
+        -- One read per pass; UpdatePart reuses it (part.symbols) for the symbol counter.
+        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
+        part.symbols = symbols
+        for _, task in ipairs(tasks) do
+            if not task.covered and task.castable then
+                local key = TaskKey(task)
+                local expiresAt = pendingUntil[key]
+                if expiresAt and expiresAt > now then
+                    task.castable = false
+                    task.pending = true
+                    task.reason = L["Casting..."]
+                else
+                    pendingUntil[key] = nil
+                    if paladin and not task.normal then
+                        local spells = BLESSINGS[task.id].spells
+                        local greaterKnown = not IsSpellKnown or IsSpellKnown(spells[2])
+                        local normalKnown = not IsSpellKnown or IsSpellKnown(spells[1])
+                        -- Same rule UpdatePart uses to pick the spell: with no symbols, only a
+                        -- single missing player can still get the (minor) blessing.
+                        local greaterCastable = greaterKnown and symbols > 0
+                        local minorCast = not greaterCastable and normalKnown and (not greaterKnown or task.missing == 1)
+                        task.noSymbol = greaterKnown and symbols == 0 and not minorCast
+                        if minorCast and task.candidate and (scan.byName[task.candidate.name] or {})[task.id] then
+                            -- Everyone left already has the minor, and a minor never completes a
+                            -- greater plan: recasting it would loop forever on the same player.
+                            task.castable = false
+                            task.reason = L["they only have the minor"]
+                        end
+                    end
+                end
+            end
+        end
+
         table.sort(tasks, function(a, b)
             if a.covered ~= b.covered then
                 return not a.covered
+            end
+            -- Anything that can actually be cast right now comes before what is
+            -- waiting on symbols, so running out never hides the classes still doable.
+            local doableA = (a.castable and not a.noSymbol) and true or false
+            local doableB = (b.castable and not b.noSymbol) and true or false
+            if doableA ~= doableB then
+                return doableA
             end
             if a.castable ~= b.castable then
                 return a.castable and true or false
@@ -484,7 +544,7 @@ local function BuildPartPage()
         part.primary.warning:Hide()
         part.idleButton:Hide()
 
-        local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
+        local symbols = part.symbols or 0 -- read by the BuildPartTasks call above
         part.symbolText:SetText(string.format(L["Symbols: %d"], symbols))
         if symbols == 0 then
             part.symbolText:SetTextColor(1, 0.4, 0.3)
@@ -763,6 +823,7 @@ local function BuildPartPage()
                     if spellName then
                         part.cast:SetAttribute("spell", spellName)
                         part.cast:SetAttribute("unit", primary.candidate.unit)
+                        part.cast.taskKey = TaskKey(primary)
                         part.cast.spellName = spellName
                         part.cast.unitName = primary.candidate.name
                         local bindingKey = GetBindingKey and GetBindingKey("CLICK BuffBlessPartCast:LeftButton") or nil
@@ -792,8 +853,18 @@ local function BuildPartPage()
                             end)
                         end
                     elseif greaterKnown and symbols == 0 then
+                        local waiting = 0
+                        for _, other in ipairs(actionable) do
+                            if other.noSymbol then
+                                waiting = waiting + 1
+                            end
+                        end
                         local missingText = primary.missing > 1 and (" · " .. string.format(L["missing %d"], primary.missing)) or ""
-                        part.primary.detail:SetText(L["No Symbol of Kings"] .. missingText)
+                        if waiting > 1 then
+                            part.primary.detail:SetText(string.format(L["No Symbol of Kings · %d classes waiting"], waiting))
+                        else
+                            part.primary.detail:SetText(L["No Symbol of Kings"] .. missingText)
+                        end
                         part.primary.detail:SetTextColor(1, 0.55, 0.35)
                         part.primary.warning:Show()
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
@@ -805,6 +876,11 @@ local function BuildPartPage()
                         part.primary.icon:SetAlpha(0.55)
                     end
                 end
+            elseif primary.pending then
+                part.primary.detail:SetText(L["Casting..."])
+                part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
+                part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
+                part.primary.icon:SetAlpha(1)
             else
                 local blocked = primary.reason or L["no target"]
                 if (primary.out or 0) >= (primary.missing or 0) and (primary.outNames or {})[1] then
@@ -874,6 +950,7 @@ local function BuildPartPage()
             return
         end
 
+        part.cast.taskKey = nil
         local primary = BuildPartTasks()[1]
         if not primary or primary.covered or not primary.castable then
             part.cast:SetAttribute("spell", nil)
@@ -902,11 +979,27 @@ local function BuildPartPage()
         if spellName then
             part.cast:SetAttribute("spell", spellName)
             part.cast:SetAttribute("unit", primary.candidate.unit)
+            part.cast.taskKey = TaskKey(primary)
         else
             part.cast:SetAttribute("spell", nil)
             part.cast:SetAttribute("unit", nil)
         end
     end
+
+    -- Runs after the secure click (button or keybinding) has already fired the spell:
+    -- mark that task in progress and move the button on to the next class at once.
+    local function OnCastClicked()
+        local key = part.cast.taskKey
+        if not key then
+            return
+        end
+        pendingUntil[key] = GetTime() + PENDING_SECONDS
+        BuffBlessScanCache = nil
+        UpdatePart()
+        RefreshCastAttributes()
+    end
+    part.cast:HookScript("PostClick", OnCastClicked)
+    BuffBlessUI.onCastClicked = OnCastClicked
 
     local castAttrTicker = CreateFrame("Frame")
     local castAttrElapsed = 0

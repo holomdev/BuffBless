@@ -1870,6 +1870,142 @@ else
     print("\nRESULT (early DB access): PASS")
 end
 
+----------------------------------------------------------------------
+-- Buffear flow: the Cast button moves on class by class, a second press
+-- doesn't recast the same class, and running out of symbols doesn't hide
+-- the classes that can still be done.
+----------------------------------------------------------------------
+print("\n=== Buffear cast flow ===")
+local flowFail = false
+local function check16(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else flowFail = true; print("FAIL: " .. failmsg) end
+end
+
+local fl = {
+    token = MOCK_PLAYER_CLASS_TOKEN, raid = MOCK_RAID_SIZE, over = MOCK_RAID_CLASS_OVERRIDE, time = MOCK_TIME,
+    count = GetItemCount, name = UnitName, conn = UnitIsConnected, buff = UnitBuff, range = IsSpellInRange,
+    assign = BuffBlessCharDB and BuffBlessCharDB.assign, mainShown = BuffBlessMainFrame._shown, tab = BuffBless.UI.activeTab,
+}
+local flClasses = { [1]="WARRIOR",[2]="WARRIOR",[3]="MAGE",[4]="MAGE",[5]="WARLOCK",[6]="PRIEST",[7]="PRIEST",[8]="HUNTER",[9]="ROGUE",[10]="DRUID" }
+local flSymbols, flBuffs, flOffline = 30, {}, {}
+MOCK_PLAYER_CLASS_TOKEN = "PALADIN"
+MOCK_RAID_SIZE = 10
+MOCK_RAID_CLASS_OVERRIDE = flClasses
+GetItemCount = function(id) if id == 21177 then return flSymbols end return 0 end
+UnitName = function(u) local n = u:match("^raid(%d+)$"); return n and ("Raider" .. n) or "TestPlayer" end
+UnitIsConnected = function(u) return not flOffline[u] end
+IsSpellInRange = function() return 1 end
+UnitBuff = function(unit, index)
+    local list = {}
+    for name, exp in pairs(flBuffs[unit] or {}) do list[#list + 1] = { name, exp } end
+    table.sort(list, function(a, b) return a[1] < b[1] end)
+    local b = list[index]
+    if not b then return nil end
+    return b[1], nil, "Interface\\Icons\\Spell_Holy_Test", 1, nil, 1800, b[2], "player"
+end
+local flAura
+for _, e in ipairs(ALL_FRAMES) do if e.frame._events and e.frame._events.UNIT_AURA then flAura = e.frame end end
+local flPart = BuffBlessUI.part
+local TL = BuffBless.L
+
+BuffBless.MarkVariablesLoaded()
+BuffBless.EnsureDB()
+BuffBlessMainFrame:Show(); flPart:Show(); BuffBless.UI.activeTab = 1
+
+local function flReset(assign, symbols)
+    BuffBlessCharDB.assign = assign
+    BuffBlessCharDB.normal = {}
+    flBuffs, flOffline, flSymbols = {}, {}, symbols
+    BuffBlessScanCache, BuffBlessLastSeen = nil, {}
+    MOCK_TIME = MOCK_TIME + 100
+    flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
+    BuffBlessUI.updatePart(); BuffBlessUI.refreshCastAttributes()
+end
+local function flClassOf(unit) return flClasses[tonumber(unit:match("^raid(%d+)$"))] end
+-- What the game does on a click: cast, apply the buff (greater = whole class), then PostClick fires.
+local function flPress(applyBuff)
+    local spell, unit = BuffBlessPartCast._attrs.spell, BuffBlessPartCast._attrs.unit
+    if not spell or not unit then return nil end
+    local class, greater = flClassOf(unit), spell:find("^Greater") ~= nil
+    if applyBuff ~= false then
+        for i = 1, MOCK_RAID_SIZE do
+            local u = "raid" .. i
+            if flClasses[i] == class and (greater or u == unit) then
+                flBuffs[u] = flBuffs[u] or {}
+                flBuffs[u][spell] = MOCK_TIME + (greater and 1800 or 600)
+                flAura._scripts.OnEvent(flAura, "UNIT_AURA", u)
+            end
+        end
+    end
+    if greater then flSymbols = flSymbols - 1 end
+    BuffBlessUI.onCastClicked()
+    return class, spell
+end
+local function flSecond() MOCK_TIME = MOCK_TIME + 1.1; BuffBlessUI.updatePart(); BuffBlessUI.refreshCastAttributes() end
+local plan5 = { WARRIOR = 3, MAGE = 2, WARLOCK = 1, PRIEST = 3, HUNTER = 2 }
+
+-- S1: five classes, everything available: one cast per class, then "All covered".
+flReset(plan5, 30)
+local seen, order = {}, {}
+for _ = 1, 8 do
+    local class = flPress()
+    if not class then break end
+    order[#order + 1] = class
+    seen[class] = (seen[class] or 0) + 1
+    flSecond()
+end
+local repeated = false
+for _, n in pairs(seen) do if n > 1 then repeated = true end end
+check16(#order == 5 and not repeated, "five classes take five casts, none repeated (" .. table.concat(order, ",") .. ")", "bad cast order: " .. table.concat(order, ","))
+check16(flPart.primary.title._text == TL["All covered"] and BuffBlessPartCast._attrs.spell == nil, "afterwards it says all covered and the button is empty", "end state wrong: " .. tostring(flPart.primary.title._text))
+
+-- S2: pressing Cast again right away does NOT recast the same class.
+flReset(plan5, 30)
+local firstClass = flPress()
+local nextUnit = BuffBlessPartCast._attrs.unit
+check16(nextUnit and flClassOf(nextUnit) ~= firstClass, "right after a press the button already points at the next class", "second press would target " .. tostring(nextUnit and flClassOf(nextUnit)) .. " again")
+
+-- S3: only one class in the plan: shows 'Casting...', not 'All covered'; the lock expires if nothing landed.
+flReset({ WARRIOR = 3 }, 30)
+flPress(false) -- the cast didn't land yet (buff not applied)
+check16(BuffBlessPartCast._attrs.spell == nil and flPart.primary.detail._text == TL["Casting..."], "while the cast is in progress: button idle and 'Casting...'", "in-progress state wrong: " .. tostring(flPart.primary.detail._text))
+check16(flPart.primary.title._text ~= TL["All covered"], "it does not claim everything is covered", "showed 'All covered' too early")
+MOCK_TIME = MOCK_TIME + 3
+BuffBlessUI.updatePart(); BuffBlessUI.refreshCastAttributes()
+check16(BuffBlessPartCast._attrs.spell ~= nil and flClassOf(BuffBlessPartCast._attrs.unit) == "WARRIOR", "if the cast never landed, the button comes back after 2.5s", "button did not return after the lock expired")
+
+-- S4: running out of symbols keeps the doable classes reachable.
+flReset(plan5, 2)
+local casts4, classes4 = 0, {}
+for _ = 1, 8 do
+    local class, spell = flPress()
+    if not class then break end
+    casts4 = casts4 + 1
+    classes4[class] = (classes4[class] or 0) + 1
+    flSecond()
+end
+local dup4 = false
+for _, n in pairs(classes4) do if n > 1 then dup4 = true end end
+check16(classes4.WARLOCK and classes4.HUNTER and not dup4 and casts4 == 4,
+        "with 2 symbols: 2 greater, then the single-member classes get the minor, no class twice", "wrong sequence with scarce symbols (casts=" .. casts4 .. ", dup=" .. tostring(dup4) .. ")")
+check16(string.find(flPart.primary.detail._text or "", TL["No Symbol of Kings"], 1, true), "only then does it say there are no symbols left", "final message: " .. tostring(flPart.primary.detail._text))
+
+-- S5: no symbols at all and three classes waiting: one clear summary.
+flReset({ WARRIOR = 3, MAGE = 2, PRIEST = 3 }, 0)
+check16(flPart.primary.detail._text == string.format(TL["No Symbol of Kings · %d classes waiting"], 3), "no symbols: a summary of how many classes are waiting", "summary text: " .. tostring(flPart.primary.detail._text))
+
+MOCK_PLAYER_CLASS_TOKEN, MOCK_RAID_SIZE, MOCK_RAID_CLASS_OVERRIDE, MOCK_TIME = fl.token, fl.raid, fl.over, fl.time
+GetItemCount, UnitName, UnitIsConnected, UnitBuff, IsSpellInRange = fl.count, fl.name, fl.conn, fl.buff, fl.range
+BuffBlessCharDB.assign = fl.assign or {}
+BuffBlessMainFrame._shown, BuffBless.UI.activeTab = fl.mainShown, fl.tab
+BuffBlessScanCache, BuffBlessLastSeen = nil, {}
+if flowFail then
+    print("\nRESULT (buffear cast flow): FAIL")
+    anyError = true
+else
+    print("\nRESULT (buffear cast flow): PASS")
+end
+
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)

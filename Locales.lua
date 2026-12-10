@@ -176,6 +176,9 @@ if locale == "esES" or locale == "esMX" then
         ["%s, %s and %d more"] = "%s, %s y %d más",
         -- Coverage
         ["lost %s ago"] = "se perdió hace %s",
+        -- PageBuffear
+        ["Casting..."] = "Lanzando...",
+        ["No Symbol of Kings · %d classes waiting"] = "Sin Símbolo de Reyes · %d clases esperando",
 -- es-end
     }
     for key, text in pairs(es) do
