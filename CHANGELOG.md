@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.30 - 2026-12-09
+
+- La lista del grupo (quién está, su clase y su unidad) ya no se vuelve a armar desde cero en cada revisión: se guarda y solo se reconstruye cuando el juego avisa que el grupo cambió, cuando cambia la cantidad de miembros y en cada revisión completa (cada 10 s).
+- Muerto y desconectado se siguen consultando en vivo, así que se actualizan igual que antes.
+- Menos trabajo y menos basura en memoria por segundo en raids grandes.
+- Sin cambios visibles en el uso normal.
+
 ## 0.31.29 - 2026-12-09
 
 - El addon ya no revisa los buffs de todo el raid cada segundo: ahora escucha cuándo cambian las auras de un jugador (`UNIT_AURA`) y solo vuelve a revisar a ese jugador. Menos trabajo por segundo en raids de 25 y 40.
