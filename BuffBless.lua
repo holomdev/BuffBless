@@ -35,15 +35,20 @@ local tabDescription
 -- HUD and the commands to show, handed to the client's error handler (so it
 -- shows with file and line like any Lua error), and announced in chat.
 local function Guarded(label, fn)
+    local failure
     local ok = xpcall(fn, function(err)
-        BuffBlessUIError = label .. ": " .. tostring(err)
-        local report = geterrorhandler and geterrorhandler()
-        if report then
-            report(err)
-        end
+        failure = tostring(err) -- only record here: nothing in this handler may throw
         return err
     end)
     if not ok then
+        BuffBlessUIError = label .. ": " .. failure
+        -- Hand it to the client's handler only now that xpcall has returned. Called from
+        -- inside the xpcall message handler, Blizzard_DebugTools itself fails (no stack
+        -- or locals to format) and that failure replaced the real error.
+        local report = geterrorhandler and geterrorhandler()
+        if report then
+            pcall(report, failure)
+        end
         Print("|cffff5555BuffBless could not build its window|r (" .. BuffBlessUIError .. "). "
             .. "Window commands are disabled; please report it at github.com/holomdev/BuffBless/issues")
     end

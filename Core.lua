@@ -66,9 +66,25 @@ end
 -- BuffBlessDB is the old account-wide table from versions before 0.32.0; it is
 -- only ever READ, to seed a character that has no data of its own yet. It is
 -- never written, so every other character can still migrate from it later.
+--
+-- The client assigns the saved variables only AFTER the files have run, but timers
+-- (the HUD's OnUpdate) and the window build can read the DB before that. So until
+-- ADDON_LOADED a throwaway table (marked __temp) stands in for it; the client's saved
+-- table simply replaces it, and if there is none, the stand-in is dropped and the
+-- character is seeded from the old account-wide data instead.
+local varsLoaded = false
+
+local function MarkVariablesLoaded()
+    varsLoaded = true
+end
+
 local function EnsureDB()
-    if BuffBlessCharDB == nil then
-        BuffBlessCharDB = type(BuffBlessDB) == "table" and DeepCopy(BuffBlessDB) or {}
+    if BuffBlessCharDB == nil or (varsLoaded and BuffBlessCharDB.__temp) then
+        if varsLoaded then
+            BuffBlessCharDB = type(BuffBlessDB) == "table" and DeepCopy(BuffBlessDB) or {}
+        else
+            BuffBlessCharDB = { __temp = true }
+        end
     end
     BuffBlessCharDB.version = BuffBlessCharDB.version or 1
     BuffBlessCharDB.assign = BuffBlessCharDB.assign or {}
@@ -85,6 +101,9 @@ local function EnsureDB()
     BuffBlessCharDB.mineMigrated = nil
     BuffBlessCharDB.others = nil
 end
+
+-- Stand-in table for anything that reads the DB before the saved variables arrive.
+EnsureDB()
 
 -- Note: EnsureDB() must NOT run while the file loads. The client assigns the
 -- saved BuffBlessCharDB after the file has executed (and before ADDON_LOADED), so a
@@ -163,6 +182,7 @@ NS.CLASS_ORDER = CLASS_ORDER
 NS.CLASS_SET = CLASS_SET
 NS.CasterName = CasterName
 NS.EnsureDB = EnsureDB
+NS.MarkVariablesLoaded = MarkVariablesLoaded
 NS.FormatTime = FormatTime
 NS.IsPlayerPaladin = IsPlayerPaladin
 NS.PLAN_LABELS = PLAN_LABELS
@@ -179,6 +199,7 @@ NS.CLASS_ORDER = CLASS_ORDER
 NS.CLASS_SET = CLASS_SET
 NS.CasterName = CasterName
 NS.EnsureDB = EnsureDB
+NS.MarkVariablesLoaded = MarkVariablesLoaded
 NS.FormatTime = FormatTime
 NS.IsPlayerPaladin = IsPlayerPaladin
 NS.PLAN_LABELS = PLAN_LABELS

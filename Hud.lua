@@ -209,6 +209,7 @@ hudEvents:RegisterEvent("PLAYER_LOGIN")
 hudEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 hudEvents:SetScript("OnEvent", function(_, event, arg1)
     if (event == "ADDON_LOADED" and arg1 == ADDON_NAME) or event == "PLAYER_LOGIN" then
+        NS.MarkVariablesLoaded() -- the client has assigned the saved variables by now
         EnsureDB()
         ApplyHudPosition()
         if BuffBlessCharDB.hud.shown ~= false then

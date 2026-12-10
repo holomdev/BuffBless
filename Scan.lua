@@ -125,6 +125,9 @@ end
 local NORMAL_TTL = 86400 -- drop a normal-blessing exception once its player hasn't been seen in a day
 
 local function PruneNormal()
+    if not BuffBlessCharDB then
+        return -- saved variables aren't loaded yet (HUD timers can fire before ADDON_LOADED)
+    end
     local now = GetTime()
     for name in pairs(BuffBlessCharDB.normal) do
         local seenAt = BuffBlessCharDB.normalLastSeen[name]
@@ -260,7 +263,7 @@ local function GetScan(force)
             buffs = ScanUnitBuffs(player.unit)
         end
         byName[player.name] = buffs
-        if BuffBlessCharDB.normal[player.name] then
+        if BuffBlessCharDB and BuffBlessCharDB.normal[player.name] then
             BuffBlessCharDB.normalLastSeen[player.name] = now
         end
     end

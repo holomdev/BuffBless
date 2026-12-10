@@ -1102,7 +1102,7 @@ BuffBlessCharDB = nil
 local framesBefore = #ALL_FRAMES
 local okReload, errReload = loadAddon()
 check3(okReload, "file loads with no BuffBlessCharDB present", "reloading with BuffBlessCharDB=nil errored: " .. tostring(errReload))
-check3(BuffBlessCharDB == nil, "loading the file does not create BuffBlessCharDB (the client would discard it)", "BuffBlessCharDB was created at load time")
+check3(BuffBlessCharDB ~= nil and BuffBlessCharDB.__temp == true, "loading the file only creates a marked stand-in table (the client replaces it)", "load-time DB is not a marked stand-in: " .. tostring(BuffBlessCharDB))
 
 -- the client now assigns the saved variables (an old-format save)
 local savedAssign = { WARRIOR = 3 }
@@ -1559,6 +1559,7 @@ local function legacyTable()
 end
 
 -- 1. First login of a character that has no data yet: seeded from the legacy table.
+BuffBless.MarkVariablesLoaded() -- as ADDON_LOADED does once the client has assigned the saved variables
 BuffBlessDB = legacyTable()
 BuffBlessCharDB = nil
 BuffBless.EnsureDB()
@@ -1630,8 +1631,10 @@ local origLocale = MOCK_LOCALE
 for _, case in ipairs({ { "enUS", "Kings", "Warrior", "Cast" }, { "deDE", "Kings", "Warrior", "Cast" },
                         { "esES", "Reyes", "Guerrero", "Castear" }, { "esMX", "Reyes", "Guerrero", "Castear" } }) do
     MOCK_LOCALE = case[1]
+    BuffBlessUIError = nil
     local okL = loadAddon()
     local Lk = BuffBless.L
+    check13(BuffBlessUIError == nil, case[1] .. ": the window builds without errors", case[1] .. ": window build failed: " .. tostring(BuffBlessUIError))
     check13(okL and Lk["Kings"] == case[2] and Lk["Warrior"] == case[3] and Lk["Cast"] == case[4],
             case[1] .. ": strings resolve to " .. case[2] .. "/" .. case[3] .. "/" .. case[4],
             case[1] .. ": wrong strings: " .. tostring(Lk["Kings"]) .. "/" .. tostring(Lk["Warrior"]) .. "/" .. tostring(Lk["Cast"]))
@@ -1789,6 +1792,82 @@ if clFail then
     anyError = true
 else
     print("\nRESULT (combat log): PASS")
+end
+
+----------------------------------------------------------------------
+-- Saved variables arrive AFTER the files run: early timers/window build must
+-- not crash, and ADDON_LOADED must adopt (or migrate) the real data.
+----------------------------------------------------------------------
+print("\n=== Early DB access / saved-variable arrival ===")
+local earlyFail = false
+local function check15(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else earlyFail = true; print("FAIL: " .. failmsg) end
+end
+local function fireEarlyScripts(fromIndex)
+    local errs = {}
+    for i = fromIndex, #ALL_FRAMES do
+        local sc = ALL_FRAMES[i].frame._scripts or {}
+        for _, name in ipairs({ "OnShow", "OnUpdate" }) do
+            if sc[name] then
+                local ok, err = pcall(sc[name], ALL_FRAMES[i].frame, 5)
+                if not ok then errs[#errs + 1] = tostring(err) end
+            end
+        end
+    end
+    return errs
+end
+local function loadedFrame(fromIndex)
+    for i = fromIndex, #ALL_FRAMES do
+        local ev = ALL_FRAMES[i].frame._events
+        if ev and ev.ADDON_LOADED and ev.PLAYER_LOGIN then return ALL_FRAMES[i].frame end
+    end
+end
+
+-- (a) Right after load: no saved table yet. HUD/page timers fire anyway.
+BuffBlessCharDB, BuffBlessDB = nil, nil
+BuffBlessUIError = nil
+local from = #ALL_FRAMES + 1
+loadAddon()
+local early = fireEarlyScripts(from)
+check15(#early == 0, "timers firing before ADDON_LOADED don't error", "early timers errored: " .. table.concat(early, " | "))
+check15(BuffBlessUIError == nil, "the window builds fine before the saved variables exist", "window build failed: " .. tostring(BuffBlessUIError))
+
+-- (b) The client assigns this character's saved table, then ADDON_LOADED fires.
+local saved = { version = 1, assign = { WARRIOR = 3 }, normal = {}, normalLastSeen = {}, prevMine = {}, hud = { shown = true }, syncSeq = 2 }
+BuffBlessCharDB = saved
+BuffBlessDB = { assign = { WARRIOR = 1 }, hud = {}, normal = {} } -- stale account data must not win
+loadedFrame(from)._scripts.OnEvent(loadedFrame(from), "ADDON_LOADED", "BuffBless")
+check15(BuffBlessCharDB == saved and saved.assign.WARRIOR == 3 and saved.__temp == nil, "ADDON_LOADED keeps the character's saved table untouched", "saved data was replaced or tagged")
+
+-- (c) New character: no saved table, the stand-in is dropped and the old account data seeds it.
+BuffBlessCharDB, BuffBlessDB = nil, nil
+from = #ALL_FRAMES + 1
+loadAddon()
+BuffBlessDB = { version = 1, assign = { PRIEST = 4 }, normal = {}, normalLastSeen = {}, prevMine = {}, hud = { x = 9 }, syncSeq = 1 }
+fireEarlyScripts(from) -- the stand-in was in use meanwhile
+local standIn = BuffBlessCharDB
+loadedFrame(from)._scripts.OnEvent(loadedFrame(from), "ADDON_LOADED", "BuffBless")
+check15(BuffBlessCharDB ~= standIn and BuffBlessCharDB.__temp == nil and BuffBlessCharDB.assign.PRIEST == 4 and BuffBlessCharDB.hud.x == 9,
+        "no saved table: the stand-in is dropped and the account data migrates", "migration after a stand-in failed")
+check15(BuffBlessDB.assign.PRIEST == 4, "the account table stays untouched", "account table modified")
+
+-- (d) The client's own error handler failing must not hide the real build error.
+BuffBlessCharDB, BuffBlessDB, BuffBlessUIError = nil, nil, nil
+local realGetHandler = geterrorhandler
+geterrorhandler = function() return function() error("bad argument #6 to 'format' (string expected, got nil)") end end
+local okFail = loadAddon({ ["PageCredits.lua"] = function() BuffBless.BuildPlanPage = function() error("plan page exploded") end end })
+geterrorhandler = realGetHandler
+check15(okFail, "a failing client error handler doesn't abort loading", "load aborted by the handler failure")
+check15(BuffBlessUIError and string.find(BuffBlessUIError, "plan page exploded", 1, true) and not string.find(BuffBlessUIError, "bad argument", 1, true),
+        "the real build error is kept, not the handler's own failure", "UIError was: " .. tostring(BuffBlessUIError))
+
+BuffBlessCharDB, BuffBlessDB, BuffBlessUIError = nil, nil, nil
+loadAddon()
+if earlyFail then
+    print("\nRESULT (early DB access): FAIL")
+    anyError = true
+else
+    print("\nRESULT (early DB access): PASS")
 end
 
 if anyError then
