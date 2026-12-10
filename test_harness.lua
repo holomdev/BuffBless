@@ -1326,6 +1326,112 @@ if failFail then
 else
     print("\nRESULT (window build failure handling): PASS")
 end
+----------------------------------------------------------------------
+-- Dirty scanning: UNIT_AURA marks only the changed player for a rescan;
+-- a full scan runs every 10s and on roster events as a safety net.
+----------------------------------------------------------------------
+print("\n=== Dirty (UNIT_AURA) scanning ===")
+local dirtyFail = false
+local function check10(cond, okmsg, failmsg)
+    if cond then print(okmsg .. " -- OK") else dirtyFail = true; print("FAIL: " .. failmsg) end
+end
+
+local origUnitBuff, origUnitName, origRaidSize, origTime = UnitBuff, UnitName, MOCK_RAID_SIZE, MOCK_TIME
+local scanCalls, buffsOf = {}, {}
+UnitName = function(unit)
+    local n = unit:match("^raid(%d+)$")
+    return n and ("Raider" .. n) or "TestPlayer"
+end
+UnitBuff = function(unit, index)
+    scanCalls[unit] = (scanCalls[unit] or 0) + 1
+    if index == 1 and buffsOf[unit] then
+        return "Blessing of Kings", nil, "Interface\\Icons\\Spell_Holy_Test", 1, nil, 600, MOCK_TIME + 600, "Raider1"
+    end
+    return nil
+end
+local function scanned() local n = 0 for _, c in pairs(scanCalls) do if c > 0 then n = n + 1 end end return n end
+local function resetCalls() scanCalls = {} end
+
+local auraFrame
+for _, e in ipairs(ALL_FRAMES) do
+    if e.frame._events and e.frame._events.UNIT_AURA then auraFrame = e.frame end
+end
+check10(auraFrame ~= nil, "the scan module listens for UNIT_AURA", "no frame registered UNIT_AURA")
+local fire = function(event, unit) auraFrame._scripts.OnEvent(auraFrame, event, unit) end
+
+MOCK_RAID_SIZE = 10
+BuffBlessScanCache = nil
+
+MOCK_TIME = 5000
+resetCalls()
+local scan = BuffBless.GetScan()
+check10(scanned() == 10, "first scan covers all 10 raiders", "first scan touched " .. scanned() .. " units")
+
+-- A buff appears on raid3 but no event fires: the cached result is reused.
+buffsOf["raid3"] = true
+MOCK_TIME = 5003
+resetCalls()
+scan = BuffBless.GetScan()
+check10(scanned() == 0, "no event -> no UnitBuff calls at all", "scan touched " .. scanned() .. " units with nothing dirty")
+check10(scan.byName["Raider3"] and next(scan.byName["Raider3"]) == nil, "the silent change is not seen yet (cache in use)", "cache was not used")
+
+-- UNIT_AURA for raid3: only raid3 is rescanned, and the change shows up.
+fire("UNIT_AURA", "raid3")
+MOCK_TIME = 5005
+resetCalls()
+scan = BuffBless.GetScan()
+check10(scanned() == 1 and scanCalls["raid3"], "UNIT_AURA raid3 -> only raid3 rescanned", "rescanned " .. scanned() .. " units")
+check10(scan.byName["Raider3"] and scan.byName["Raider3"][3], "the new buff is visible after the targeted rescan", "buff not picked up")
+check10(scan.byName["Raider4"] ~= nil, "other players keep their cached result", "other players lost their entries")
+
+-- Events for non-group units are ignored.
+for _, u in ipairs({ "target", "focus", "mouseover", "pet", "raidpet3", "party1pet" }) do fire("UNIT_AURA", u) end
+MOCK_TIME = 5007
+resetCalls()
+BuffBless.GetScan()
+check10(scanned() == 0, "UNIT_AURA for target/pet/etc. does not trigger scans", "non-group aura event caused " .. scanned() .. " scans")
+
+-- Safety net: a change with no event is only caught by the 10s full scan.
+buffsOf["raid7"] = true
+MOCK_TIME = 5009 -- 9s after the last full scan (5000)
+resetCalls()
+scan = BuffBless.GetScan()
+check10(scanned() == 0 and not scan.byName["Raider7"][3], "inside the 10s window nothing is rescanned", "rescanned too early: " .. scanned())
+MOCK_TIME = 5011 -- 11s after the last full scan
+resetCalls()
+scan = BuffBless.GetScan()
+check10(scanned() == 10 and scan.byName["Raider7"][3], "full scan after 10s catches a change that had no event", "safety-net scan missed the change")
+
+-- Roster events force a full scan.
+buffsOf["raid9"] = true
+fire("RAID_ROSTER_UPDATE")
+MOCK_TIME = 5013
+resetCalls()
+scan = BuffBless.GetScan()
+check10(scanned() == 10 and scan.byName["Raider9"][3], "RAID_ROSTER_UPDATE -> full rescan", "roster event did not force a full scan")
+
+-- A newcomer to the roster is scanned even without an event.
+MOCK_RAID_SIZE = 11
+MOCK_TIME = 5015
+resetCalls()
+scan = BuffBless.GetScan()
+check10(scanCalls["raid11"] and scanned() == 1 and scan.byName["Raider11"], "a new roster member is scanned; the rest reuse their cache", "newcomer handling wrong (scanned " .. scanned() .. ")")
+
+-- force=true always does a full scan.
+MOCK_TIME = 5016.5
+resetCalls()
+BuffBless.GetScan(true)
+check10(scanned() == 11, "GetScan(true) forces a full scan", "force scanned " .. scanned())
+
+UnitBuff, UnitName, MOCK_RAID_SIZE, MOCK_TIME = origUnitBuff, origUnitName, origRaidSize, origTime
+BuffBlessScanCache = nil
+if dirtyFail then
+    print("\nRESULT (dirty scanning): FAIL")
+    anyError = true
+else
+    print("\nRESULT (dirty scanning): PASS")
+end
+
 if anyError then
     print("\n=== OVERALL: FAIL ===")
     os.exit(1)

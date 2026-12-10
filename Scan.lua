@@ -154,27 +154,68 @@ local function ScanUnitBuffs(unit)
     return result
 end
 
+-- Dirty scanning: UNIT_AURA tells us which player's buffs changed, so only
+-- those players are rescanned. A full scan still runs every FULL_SCAN_INTERVAL
+-- seconds (and on roster changes) as a safety net for anything an event missed.
+local FULL_SCAN_INTERVAL = 10
+local dirty = {}        -- [unit token or player name] = true
+local needFullScan = true
+
+local function MarkAuraChanged(unit)
+    if type(unit) ~= "string" then return end
+    if unit == "player" or unit:find("^party%d+$") or unit:find("^raid%d+$") then
+        dirty[unit] = true
+        local name = UnitName(unit)
+        if name then
+            dirty[name] = true
+        end
+    end
+end
+
+local scanEvents = CreateFrame("Frame")
+scanEvents:RegisterEvent("UNIT_AURA")
+scanEvents:RegisterEvent("RAID_ROSTER_UPDATE")
+scanEvents:RegisterEvent("PARTY_MEMBERS_CHANGED")
+scanEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
+scanEvents:SetScript("OnEvent", function(_, event, unit)
+    if event == "UNIT_AURA" then
+        MarkAuraChanged(unit)
+    else
+        needFullScan = true
+    end
+end)
+
 local function GetScan(force)
     local now = GetTime()
-    local cache = BuffBlessScanCache
-    if not force and cache and cache.at and (now - cache.at) < 1 then
-        return cache
+    local prev = BuffBlessScanCache
+    if not force and prev and prev.at and (now - prev.at) < 1 then
+        return prev
     end
 
     PruneLastSeen()
     PruneNormal()
 
+    local full = force or needFullScan or not prev or not prev.fullAt
+        or (now - prev.fullAt) >= FULL_SCAN_INTERVAL
+
     local roster = GetRoster()
     local byName = {}
     for _, player in ipairs(roster) do
-        byName[player.name] = ScanUnitBuffs(player.unit)
+        local buffs = not full and prev.byName[player.name]
+        if not buffs or dirty[player.unit] or dirty[player.name] then
+            buffs = ScanUnitBuffs(player.unit)
+        end
+        byName[player.name] = buffs
         if BuffBlessDB.normal[player.name] then
             BuffBlessDB.normalLastSeen[player.name] = now
         end
     end
+    dirty = {}
+    needFullScan = false
 
     BuffBlessScanCache = {
         at = now,
+        fullAt = full and now or prev.fullAt,
         roster = roster,
         byName = byName,
     }
