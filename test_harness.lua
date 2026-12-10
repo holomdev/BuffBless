@@ -1885,6 +1885,7 @@ local fl = {
     token = MOCK_PLAYER_CLASS_TOKEN, raid = MOCK_RAID_SIZE, over = MOCK_RAID_CLASS_OVERRIDE, time = MOCK_TIME,
     count = GetItemCount, name = UnitName, conn = UnitIsConnected, buff = UnitBuff, range = IsSpellInRange,
     assign = BuffBlessCharDB and BuffBlessCharDB.assign, mainShown = BuffBlessMainFrame._shown, tab = BuffBless.UI.activeTab,
+    power = UnitPower, gsi = GetSpellInfo,
 }
 local flClasses = { [1]="WARRIOR",[2]="WARRIOR",[3]="MAGE",[4]="MAGE",[5]="WARLOCK",[6]="PRIEST",[7]="PRIEST",[8]="HUNTER",[9]="ROGUE",[10]="DRUID" }
 local flSymbols, flBuffs, flOffline = 30, {}, {}
@@ -1894,6 +1895,13 @@ MOCK_RAID_CLASS_OVERRIDE = flClasses
 GetItemCount = function(id) if id == 21177 then return flSymbols end return 0 end
 UnitName = function(u) local n = u:match("^raid(%d+)$"); return n and ("Raider" .. n) or "TestPlayer" end
 UnitIsConnected = function(u) return not flOffline[u] end
+local flMana -- nil = the client reports no mana (feature inert); set per scenario below
+UnitPower = function(_, kind) if kind == 0 then return flMana end end
+local FL_COSTS = { [25894] = 1000, [25782] = 1000, [25898] = 1000, [25899] = 1000, [19742] = 400, [19740] = 400, [20217] = 400, [20911] = 400 }
+GetSpellInfo = function(id)
+    local name, rank, icon = fl.gsi(id)
+    return name, rank, icon, FL_COSTS[id], nil, 0
+end
 IsSpellInRange = function() return 1 end
 UnitBuff = function(unit, index)
     local list = {}
@@ -1938,6 +1946,7 @@ local function flPress(applyBuff)
         end
     end
     if greater then flSymbols = flSymbols - 1 end
+    if flMana then flMana = flMana - (greater and 1000 or 400) end
     BuffBlessUI.onCastClicked()
     return class, spell
 end
@@ -1994,7 +2003,27 @@ check16(string.find(flPart.primary.detail._text or "", TL["No Symbol of Kings"],
 flReset({ WARRIOR = 3, MAGE = 2, PRIEST = 3 }, 0)
 check16(flPart.primary.detail._text == string.format(TL["No Symbol of Kings · %d classes waiting"], 3), "no symbols: a summary of how many classes are waiting", "summary text: " .. tostring(flPart.primary.detail._text))
 
+-- S6: mana. Five greater blessings cost 5000; the paladin starts with 2500.
+flMana = 2500
+flReset(plan5, 30)
+check16(flPart.manaText._text == string.format(TL["Mana: %d / needs ~%d"], 2500, 5000), "the page shows mana against what it takes to finish", "mana text: " .. tostring(flPart.manaText._text))
+flPress(); flSecond()
+flPress(); flSecond()
+check16(flMana == 500 and BuffBlessPartCast._attrs.spell == nil, "with 500 mana left the button is empty instead of failing to cast", "button still armed with " .. tostring(BuffBlessPartCast._attrs.spell))
+check16(string.find(flPart.primary.detail._text or "", string.format(TL["not enough mana (%d/%d)"], 500, 1000), 1, true), "it says why: not enough mana (500/1000)", "detail: " .. tostring(flPart.primary.detail._text))
+check16(flPart.manaText._text == string.format(TL["Mana: %d / needs ~%d"], 500, 3000), "the mana line now shows 500 / ~3000", "mana text: " .. tostring(flPart.manaText._text))
+flMana = 5000
+flSecond()
+check16(BuffBlessPartCast._attrs.spell ~= nil and flClassOf(BuffBlessPartCast._attrs.unit) == "PRIEST", "once mana is back it continues with the next class", "did not resume: " .. tostring(BuffBlessPartCast._attrs.spell))
+-- The cheaper spell still goes first when only that one is affordable.
+flReset({ WARRIOR = 3, WARLOCK = 1 }, 0) -- no symbols: warrior can't be done, warlock gets the 400-mana minor
+flMana = 450
+flSecond()
+check16(BuffBlessPartCast._attrs.spell == "Blessing of Wisdom", "with scarce mana and no symbols the affordable cast is still offered", "offered: " .. tostring(BuffBlessPartCast._attrs.spell))
+flMana = nil
+
 MOCK_PLAYER_CLASS_TOKEN, MOCK_RAID_SIZE, MOCK_RAID_CLASS_OVERRIDE, MOCK_TIME = fl.token, fl.raid, fl.over, fl.time
+UnitPower, GetSpellInfo = fl.power, fl.gsi
 GetItemCount, UnitName, UnitIsConnected, UnitBuff, IsSpellInRange = fl.count, fl.name, fl.conn, fl.buff, fl.range
 BuffBlessCharDB.assign = fl.assign or {}
 BuffBlessMainFrame._shown, BuffBless.UI.activeTab = fl.mainShown, fl.tab

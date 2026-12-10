@@ -251,6 +251,10 @@ local function BuildPartPage()
     part.symbolText:SetPoint("BOTTOMLEFT", 14, 8)
     part.symbolText:SetText(string.format(L["Symbols: %d"], 0))
 
+    part.manaText = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.manaText:SetPoint("BOTTOMRIGHT", -14, 8)
+    part.manaText:SetText("")
+
     part.symbolFrame:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L["Symbol of Kings"])
@@ -288,6 +292,22 @@ local function BuildPartPage()
     -- the same class, so pressing it again recasts (and wastes a symbol).
     local PENDING_SECONDS = 2.5
     local pendingUntil = {}
+
+    -- Mana cost of a spell (cached: GetSpellInfo is cheap but this runs every second).
+    local costCache = {}
+    local function SpellCost(spellID)
+        local now = GetTime()
+        local entry = costCache[spellID]
+        if not entry or (now - entry.at) > 30 then
+            local _, _, _, cost, _, powerType = GetSpellInfo(spellID)
+            if powerType ~= nil and powerType ~= 0 then
+                cost = 0 -- not a mana cost
+            end
+            entry = { cost = cost or 0, at = now }
+            costCache[spellID] = entry
+        end
+        return entry.cost
+    end
 
     local function TaskKey(task)
         if task.normal then
@@ -455,6 +475,8 @@ local function BuildPartPage()
         -- One read per pass; UpdatePart reuses it (part.symbols) for the symbol counter.
         local symbols = GetItemCount and (GetItemCount(21177) or 0) or 0
         part.symbols = symbols
+        local mana = (paladin and UnitPower) and UnitPower("player", 0) or nil
+        local neededMana = 0 -- rough mana to finish everything that can still be cast
         for _, task in ipairs(tasks) do
             if not task.covered and task.castable then
                 local key = TaskKey(task)
@@ -481,9 +503,33 @@ local function BuildPartPage()
                             task.reason = L["they only have the minor"]
                         end
                     end
+
+                    if paladin and task.castable and not task.noSymbol then
+                        local spells = BLESSINGS[task.id].spells
+                        local greaterKnown = not IsSpellKnown or IsSpellKnown(spells[2])
+                        local normalKnown = not IsSpellKnown or IsSpellKnown(spells[1])
+                        local spellID, casts
+                        if task.normal then
+                            spellID, casts = normalKnown and spells[1] or nil, 1
+                        elseif greaterKnown and symbols > 0 then
+                            spellID, casts = spells[2], 1
+                        elseif normalKnown then
+                            spellID, casts = spells[1], task.missing
+                        end
+                        local cost = spellID and SpellCost(spellID) or 0
+                        if cost > 0 then
+                            neededMana = neededMana + cost * casts
+                            if mana and mana < cost then
+                                task.castable = false
+                                task.noMana = true
+                                task.reason = string.format(L["not enough mana (%d/%d)"], mana, cost)
+                            end
+                        end
+                    end
                 end
             end
         end
+        part.mana, part.manaNeeded = mana or false, neededMana -- false, never nil: a stored nil reads back as 'unset'
 
         table.sort(tasks, function(a, b)
             if a.covered ~= b.covered then
@@ -545,6 +591,17 @@ local function BuildPartPage()
         part.idleButton:Hide()
 
         local symbols = part.symbols or 0 -- read by the BuildPartTasks call above
+        local mana, manaNeeded = part.mana, part.manaNeeded or 0
+        if mana and manaNeeded > 0 then
+            part.manaText:SetText(string.format(L["Mana: %d / needs ~%d"], mana, manaNeeded))
+            if manaNeeded > mana then
+                part.manaText:SetTextColor(1, 0.4, 0.3)
+            else
+                part.manaText:SetTextColor(0.7, 0.85, 0.65)
+            end
+        else
+            part.manaText:SetText("")
+        end
         part.symbolText:SetText(string.format(L["Symbols: %d"], symbols))
         if symbols == 0 then
             part.symbolText:SetTextColor(1, 0.4, 0.3)

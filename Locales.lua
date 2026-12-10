@@ -179,6 +179,8 @@ if locale == "esES" or locale == "esMX" then
         -- PageBuffear
         ["Casting..."] = "Lanzando...",
         ["No Symbol of Kings · %d classes waiting"] = "Sin Símbolo de Reyes · %d clases esperando",
+        ["not enough mana (%d/%d)"] = "falta maná (%d/%d)",
+        ["Mana: %d / needs ~%d"] = "Maná: %d / necesitás ~%d",
 -- es-end
     }
     for key, text in pairs(es) do
