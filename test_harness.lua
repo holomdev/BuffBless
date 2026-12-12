@@ -2053,6 +2053,18 @@ fl.update()
 check16(not flPart.primary.status._shown and BuffBlessPartCast._shown and BuffBlessPartCast._alpha == 1, "a castable task needs no pill: just an armed 'Next' button", "ready state: pill shown=" .. tostring(flPart.primary.status._shown) .. " button shown=" .. tostring(BuffBlessPartCast._shown))
 check16(flPart.primary.title._text == TL["Choose who to bless"] and string.find(flPart.primary.detail._text or "", "pick one", 1, true), "the card asks you to choose and counts who is missing", "card: " .. tostring(flPart.primary.title._text) .. " / " .. tostring(flPart.primary.detail._text))
 
+-- a druid (or any non-paladin) only reads the group: no "pick one", and no pill covering the detail line
+MOCK_PLAYER_CLASS_TOKEN = "DRUID"
+BuffBlessScanCache = nil
+fl.update()
+check16(flPart.primary.title._text == TL["Group coverage"] and not string.find(flPart.primary.detail._text or "", "elige", 1, true),
+    "a non-paladin's card reads 'Group coverage' and never asks to pick", "card: " .. tostring(flPart.primary.title._text) .. " / " .. tostring(flPart.primary.detail._text))
+check16(not flPart.primary.status._shown and flPart.primary.detail._shown, "and nothing is drawn over its detail line", "pill shown=" .. tostring(flPart.primary.status._shown) .. " detail shown=" .. tostring(flPart.primary.detail._shown))
+check16(flPart.coverageHeader._text == "", "the 'click a player to cast' header is hidden for a non-paladin", "header: " .. tostring(flPart.coverageHeader._text))
+MOCK_PLAYER_CLASS_TOKEN = "PALADIN"
+BuffBlessScanCache = nil
+fl.update()
+
 flReset({ WARRIOR = 3 }, 30)
 flPress(false); fl.update()
 check16(pillText() == TL["Casting..."] and dim(), "while casting: gold pill, button still on screen but dimmed", "casting state: pill=" .. tostring(pillText()) .. " dim=" .. tostring(dim()))

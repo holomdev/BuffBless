@@ -1125,6 +1125,7 @@ local function BuildPartPage()
             part.coverageHeader:SetPoint("TOPLEFT", 10, -headerY)
             part.coverageCount:ClearAllPoints()
             part.coverageCount:SetPoint("TOPRIGHT", -10, -headerY)
+            part.coverageHeader:SetText(IsPlayerPaladin() and L["Click a player to cast"] or "")
             part.coverageHeader:Show()
             part.coverageCount:Show()
             part.coverageCount:SetText(string.format(L["%d of %d players"], coveredPlayers, totalPlayers))
@@ -1354,17 +1355,19 @@ local function BuildPartPage()
             for _, task in ipairs(actionable) do
                 missingPlayers = missingPlayers + (task.missing or 0)
             end
-            part.primary.title:SetText(L["Choose who to bless"])
-            part.primary.detail:SetText(string.format(Plural(missingPlayers, "%d player without a blessing · pick one", "%d players without a blessing · pick one"), missingPlayers))
+            if IsPlayerPaladin() then
+                part.primary.title:SetText(L["Choose who to bless"])
+                part.primary.detail:SetText(string.format(Plural(missingPlayers, "%d player without a blessing · pick one", "%d players without a blessing · pick one"), missingPlayers))
+            else
+                -- Nothing to pick for a non-paladin: it is a read-out (the footer already says "View only").
+                part.primary.title:SetText(L["Group coverage"])
+                part.primary.detail:SetText(string.format(Plural(missingPlayers, "%d player without a blessing", "%d players without a blessing"), missingPlayers))
+            end
             part.primary.time:SetText("")
             if part.primary.status:IsShown() then
                 part.primary.detail:Hide() -- the pill sits on this line
             else
                 part.primary.detail:Show()
-            end
-
-            if not IsPlayerPaladin() then
-                SetStatus("idle", L["View only"])
             end
 
             part.covered:SetText("")

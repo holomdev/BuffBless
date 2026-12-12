@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.41.1 - 2026-12-11
+
+Para quien no es paladín (a partir de una captura en una banda de 25, jugando de druida):
+
+- **El aviso "Solo consulta" ya no tapa el texto de la tarjeta.** Salía encima de "N jugadores sin bendición" y lo cortaba.
+- **La tarjeta ya no pide "elegir a quién bendecir"** si no puedes bendecir: dice **"Cobertura del grupo"** y cuántos jugadores no tienen bendición. Tampoco aparece "Click en un jugador para castear" sobre la lista. "Solo consulta" queda una sola vez, abajo.
+
 ## 0.41.0 - 2026-12-11
 
 **Las celdas ahora funcionan en combate.** Antes se apagaban al entrar en combate y la ventana no dejaba bendecir a nadie, aunque el estado se viera bien (pasaba, por ejemplo, al llegar a una mazmorra donde el grupo ya estaba peleando).
