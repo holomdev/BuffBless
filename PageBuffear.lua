@@ -12,6 +12,7 @@ local ApplyBox = NS.ApplyBox
 local BLESSINGS = NS.BLESSINGS
 local CLASS_ORDER = NS.CLASS_ORDER
 local COLOR_ACCENT = NS.COLOR_ACCENT
+local COLOR_BUTTON_BORDER = NS.COLOR_BUTTON_BORDER
 local COLOR_GOLD = NS.COLOR_GOLD
 local COLOR_IDLE = NS.COLOR_IDLE
 local COLOR_LINE = NS.COLOR_LINE
@@ -31,7 +32,7 @@ local main = NS.main
 local UI = NS.UI
 
 local MANA_BAR_WIDTH = 240
-local CARD_HEIGHT = 84 -- the "next" card at the top of the page
+local CARD_HEIGHT = 54 -- the slim "choose who" strip at the top of the page
 local PAGE_WIDTH = 628 -- usable width of a row inside the page
 local MAX_CELLS = 80 -- one per roster member (40) plus one per exception (up to 40)
 local LARGE_CELL = { width = 104, height = 34 } -- groups of up to 10
@@ -51,21 +52,23 @@ local function BuildPartPage()
     part.primary:SetPoint("TOPLEFT", 6, -4)
     part.primary:SetPoint("TOPRIGHT", -6, -4)
     part.primary:SetHeight(CARD_HEIGHT)
-    ApplyBox(part.primary, { 0.09, 0.09, 0.118, 1 }, COLOR_GOLD)
+    ApplyBox(part.primary, { 0.09, 0.09, 0.118, 1 }, COLOR_BUTTON_BORDER)
 
     part.primary.icon = part.primary:CreateTexture(nil, "ARTWORK")
-    part.primary.icon:SetWidth(40)
-    part.primary.icon:SetHeight(40)
-    part.primary.icon:SetPoint("LEFT", 12, 0)
+    part.primary.icon:SetWidth(30)
+    part.primary.icon:SetHeight(30)
+    part.primary.icon:SetPoint("LEFT", 10, 0)
 
-    part.primary.title = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    part.primary.title:SetPoint("TOPLEFT", 64, -10)
+    part.primary.title = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    part.primary.title:SetPoint("TOPLEFT", 50, -8)
     part.primary.title:SetWidth(380)
+    part.primary.title:SetJustifyH("LEFT")
     part.primary.title:SetText("")
 
     part.primary.detail = part.primary:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.primary.detail:SetPoint("TOPLEFT", 64, -32)
+    part.primary.detail:SetPoint("TOPLEFT", 50, -27)
     part.primary.detail:SetWidth(380)
+    part.primary.detail:SetJustifyH("LEFT")
     part.primary.detail:SetText("")
 
     part.primary.time = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -83,7 +86,7 @@ local function BuildPartPage()
     -- left for the target and the numbers.
     part.primary.status = CreateFrame("Frame", nil, part.primary)
     part.primary.status:SetHeight(20)
-    part.primary.status:SetPoint("TOP", part.primary.detail, "BOTTOM", 0, -6) -- centered under the detail line
+    part.primary.status:SetPoint("TOPLEFT", part.primary, "TOPLEFT", 50, -26) -- takes the detail line's place while it has something to say
     ApplyBox(part.primary.status, { 0.1, 0.1, 0.1, 1 }, COLOR_IDLE)
     part.primary.status.text = part.primary.status:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     part.primary.status.text:SetPoint("CENTER")
@@ -95,8 +98,8 @@ local function BuildPartPage()
     part.primary.status:Hide()
 
     part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
-    part.cast:SetWidth(150)
-    part.cast:SetHeight(30)
+    part.cast:SetWidth(110)
+    part.cast:SetHeight(26)
     part.cast:SetPoint("CENTER", castHost, "CENTER")
     part.cast:SetFrameStrata("DIALOG")
     part.cast:SetFrameLevel(100)
@@ -131,13 +134,13 @@ local function BuildPartPage()
         if not left or not right or not top or not bottom then
             return
         end
-        local width = part.cast:GetWidth() or 150
+        local width = part.cast:GetWidth() or 110
         castHost:ClearAllPoints()
         castHost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", right - 12 - width / 2, (top + bottom) / 2)
     end
     BuffBlessUI.positionCast = PositionPartCast
 
-    part.idleButton = MakeButton(part, L["Nothing to cast"], 150, 30)
+    part.idleButton = MakeButton(part, L["Nothing to cast"], 110, 26)
     part.idleButton:SetPoint("RIGHT", part.primary, "RIGHT", -12, 0)
     part.idleButton:SetFrameLevel(part:GetFrameLevel() + 3)
     part.idleButton:SetAlpha(0.5)
@@ -961,6 +964,7 @@ local function BuildPartPage()
         width = math.min(STATUS_MAX_WIDTH, width + 20 + iconSpace)
         pill:SetWidth(width)
         pill.text:SetWidth(width - 8 - iconSpace)
+        pill.text:SetHeight(12) -- one line: anything longer is cut, not wrapped over the card
         pill:Show()
     end
 
@@ -1127,8 +1131,8 @@ local function BuildPartPage()
         -- The monitor grid sits under the "next" card (when there is one) and above the footer.
         local showCard = (allCovered or primaryTask) and true or false
         local gridRows, compact = Grid.Build(scan, symbols)
-        local headerY = showCard and (CARD_HEIGHT + 14) or 8
-        local rowsTop = headerY + 20
+        local headerY = showCard and (CARD_HEIGHT + 12) or 8
+        local rowsTop = headerY + 18
         local gridHeight = 0
         if #gridRows > 0 then
             gridHeight = Grid.Render(gridRows, compact, rowsTop)
@@ -1146,8 +1150,8 @@ local function BuildPartPage()
         end
 
         local pageHeight = rowsTop + gridHeight + 40
-        if pageHeight < 260 then
-            pageHeight = 260
+        if #gridRows == 0 and pageHeight < 260 then
+            pageHeight = 260 -- the "no plan yet" message and its button need the room
         end
         part:SetHeight(pageHeight)
         part.pageHeight = pageHeight
@@ -1162,6 +1166,7 @@ local function BuildPartPage()
                 part.empty:Hide()
                 part.emptyButton:Hide()
                 part.primary:Show()
+                part.primary.detail:Show()
                 part.primary.icon:SetTexture(BLESSINGS[first.id].icon)
                 part.primary.title:SetText(L["All covered"])
                 part.primary.title:SetTextColor(0.62, 0.9, 0.62)
@@ -1231,7 +1236,7 @@ local function BuildPartPage()
                     part.primary.detail:SetText(string.format(L["%d of %s without buff · target %s%s"], primary.missing, PLAN_LABELS[primary.class], primary.candidate.name, extra))
                 end
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
-                part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
+                part.primary:SetBackdropBorderColor(unpack(COLOR_BUTTON_BORDER))
                 part.primary.icon:SetAlpha(1)
 
                 if not InCombatLockdown() and IsPlayerPaladin() then
@@ -1326,7 +1331,7 @@ local function BuildPartPage()
                 SetStatus("casting", L["Casting..."])
                 part.primary.detail:SetText(TaskSummary(primary))
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
-                part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
+                part.primary:SetBackdropBorderColor(unpack(COLOR_BUTTON_BORDER))
                 part.primary.icon:SetAlpha(1)
                 ShowIdleCast(L["Next"])
             elseif primary.noMana then
@@ -1364,6 +1369,11 @@ local function BuildPartPage()
             part.primary.title:SetText(L["Choose who to bless"])
             part.primary.detail:SetText(string.format(Plural(missingPlayers, "%d player without a blessing · pick one", "%d players without a blessing · pick one"), missingPlayers))
             part.primary.time:SetText("")
+            if part.primary.status:IsShown() then
+                part.primary.detail:Hide() -- the pill sits on this line
+            else
+                part.primary.detail:Show()
+            end
 
             if not IsPlayerPaladin() then
                 SetStatus("idle", L["View only"])

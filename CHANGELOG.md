@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.39.1 - 2026-12-11
+
+La tarjeta de arriba de Buffear, más discreta (a partir de una captura de la 0.39.0):
+
+- **Franja compacta en vez de tarjeta alta:** icono chico, "Elige a quién bendecir" alineado a la izquierda en letra normal, el conteo debajo y el botón **Siguiente** más chico a la derecha. Ocupa poco más de la mitad de alto que antes.
+- **Borde neutro** en lugar del dorado grueso; solo se tiñe cuando hay algo que avisar.
+- **El aviso ocupa el lugar del conteo** (sin Símbolo, sin maná, lanzando...) en vez de crecer la tarjeta.
+- **La ventana ya no deja un hueco vacío** debajo de las celdas: se ajusta a su contenido.
+
 ## 0.39.0 - 2026-12-11
 
 Se quita la pestaña **Raid**, que no se entendía por sí sola y repetía a Buffear:

@@ -2061,6 +2061,7 @@ check16(BuffBlessPartCast.label._text == TL["Next"], "the dimmed button keeps it
 flReset({ WARRIOR = 3, MAGE = 2, PRIEST = 3 }, 0)
 fl.update()
 check16(string.find(pillText() or "", TL["No Symbol of Kings"], 1, true) and dim(), "no symbols: warning pill and a dimmed button", "no-symbol state: pill=" .. tostring(pillText()))
+check16(not flPart.primary.detail._shown, "while the pill has a warning it takes the detail line's place", "detail still shown under the pill")
 
 flMana = 100
 flReset({ WARRIOR = 3 }, 30)
@@ -2079,7 +2080,7 @@ flOffline = {}
 flReset({ WARRIOR = 3 }, 30)
 flPress(); flSecond()
 check16(BuffBlessPartCast._shown and BuffBlessPartCast.label._text == TL["Nothing to cast"] and BuffBlessPartCast._attrs.spell == nil, "all covered: the button stays, dimmed, saying 'Nothing to cast'", "covered state: label=" .. tostring(BuffBlessPartCast.label._text))
-check16(not flPart.primary.status._shown, "and the pill is hidden", "pill still visible: " .. tostring(pillText()))
+check16(not flPart.primary.status._shown and flPart.primary.detail._shown, "and the pill is hidden, with the detail line back", "pill still visible: " .. tostring(pillText()))
 check16(not flPart.idleButton._shown, "the old disabled placeholder button is not shown at the same time", "idle button visible")
 
 -- The monitor grid: with a plan it always shows (even one class), with no plan there is no header.
