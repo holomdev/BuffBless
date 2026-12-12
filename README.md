@@ -10,7 +10,7 @@ BuffBless es un addon para **WoW 3.3.5a** que te dice qué bendición dar, a qui
 
 ## Instalación
 
-[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.38.1/BuffBless-0.38.1.zip)
+[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.39.0/BuffBless-0.39.0.zip)
 
 1. Descargá el addon.
 2. Copiá la carpeta **BuffBless** a:
@@ -38,7 +38,7 @@ Interface\AddOns\BuffBless\BuffBless\BuffBless.toc
 ## Lo que hace
 
 - Te arma una **lista de tareas** con lo que tenés que buffear.
-- Te muestra **quién sigue sin buff** y por qué.
+- Te muestra **quién sigue sin buff** y por qué (en el tooltip de cada celda).
 - Te avisa cuando una bendición **está por vencer**.
 - Te deja ver **qué cubre cada paladín** de la raid.
 - Incluye un **HUD chico** y un **icono en el minimapa**.
@@ -115,19 +115,13 @@ El icono del minimapa sirve para abrir el addon y su HUD sin buscar una tecla:
 
 *El icono marcado es el de BuffBless; queda donde lo arrastres.*
 
-### 5. Revisá la raid
+### 5. Mirá a los demás paladines
 
-En **Raid** ves:
-
-- los jugadores que todavía tienen algo pendiente;
-- los paladines de la raid;
-- qué está cubriendo cada uno.
-
-![Raid mostrando pendientes y paladines detectados](docs/raid.png)
-
-*Arriba, lo que falta; abajo, qué cubre cada paladín.*
+En **Mi plan**, el botón **Paladines** abre la lista de los paladines del grupo y qué cubre cada uno (también con `/buffbless paladins`).
 
 Si otro paladín **no tiene BuffBless**, el addon igual detecta qué bendiciones casteó por el buff real. No puede saber qué piensa hacer, pero sí lo que ya está puesto.
+
+Y para saber **por qué** a alguien le falta una bendición (se venció, se la quitaron o nunca la tuvo), pasá el mouse por su celda en **Buffear**.
 
 ## Detalles importantes
 

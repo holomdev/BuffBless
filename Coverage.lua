@@ -161,10 +161,12 @@ end
 -- Shared with the files loaded after this one.
 NS.BuildMissing = BuildMissing
 NS.IsOutOfRange = IsOutOfRange
+NS.MissingReason = MissingReason
 NS.PrintMissing = PrintMissing
 
 -- wired-exports-begin
 NS.BuildMissing = BuildMissing
 NS.IsOutOfRange = IsOutOfRange
+NS.MissingReason = MissingReason
 NS.PrintMissing = PrintMissing
 -- wired-exports-end

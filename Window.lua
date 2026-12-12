@@ -9,7 +9,7 @@ local CLASS_ICON_TEXTURE = NS.CLASS_ICON_TEXTURE
 -- wired-imports-end
 local UI = {}
 NS.UI = UI
-UI.activeTab = 1 -- tab currently shown (1 Buffear, 2 Plan, 3 Raid, 4 Credits)
+UI.activeTab = 1 -- tab currently shown (1 Buffear, 2 Plan, 3 Credits)
 -- Height the window adds around a page: title and tab strip above, a margin below.
 UI.CHROME = 72
 

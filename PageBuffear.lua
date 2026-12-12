@@ -21,6 +21,7 @@ local GetScan = NS.GetScan
 local IsOutOfRange = NS.IsOutOfRange
 local IsPlayerPaladin = NS.IsPlayerPaladin
 local MakeButton = NS.MakeButton
+local MissingReason = NS.MissingReason
 local NewPage = NS.NewPage
 local PLAN_LABELS = NS.PLAN_LABELS
 local SetClassColor = NS.SetClassColor
@@ -719,6 +720,14 @@ local function BuildPartPage()
             lines[#lines + 1] = { text = L["Out of range, you can still try"], r = style.text[1], g = style.text[2], b = style.text[3] }
         else
             lines[#lines + 1] = { text = style.label, r = style.text[1], g = style.text[2], b = style.text[3] }
+        end
+        if info.state == "need" or info.state == "minor" then
+            -- Dead, offline and out of range are already the state; this is the history
+            -- (it ran out, it was lost, it never had it).
+            local _, why = MissingReason(info.player, info.id)
+            if why then
+                lines[#lines + 1] = { text = string.format(L["Why: %s"], why), r = 0.7, g = 0.7, b = 0.75 }
+            end
         end
         if leftName then
             lines[#lines + 1] = { text = string.format(L["Left click: %s"], leftName), r = 0.75, g = 0.75, b = 0.8 }

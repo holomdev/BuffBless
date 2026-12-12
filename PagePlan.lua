@@ -10,16 +10,106 @@ local BroadcastPlan = NS.BroadcastPlan
 local CLASS_ORDER = NS.CLASS_ORDER
 local COLOR_BUTTON_BORDER = NS.COLOR_BUTTON_BORDER
 local COLOR_GOLD = NS.COLOR_GOLD
+local CasterName = NS.CasterName
 local GetScan = NS.GetScan
 local MakeButton = NS.MakeButton
 local MakeCell = NS.MakeCell
 local NewPage = NS.NewPage
 local PLAN_LABELS = NS.PLAN_LABELS
+local PruneOthers = NS.PruneOthers
 local SetCellSelected = NS.SetCellSelected
 local SetClassColor = NS.SetClassColor
 local SetClassIcon = NS.SetClassIcon
 -- wired-imports-end
 local UI = NS.UI
+
+local function FormatBuffCounts(counts)
+    local parts = {}
+    for _, id in ipairs(BUFF_ORDER) do
+        local n = counts and counts[id] or 0
+        if n > 0 then
+            parts[#parts + 1] = BLESSINGS[id].label .. " " .. n
+        end
+    end
+    return table.concat(parts, " · ")
+end
+
+-- The paladins in the group: you, those who share their plan through the addon, and
+-- those only seen through the blessings they cast.
+local function BuildPaladinRows()
+    PruneOthers()
+    local scan = GetScan()
+    local selfName = UnitName("player") or L["You"]
+    local rows = {}
+    local byName = {}
+
+    for _, player in ipairs(scan.roster or {}) do
+        if player.fileName == "PALADIN" then
+            local row = {
+                name = player.name,
+                unit = player.unit,
+                isSelf = (player.name == selfName),
+                castCounts = {},
+                assign = nil,
+                hasAddon = false,
+            }
+            if row.isSelf then
+                row.assign = BuffBlessCharDB.assign or {}
+            else
+                local other = BuffBlessOthers[player.name]
+                if other then
+                    row.assign = other.assign or {}
+                    row.hasAddon = true
+                end
+            end
+            rows[#rows + 1] = row
+            byName[player.name] = row
+        end
+    end
+
+    for _, player in ipairs(scan.roster or {}) do
+        local buffs = scan.byName[player.name] or {}
+        for id, data in pairs(buffs) do
+            local casterName = data.caster and CasterName(data.caster)
+            local casterRow = casterName and byName[casterName]
+            if casterRow then
+                casterRow.castCounts[id] = (casterRow.castCounts[id] or 0) + 1
+            end
+        end
+    end
+
+    table.sort(rows, function(a, b)
+        if a.isSelf ~= b.isSelf then
+            return a.isSelf
+        end
+        return tostring(a.name) < tostring(b.name)
+    end)
+
+    return rows
+end
+
+local function FormatPaladinSummary(row)
+    if row.isSelf then
+        local counts = {}
+        for _, id in pairs(row.assign or {}) do
+            counts[id] = (counts[id] or 0) + 1
+        end
+        local text = FormatBuffCounts(counts)
+        return text ~= "" and string.format(L["Plan: %s"], text) or L["No plan"]
+    end
+
+    if row.hasAddon then
+        local counts = {}
+        for _, id in pairs(row.assign or {}) do
+            counts[id] = (counts[id] or 0) + 1
+        end
+        local text = FormatBuffCounts(counts)
+        return text ~= "" and string.format(L["Addon: %s"], text) or L["Addon · no assignments"]
+    end
+
+    local text = FormatBuffCounts(row.castCounts)
+    return text ~= "" and string.format(L["No addon · %s"], text) or L["No addon · no buffs seen"]
+end
 
 local function BuildPlanPage()
     local plan = NewPage()
@@ -239,6 +329,96 @@ local function BuildPlanPage()
         UpdateNormalPanel()
     end)
 
+    -- Paladins in the group: who else is buffing and what each one covers.
+    local paladinPanel = CreateFrame("Frame", nil, plan)
+    paladinPanel:SetAllPoints(plan)
+    paladinPanel:SetFrameLevel(plan:GetFrameLevel() + 5)
+    ApplyBox(paladinPanel, { 0.063, 0.063, 0.082, 0.98 }, { 0.23, 0.23, 0.28, 1 })
+    paladinPanel:Hide()
+    plan.paladinPanel = paladinPanel
+
+    paladinPanel.title = paladinPanel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    paladinPanel.title:SetPoint("TOPLEFT", 12, -10)
+    paladinPanel.title:SetText(L["Paladins in the group"])
+
+    paladinPanel.subtitle = paladinPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    paladinPanel.subtitle:SetPoint("TOPLEFT", 12, -32)
+    paladinPanel.subtitle:SetWidth(600)
+    paladinPanel.subtitle:SetJustifyH("LEFT")
+    paladinPanel.subtitle:SetText(L["Paladins with the addon share their plan; the others are guessed from the blessings they cast."])
+
+    paladinPanel.empty = paladinPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    paladinPanel.empty:SetPoint("TOPLEFT", 12, -64)
+    paladinPanel.empty:SetText(L["No paladins in the group"])
+
+    paladinPanel.rows = {}
+    local function GetPaladinRow(index)
+        local row = paladinPanel.rows[index]
+        if row then
+            return row
+        end
+        row = CreateFrame("Frame", nil, paladinPanel)
+        row:SetPoint("TOPLEFT", 8, -60 - (index - 1) * 26)
+        row:SetWidth(610)
+        row:SetHeight(24)
+        row.bg = row:CreateTexture(nil, "BACKGROUND")
+        row.bg:SetAllPoints(row)
+        row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
+        row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.text:SetPoint("LEFT", 8, 0)
+        row.text:SetWidth(594)
+        row.text:SetJustifyH("LEFT")
+        paladinPanel.rows[index] = row
+        return row
+    end
+
+    local function UpdatePaladinPanel()
+        local paladins = BuildPaladinRows()
+        for index, paladin in ipairs(paladins) do
+            local row = GetPaladinRow(index)
+            row:Show()
+            local summary = FormatPaladinSummary(paladin)
+            if paladin.isSelf then
+                row.text:SetText(L["You"] .. " · " .. summary)
+            else
+                row.text:SetText(tostring(paladin.name) .. " · " .. summary)
+            end
+        end
+        for index = #paladins + 1, #paladinPanel.rows do
+            paladinPanel.rows[index]:Hide()
+        end
+        if #paladins == 0 then
+            paladinPanel.empty:Show()
+        else
+            paladinPanel.empty:Hide()
+        end
+    end
+    paladinPanel.Update = UpdatePaladinPanel
+    paladinPanel.elapsed = 0
+    paladinPanel:SetScript("OnShow", UpdatePaladinPanel)
+    paladinPanel:SetScript("OnUpdate", function(_, elapsed)
+        paladinPanel.elapsed = paladinPanel.elapsed + elapsed
+        if paladinPanel.elapsed >= 2 then
+            paladinPanel.elapsed = 0
+            UpdatePaladinPanel()
+        end
+    end)
+
+    paladinPanel.backButton = MakeButton(paladinPanel, L["Back"], 100, 24)
+    paladinPanel.backButton:SetPoint("BOTTOMRIGHT", -10, 8)
+    paladinPanel.backButton:SetScript("OnClick", function()
+        paladinPanel:Hide()
+    end)
+
+    plan.ShowPaladins = function()
+        paladinPanel:Show()
+        UpdatePaladinPanel()
+    end
+
+    plan.paladinButton = MakeButton(plan, L["Paladins"], 110, 24)
+    plan.paladinButton:SetPoint("BOTTOM", 125, 8)
+    plan.paladinButton:SetScript("OnClick", plan.ShowPaladins)
+
     plan.normalButton = MakeButton(plan, L["Exceptions"], 120, 24)
     plan.normalButton:SetPoint("BOTTOM", 0, 8)
     plan.normalButton:SetScript("OnClick", function()
@@ -304,6 +484,7 @@ local function BuildPlanPage()
     plan:SetScript("OnHide", function()
         plan.session = false
         normalPanel:Hide()
+        paladinPanel:Hide()
     end)
 end
 NS.BuildPlanPage = BuildPlanPage

@@ -155,10 +155,11 @@ local function HandleCommand(raw)
         HandleNormal(rest)
     elseif cmd == "normals" then
         UI.SelectTab(2, true)
-    elseif cmd == "paladins" then
-        UI.SelectTab(3, true)
-    elseif cmd == "buffers" or cmd == "casters" then
-        UI.SelectTab(3, true)
+    elseif cmd == "paladins" or cmd == "buffers" or cmd == "casters" then
+        UI.SelectTab(2, true)
+        if BuffBlessUI and BuffBlessUI.plan and BuffBlessUI.plan.ShowPaladins then
+            BuffBlessUI.plan.ShowPaladins()
+        end
     elseif cmd == "rebuff" then
         UI.SelectTab(1, true)
     elseif cmd == "hud" then
@@ -176,7 +177,7 @@ local function HandleCommand(raw)
     elseif cmd == "plan" then
         UI.SelectTab(2, true)
     elseif cmd == "missing" then
-        UI.SelectTab(3, true)
+        UI.SelectTab(1, true)
     elseif cmd == "missingchat" then
         PrintMissing()
     elseif cmd == "clear" and NormalizeToken(rest) ~= "confirm" then
@@ -188,14 +189,12 @@ local function HandleCommand(raw)
         if BuffBlessUI then
             if BuffBlessUI.updatePlan then BuffBlessUI.updatePlan() end
             if BuffBlessUI.updatePart then BuffBlessUI.updatePart() end
-            if BuffBlessUI.updateRaid then BuffBlessUI.updateRaid() end
         end
         Print(L["Plan cleared."])
     elseif cmd == "scan" then
         if BuffBlessUI then
             if BuffBlessUI.updatePart then BuffBlessUI.updatePart() end
             if BuffBlessUI.updatePlan then BuffBlessUI.updatePlan() end
-            if BuffBlessUI.updateRaid then BuffBlessUI.updateRaid() end
         end
         Print(L["scan updated."])
     elseif cmd == "range" then
@@ -246,7 +245,6 @@ local function HandleCommand(raw)
         if BuffBlessUI then
             if BuffBlessUI.updatePlan then BuffBlessUI.updatePlan() end
             if BuffBlessUI.updatePart then BuffBlessUI.updatePart() end
-            if BuffBlessUI.updateRaid then BuffBlessUI.updateRaid() end
         end
         Print(L["DB reset."])
     elseif cmd == "resetpos" then

@@ -17,7 +17,6 @@ local function BuildNewUI()
     BuffBlessUI = {}
     NS.BuildPartPage()
     NS.BuildPlanPage()
-    NS.BuildRaidPage()
     NS.BuildCreditsPage()
 end
 
@@ -65,7 +64,7 @@ UI.HideAllCastButtons = function()
 end
 
 UI.SelectTab = function(index, showMain)
-    if not BuffBlessUI or not BuffBlessUI.part or not BuffBlessUI.plan or not BuffBlessUI.raid or not BuffBlessUI.credits then
+    if not BuffBlessUI or not BuffBlessUI.part or not BuffBlessUI.plan or not BuffBlessUI.credits then
         -- A half-built window is worse than none: say why instead of showing it.
         Print("The window is not available" .. (BuffBlessUIError and (": " .. BuffBlessUIError) or "."))
         return
@@ -81,8 +80,7 @@ UI.SelectTab = function(index, showMain)
     pageHost:Show()
     ShowFrame(BuffBlessUI.part, index == 1)
     ShowFrame(BuffBlessUI.plan, index == 2)
-    ShowFrame(BuffBlessUI.raid, index == 3)
-    ShowFrame(BuffBlessUI.credits, index == 4)
+    ShowFrame(BuffBlessUI.credits, index == 3)
 
     if index == 1 then
         main:SetHeight((BuffBlessUI.part.pageHeight or 424) + UI.CHROME)
@@ -97,8 +95,6 @@ UI.SelectTab = function(index, showMain)
         BuffBlessUI.updatePart()
     elseif index == 2 and BuffBlessUI.updatePlan then
         BuffBlessUI.updatePlan()
-    elseif index == 3 and BuffBlessUI.updateRaid then
-        BuffBlessUI.updateRaid()
     end
 
     for i, tab in ipairs(tabButtons) do
@@ -115,8 +111,6 @@ main:SetScript("OnShow", function()
         BuffBlessUI.updatePart()
     elseif UI.activeTab == 2 and BuffBlessUI.updatePlan then
         BuffBlessUI.updatePlan()
-    elseif UI.activeTab == 3 and BuffBlessUI.updateRaid then
-        BuffBlessUI.updateRaid()
     end
 end)
 
@@ -128,8 +122,7 @@ end
 local mainTabs = {
     { L["Buff"], function() UI.SelectTab(1) end, 84 },
     { L["My plan"], function() UI.SelectTab(2) end, 84 },
-    { L["Raid"], function() UI.SelectTab(3) end, 64 },
-    { L["Credits"], function() UI.SelectTab(4) end, 84 },
+    { L["Credits"], function() UI.SelectTab(3) end, 84 },
 }
 
 local tabX = 10

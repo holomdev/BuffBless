@@ -935,7 +935,7 @@ local function check(cond, okmsg, failmsg)
     if cond then print(okmsg .. " -- OK") else cheapFail = true; print("FAIL: " .. failmsg) end
 end
 
--- Raid tab: 40 pending players and 10 paladins must all get rows (no 8/6 cap).
+-- Paladins panel (Mi plan): ten paladins in a 40-player raid must all get rows (no cap).
 MOCK_PLAYER_CLASS_TOKEN = "WARRIOR"
 MOCK_RAID_SIZE = 40
 MOCK_RAID_PALADINS = 10
@@ -943,20 +943,21 @@ MOCK_PLAYER_HAS_KINGS = false
 MOCK_TIME = 4000000
 pcall(handler, "assign kings warrior")
 pcall(handler, "assign wisdom paladin")
-BuffBlessUI.updateRaid()
-local raidUI = BuffBlessUI.raid
-local row40 = rawget(raidUI.rows, 40)
-check(row40 and row40._shown, "pending row 40 is shown", "the Raid tab doesn't show a 40th pending entry")
-local pal10 = rawget(raidUI.paladinRows, 10)
-check(pal10 and pal10._shown, "paladin row 10 is shown", "the Raid tab doesn't show a 10th paladin")
-check(rawget(raidUI, "scroll") ~= nil, "Raid lists live in a scroll frame", "no scroll frame on the Raid tab")
+local palPanel = BuffBlessUI.plan.paladinPanel
+palPanel.Update()
+local pal10 = rawget(palPanel.rows, 10)
+check(pal10 and pal10._shown, "paladin row 10 is shown", "the paladins panel doesn't show a 10th paladin")
+check(not palPanel.empty._shown, "the empty message is hidden when there are paladins", "empty message shown with paladins present")
 MOCK_RAID_SIZE = 0
 MOCK_RAID_PALADINS = 0
 pcall(handler, "clear confirm")
-BuffBlessUI.updateRaid()
-check(raidUI.rows[1]._shown and raidUI.rows[1].name._text == BuffBless.L["Nothing pending"],
-      "empty raid shows the nothing-pending row", "the empty-state row is wrong")
-check(not rawget(raidUI.rows, 2) or not raidUI.rows[2]._shown, "extra rows hidden when nothing is pending", "stale rows still visible")
+BuffBlessScanCache = nil
+palPanel.Update()
+check(palPanel.empty._shown and not palPanel.rows[1]._shown, "no paladins: the panel says so and the old rows are hidden", "stale paladin rows or no empty message")
+BuffBlessUI.plan.ShowPaladins()
+check(palPanel._shown, "ShowPaladins opens the panel", "panel did not open")
+BuffBlessUI.plan:GetScript("OnHide")()
+check(not palPanel._shown, "closing the plan page closes the panel", "panel stayed open")
 
 -- /clear and /reset need confirmation; /reset keeps UI settings.
 pcall(handler, "assign kings warrior")
@@ -1236,11 +1237,11 @@ local function check7(cond, okmsg, failmsg)
 end
 local ui = BuffBlessUI
 local function pagesShown()
-    return (ui.part._shown and 1 or 0) + (ui.plan._shown and 1 or 0) + (ui.raid._shown and 1 or 0) + (ui.credits._shown and 1 or 0)
+    return (ui.part._shown and 1 or 0) + (ui.plan._shown and 1 or 0) + (ui.credits._shown and 1 or 0)
 end
 local cases = {
-    { "plan", "plan" }, { "missing", "raid" }, { "rebuff", "part" },
-    { "normals", "plan" }, { "paladins", "raid" }, { "board", "part" },
+    { "plan", "plan" }, { "missing", "part" }, { "rebuff", "part" },
+    { "normals", "plan" }, { "paladins", "plan" }, { "board", "part" },
 }
 for _, c in ipairs(cases) do
     pcall(SlashCmdList["BUFFBLESS"], c[1]) -- the addon was reloaded above, so use the current handler
@@ -1254,14 +1255,14 @@ local tabButtons = {}
 for _, e in ipairs(ALL_FRAMES) do
     local fr = e.frame
     local TL = BuffBless.L
-    local tabIndex = { [TL["Buff"]] = 1, [TL["My plan"]] = 2, [TL["Raid"]] = 3, [TL["Credits"]] = 4 }
+    local tabIndex = { [TL["Buff"]] = 1, [TL["My plan"]] = 2, [TL["Credits"]] = 3 }
     if rawget(fr, "_text") and tabIndex[fr._text] and fr._scripts.OnClick then
         tabButtons[tabIndex[fr._text]] = fr
     end
 end
-check7(tabButtons[1] and tabButtons[2] and tabButtons[3] and tabButtons[4], "the four tab buttons exist", "a tab button is missing")
-if tabButtons[4] then
-    tabButtons[4]._scripts.OnClick()
+check7(tabButtons[1] and tabButtons[2] and tabButtons[3], "the three tab buttons exist", "a tab button is missing")
+if tabButtons[3] then
+    tabButtons[3]._scripts.OnClick()
     check7(ui.credits._shown and pagesShown() == 1, "the Créditos tab button shows the credits page", "Créditos button didn't switch pages")
     tabButtons[2]._scripts.OnClick()
     check7(ui.plan._shown and not ui.credits._shown, "the Mi plan tab button switches away from credits", "Mi plan button didn't switch pages")
@@ -2147,6 +2148,9 @@ local rowsShown = 0
 for _, r in ipairs(flPart.gridRows) do if r._shown then rowsShown = rowsShown + 1 end end
 check16(rowsShown == 5 and shownCells() == 8, "plan5 on a 10-player group: 5 class rows and 8 player cells (classes without a plan are left out)", "rows=" .. rowsShown .. " cells=" .. shownCells())
 check16(flPart.cells[1].status._text == TL["Missing"], "an unbuffed player's cell says 'Missing'", "status: " .. tostring(flPart.cells[1].status._text))
+local whyLine
+for _, line in ipairs(flPart.cells[1].tipLines or {}) do if line.text:find(TL["Why: %s"]:gsub("%%s.*", ""), 1, true) then whyLine = line.text end end
+check16(whyLine and whyLine:find(TL["never had it"], 1, true), "the tooltip of a missing cell says why (never had it)", "tooltip: " .. tostring(whyLine))
 check16(flPart.cells[1]._w == 104, "a group of 10 or fewer gets the large cells", "cell width " .. tostring(flPart.cells[1]._w))
 
 -- who gets what: left click is the greater blessing on that player, right click the minor one

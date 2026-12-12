@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.39.0 - 2026-12-11
+
+Se quita la pestaña **Raid**, que no se entendía por sí sola y repetía a Buffear:
+
+- **El motivo de lo que falta** (se venció, se perdió hace 0:45, nunca la tuvo) ahora sale en el **tooltip de cada celda** de Buffear, como "Motivo: ...". Muerto, desconectado y fuera de rango ya se ven en la celda.
+- **La lista de paladines del grupo** pasó a **Mi plan**, en el botón **Paladines**: quién usa el addon, qué plan comparte y, de los que no lo tienen, qué bendiciones se les ve lanzar. `/buffbless paladins` la abre directo.
+- **Quedan tres pestañas:** Buffear, Mi plan y Créditos. `/buffbless missing` ahora abre Buffear.
+
 ## 0.38.1 - 2026-12-11
 
 Ajuste de la tarjeta de arriba de Buffear, a partir de una captura de la 0.38.0:
