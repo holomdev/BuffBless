@@ -58,9 +58,6 @@ UI.HideAllCastButtons = function()
     if BuffBlessUI and BuffBlessUI.part and BuffBlessUI.part.cast then
         BuffBlessUI.part.cast:Hide()
     end
-    if BuffBlessUI and BuffBlessUI.hideCellButtons then
-        BuffBlessUI.hideCellButtons()
-    end
 end
 
 UI.SelectTab = function(index, showMain)

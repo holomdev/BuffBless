@@ -2131,16 +2131,16 @@ check16(flPart.manaText._text == string.format(TL["Mana: %d / %d"], 316, 6000), 
 UnitPowerMax = nil
 flMana = nil
 
--- Monitor grid: a row per plan class, a cell per player, a secure button over each cell.
+-- Monitor grid: a row per plan class, a cell per player; each cell is itself a secure button.
 ;(function()
 local function shownCells()
     local n = 0
     for _, c in ipairs(flPart.cells) do if c._shown then n = n + 1 end end
     return n
 end
-local function cellOf(unit) -- the visible cell whose button targets this unit
-    for i, b in ipairs(flPart.cellButtons) do
-        if b._attrs.unit == unit and b.active then return flPart.cells[i], b end
+local function cellOf(unit) -- the visible cell that targets this unit
+    for i, b in ipairs(flPart.cells) do
+        if b._attrs.unit == unit and b.active and b._shown then return b, b end
     end
 end
 flReset(plan5, 30)
@@ -2177,14 +2177,14 @@ check16(flPart.cells[1].status._text:match("^%d+:%d%d$") ~= nil, "a player with 
 local _, btn1b = cellOf("raid1")
 check16(btn1b ~= nil, "and can still be clicked (to rebuff early)", "covered player has no button")
 
--- a dead or offline player gets no button; out of range keeps one but is marked
+-- offline and dead players keep their button too (attributes can't change in combat, and they come back); out of range is only marked
 flReset(plan5, 30)
 flOffline.raid3 = true
 BuffBlessScanCache = nil
 flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
 fl.update()
 local offCell, offBtn = cellOf("raid3")
-check16(not offBtn, "an offline player's cell has no cast button", "offline player has a button")
+check16(offBtn ~= nil, "an offline player's cell keeps its cast button, so it works the moment they are back, even in combat", "offline player lost its button")
 local sawOffline = false
 for _, c in ipairs(flPart.cells) do if c._shown and c.status._text == TL["Offline"] then sawOffline = true end end
 check16(sawOffline, "and says 'Offline'", "no cell says Offline")
@@ -2205,7 +2205,7 @@ local excRow
 for _, r in ipairs(flPart.gridRows) do if r._shown and r.className._text == TL["Exceptions"] then excRow = r end end
 check16(excRow ~= nil and shownCells() == 9, "an exception adds a row and a cell", "exception row: " .. tostring(excRow) .. " cells=" .. shownCells())
 local lastBtn
-for i, b in ipairs(flPart.cellButtons) do if b.active and flPart.cells[i].icon._shown then lastBtn = b end end
+for i, b in ipairs(flPart.cells) do if b.active and b._shown and b.icon._shown then lastBtn = b end end
 check16(lastBtn and lastBtn._attrs.unit == "raid5" and lastBtn._attrs.spell1 == lastBtn._attrs.spell2 and lastBtn._attrs.spell1:find("^Blessing"), "its button casts the minor blessing on that player with either click", "exception button: " .. tostring(lastBtn and lastBtn._attrs.spell1))
 BuffBlessCharDB.normal = {}
 
@@ -2227,11 +2227,67 @@ check16(planY("DRUID") > planY("PALADIN"), "Mi plan: a class in the group (Druid
 check16(planRows.WARRIOR.name._text:find("2", 1, true) and planRows.WARRIOR.name._text:find("·", 1, true), "and shows how many there are ('Warrior · 2')", "name: " .. tostring(planRows.WARRIOR.name._text))
 check16(planRows.PALADIN.name._text == BuffBless.PLAN_LABELS.PALADIN, "a class with nobody in the group keeps just its name", "name: " .. tostring(planRows.PALADIN.name._text))
 
--- closing the window or leaving the tab hides every cell button
-BuffBless.UI.HideAllCastButtons()
-local anyShown = false
-for _, b in ipairs(flPart.cellButtons) do if b._shown then anyShown = true end end
-check16(not anyShown, "hiding the cast buttons also hides the cell buttons", "a cell button stayed on screen")
+-- IN COMBAT: the cells keep working. A secure frame can't be shown, hidden, moved, resized or
+-- re-aimed there, so the grid must only repaint the cells it already has.
+flReset(plan5, 30)
+fl.update()
+local before = {}
+for i, c in ipairs(flPart.cells) do before[i] = { shown = c._shown, unit = c._attrs.unit, spell1 = c._attrs.spell1 } end
+local blocked = 0
+local function trap(frame)
+    for _, name in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetWidth", "SetHeight", "SetAttribute" }) do
+        local original = frame[name]
+        rawset(frame, name, function(self, ...) blocked = blocked + 1; return original(self, ...) end)
+    end
+end
+for _, c in ipairs(flPart.cells) do trap(c) end
+local realCombat = InCombatLockdown
+InCombatLockdown = function() return true end
+local deadUnit = "raid1"
+local realDead = UnitIsDeadOrGhost
+UnitIsDeadOrGhost = function(u) return u == deadUnit end
+BuffBlessScanCache = nil
+fl.update()
+fl.update()
+check16(blocked == 0, "in combat the update never shows, hides, moves, resizes or re-aims a cell", "protected calls in combat: " .. tostring(blocked))
+local deadCell = cellOf(deadUnit)
+check16(deadCell and deadCell.status._text == TL["Dead"], "but the cell still repaints: raid1 is now 'Dead'", "status: " .. tostring(deadCell and deadCell.status._text))
+local same = true
+for i, c in ipairs(flPart.cells) do
+    if c._shown ~= before[i].shown or c._attrs.unit ~= before[i].unit or c._attrs.spell1 ~= before[i].spell1 then same = false end
+end
+check16(same, "and every cell keeps its player and spell, so a click still casts on the right unit", "a cell changed in combat")
+check16(flPart.combat._text == TL["In combat"], "the footer says 'In combat' while the group is the same", "footer: " .. tostring(flPart.combat._text))
+
+-- the group changes mid-fight: nothing moves, the grid is marked stale
+local savedRaid = MOCK_RAID_SIZE
+MOCK_RAID_SIZE = savedRaid - 5
+BuffBlessScanCache = nil
+flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
+fl.update()
+check16(blocked == 0, "a roster change in combat still touches no protected cell", "protected calls in combat: " .. tostring(blocked))
+check16(flPart.combat._text == TL["In combat · list updates after"], "and the footer warns that the list updates after the fight", "footer: " .. tostring(flPart.combat._text))
+
+-- combat ends: the grid is rebuilt for the new group
+InCombatLockdown = realCombat
+UnitIsDeadOrGhost = realDead
+MOCK_RAID_SIZE = savedRaid
+for _, c in ipairs(flPart.cells) do
+    for _, name in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetWidth", "SetHeight", "SetAttribute" }) do rawset(c, name, nil) end
+end
+BuffBlessScanCache = nil
+flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
+fl.update()
+check16(shownCells() == 8 and flPart.combat._text == TL["Out of combat"], "out of combat the grid is rebuilt for the current group", "cells=" .. shownCells() .. " footer=" .. tostring(flPart.combat._text))
+
+-- the window being closed (or on another tab) does not stop the grid from being kept ready
+BuffBlessUI.part._shown = false
+for _, c in ipairs(flPart.cells) do c._shown = false; c._attrs.unit = nil; c._attrs.spell1 = nil; c.active = false; c.unit = nil end
+BuffBlessUI.prepareGrid()
+local ready = 0
+for _, c in ipairs(flPart.cells) do if c._shown and c._attrs.unit and c._attrs.spell1 then ready = ready + 1 end end
+check16(ready == 8, "with the page hidden, the grid is still laid out and aimed (ready to open in combat)", "ready cells: " .. ready)
+flPart:Show()
 BuffBlessUI.updatePart()
 end)()
 

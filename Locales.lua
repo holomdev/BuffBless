@@ -143,6 +143,7 @@ if locale == "esES" or locale == "esMX" then
         ["Can't cast: %s"] = "No se puede: %s",
         ["View only"] = "Solo consulta",
         ["In combat"] = "En combate",
+        ["In combat · list updates after"] = "En combate · la lista se actualiza al salir",
         ["Out of combat"] = "Fuera de combate",
         ["%s and %s"] = "%s y %s",
         ["%s, %s and %d more"] = "%s, %s y %d más",

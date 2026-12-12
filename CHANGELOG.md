@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.0 - 2026-12-11
+
+**Las celdas ahora funcionan en combate.** Antes se apagaban al entrar en combate y la ventana no dejaba bendecir a nadie, aunque el estado se viera bien (pasaba, por ejemplo, al llegar a una mazmorra donde el grupo ya estaba peleando).
+
+- **Cada celda es ahora el propio botón.** Antes había un botón invisible encima de cada celda, colgado de un marco que el juego esconde al empezar el combate. Ahora la celda cuelga de la página: se esconde sola al cerrar la ventana, pero no desaparece por entrar en combate.
+- **En combate solo se repintan estados.** El juego no permite en combate mostrar, mover ni cambiar a quién apunta un botón, así que la lista queda como estaba y se actualizan los colores, el "Muerto", el rango y los tiempos. Si el grupo cambia a media pelea, abajo dice **"En combate · la lista se actualiza al salir"** y se rehace al terminar.
+- **Muertos y desconectados conservan su botón.** Al no poder cambiarlo en combate, si alguien revive o vuelve a media pelea ya se le puede bendecir. Un click sobre alguien muerto simplemente lo rechaza el juego.
+- **La lista queda lista con la ventana cerrada.** Mientras no estás en combate, se mantiene preparada aunque la ventana esté cerrada o en otra pestaña, para poder abrirla en pleno encuentro y usarla.
+- **Siguiente (arriba) sigue apagado en combate;** la tecla asignada funciona como antes.
+
 ## 0.40.0 - 2026-12-11
 
 Mi plan, más claro:
