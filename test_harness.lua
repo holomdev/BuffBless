@@ -2219,6 +2219,14 @@ MOCK_RAID_SIZE = savedSize
 flReset(plan5, 30)
 fl.update()
 
+-- Mi plan lists the classes in the group first, with their head count
+BuffBlessUI.updatePlan()
+local planRows = BuffBlessUI.plan.rows
+local function planY(class) return rawget(planRows[class], "_point")[3] end
+check16(planY("DRUID") > planY("PALADIN"), "Mi plan: a class in the group (Druid) is listed above one that is not (Paladin)", "druid y=" .. tostring(planY("DRUID")) .. " paladin y=" .. tostring(planY("PALADIN")))
+check16(planRows.WARRIOR.name._text:find("2", 1, true) and planRows.WARRIOR.name._text:find("·", 1, true), "and shows how many there are ('Warrior · 2')", "name: " .. tostring(planRows.WARRIOR.name._text))
+check16(planRows.PALADIN.name._text == BuffBless.PLAN_LABELS.PALADIN, "a class with nobody in the group keeps just its name", "name: " .. tostring(planRows.PALADIN.name._text))
+
 -- closing the window or leaving the tab hides every cell button
 BuffBless.UI.HideAllCastButtons()
 local anyShown = false

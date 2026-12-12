@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.40.0 - 2026-12-11
+
+Mi plan, más claro:
+
+- **Primero las clases que están en el grupo,** con cuántos jugadores hay de cada una ("Guerrero · 3"). Las clases que nadie tiene quedan al final, atenuadas, y se pueden asignar igual por si las querés dejar planeadas.
+- **Se quitó la columna "Elegida":** repetía lo que ya muestra el icono resaltado de la derecha.
+- **Las cabeceras llevan el nombre completo de la bendición** (Reyes, Poder, Sabiduría, Salvaguardia) en lugar de abreviaturas, con el icono centrado debajo.
+- **Botones ordenados:** los secundarios (Usar último plan, Excepciones, Paladines) juntos a la izquierda y la acción principal sola a la derecha. "Listo" pasa a llamarse **"Ir a Buffear"**, que es lo que hace; el plan ya se guarda al elegir cada bendición.
+
 ## 0.39.1 - 2026-12-11
 
 La tarjeta de arriba de Buffear, más discreta (a partir de una captura de la 0.39.0):

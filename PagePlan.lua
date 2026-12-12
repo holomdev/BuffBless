@@ -111,6 +111,11 @@ local function FormatPaladinSummary(row)
     return text ~= "" and string.format(L["No addon · %s"], text) or L["No addon · no buffs seen"]
 end
 
+local CLASS_RANK = {}
+for index, class in ipairs(CLASS_ORDER) do
+    CLASS_RANK[class] = index
+end
+
 local function BuildPlanPage()
     local plan = NewPage()
     BuffBlessUI.plan = plan
@@ -144,18 +149,15 @@ local function BuildPlanPage()
     plan.colClass:SetPoint("TOPLEFT", 8, -54)
     plan.colClass:SetText(L["Class"])
 
-    plan.colChosen = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    plan.colChosen:SetPoint("TOPLEFT", 200, -54)
-    plan.colChosen:SetText(L["Chosen"])
-
-    local columnLabels = { L["Kings"], L["Might"], L["Wisd."], L["Sanc."] }
+    -- One column per blessing, headed by its full name, with the icon cell centered under it.
+    local COLUMN_LEFT, COLUMN_WIDTH = 250, 92
     plan.colHeaders = {}
-    for slotIndex = 1, 4 do
+    for slotIndex, id in ipairs(BUFF_ORDER) do
         local header = plan:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        header:SetPoint("TOPLEFT", 396 + (slotIndex - 1) * 50, -54)
-        header:SetWidth(50)
+        header:SetPoint("TOPLEFT", 8 + COLUMN_LEFT + (slotIndex - 1) * COLUMN_WIDTH, -54)
+        header:SetWidth(COLUMN_WIDTH)
         header:SetJustifyH("CENTER")
-        header:SetText(columnLabels[slotIndex])
+        header:SetText(BLESSINGS[id].label)
         plan.colHeaders[slotIndex] = header
     end
 
@@ -180,19 +182,14 @@ local function BuildPlanPage()
 
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         row.name:SetPoint("LEFT", 32, 0)
-        row.name:SetWidth(160)
+        row.name:SetWidth(200)
         row.name:SetText(PLAN_LABELS[class])
         SetClassColor(row.name, class)
-
-        row.chosen = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.chosen:SetPoint("LEFT", 200, 0)
-        row.chosen:SetWidth(160)
-        row.chosen:SetText("")
 
         row.cells = {}
         for slotIndex, id in ipairs(BUFF_ORDER) do
             local buffId = id
-            row.cells[buffId] = MakeCell(row, buffId, 28, 26, 20, 396 + (slotIndex - 1) * 50, function()
+            row.cells[buffId] = MakeCell(row, buffId, 28, 26, 20, COLUMN_LEFT + (slotIndex - 1) * COLUMN_WIDTH + (COLUMN_WIDTH - 28) / 2, function()
                 if BuffBlessCharDB.assign[classToken] == buffId then
                     BuffBlessCharDB.assign[classToken] = nil
                 else
@@ -206,7 +203,7 @@ local function BuildPlanPage()
         plan.rows[class] = row
     end
 
-    plan.lastButton = MakeButton(plan, L["Use last plan"], 150, 24)
+    plan.lastButton = MakeButton(plan, L["Use last plan"], 130, 24)
     plan.lastButton:SetPoint("BOTTOMLEFT", 10, 8)
     plan.lastButton:SetScript("OnClick", function()
         BuffBlessCharDB.assign = {}
@@ -217,7 +214,7 @@ local function BuildPlanPage()
         UpdatePlan()
     end)
 
-    plan.doneButton = MakeButton(plan, L["Done"], 120, 26, true)
+    plan.doneButton = MakeButton(plan, L["Go to Buffear"], 130, 26, true)
     plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 7)
     plan.doneButton:SetScript("OnClick", function()
         UI.SelectTab(1)
@@ -415,12 +412,12 @@ local function BuildPlanPage()
         UpdatePaladinPanel()
     end
 
-    plan.paladinButton = MakeButton(plan, L["Paladins"], 110, 24)
-    plan.paladinButton:SetPoint("BOTTOM", 125, 8)
+    plan.paladinButton = MakeButton(plan, L["Paladins"], 100, 24)
+    plan.paladinButton:SetPoint("BOTTOMLEFT", 252, 8)
     plan.paladinButton:SetScript("OnClick", plan.ShowPaladins)
 
-    plan.normalButton = MakeButton(plan, L["Exceptions"], 120, 24)
-    plan.normalButton:SetPoint("BOTTOM", 0, 8)
+    plan.normalButton = MakeButton(plan, L["Exceptions"], 100, 24)
+    plan.normalButton:SetPoint("BOTTOMLEFT", 146, 8)
     plan.normalButton:SetScript("OnClick", function()
         normalPanel:Show()
         UpdateNormalPanel()
@@ -435,17 +432,39 @@ local function BuildPlanPage()
             end
         end
 
-        for _, class in ipairs(CLASS_ORDER) do
+        local counts = {}
+        for _, player in ipairs(scan.roster or {}) do
+            if player.fileName then
+                counts[player.fileName] = (counts[player.fileName] or 0) + 1
+            end
+        end
+
+        -- Classes that are in the group come first (the rest stay available, dimmed, at the end).
+        local order = {}
+        for index, class in ipairs(CLASS_ORDER) do
+            order[index] = class
+        end
+        table.sort(order, function(a, b)
+            local pa, pb = present[a] and true or false, present[b] and true or false
+            if pa ~= pb then
+                return pa
+            end
+            return CLASS_RANK[a] < CLASS_RANK[b]
+        end)
+
+        for position, class in ipairs(order) do
             local selectedId = BuffBlessCharDB.assign[class]
             local row = plan.rows[class]
             local hasPlayers = present[class]
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 8, -74 - (position - 1) * 27)
+            row.baseAlpha = (position % 2 == 0) and 0.03 or 0.055
             row:SetAlpha(hasPlayers and 1 or 0.45)
             row.bg:SetTexture(1, 1, 1, selectedId and 0.09 or row.baseAlpha)
-            row.chosen:SetText(selectedId and BLESSINGS[selectedId].label or "-")
-            if selectedId then
-                row.chosen:SetTextColor(0.95, 0.82, 0.45)
+            if counts[class] then
+                row.name:SetText(string.format("%s · %d", PLAN_LABELS[class], counts[class]))
             else
-                row.chosen:SetTextColor(0.55, 0.55, 0.55)
+                row.name:SetText(PLAN_LABELS[class])
             end
             for _, id in ipairs(BUFF_ORDER) do
                 local cell = row.cells[id]
