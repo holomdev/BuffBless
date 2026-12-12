@@ -4,6 +4,7 @@ local L = NS.L
 -- wired-imports-begin
 local AddCloseButton = NS.AddCloseButton
 local Print = NS.Print
+local MakeTab = NS.MakeTab
 local ShowFrame = NS.ShowFrame
 local UpdateHUD = NS.UpdateHUD
 local castHost = NS.castHost
@@ -20,15 +21,7 @@ local function BuildNewUI()
     NS.BuildCreditsPage()
 end
 
-local tabDescriptions = {
-    "",
-    "",
-    L["View: who has something pending and what each paladin covers."],
-    "",
-}
-
 local tabButtons = {}
-local tabDescription
 
 -- Run a start-up step so that a failure can't abort the rest of the file (the
 -- tab buttons and BuffBlessLoaded below). On failure the error is kept for the
@@ -66,6 +59,9 @@ UI.HideAllCastButtons = function()
     if BuffBlessUI and BuffBlessUI.part and BuffBlessUI.part.cast then
         BuffBlessUI.part.cast:Hide()
     end
+    if BuffBlessUI and BuffBlessUI.hideCellButtons then
+        BuffBlessUI.hideCellButtons()
+    end
 end
 
 UI.SelectTab = function(index, showMain)
@@ -82,10 +78,6 @@ UI.SelectTab = function(index, showMain)
     if not InCombatLockdown() then
         castHost:Show()
     end
-    if tabDescription then
-        tabDescription:SetText(tabDescriptions[index] or "")
-    end
-
     pageHost:Show()
     ShowFrame(BuffBlessUI.part, index == 1)
     ShowFrame(BuffBlessUI.plan, index == 2)
@@ -93,12 +85,12 @@ UI.SelectTab = function(index, showMain)
     ShowFrame(BuffBlessUI.credits, index == 4)
 
     if index == 1 then
-        main:SetHeight((BuffBlessUI.part.pageHeight or 424) + 112)
+        main:SetHeight((BuffBlessUI.part.pageHeight or 424) + UI.CHROME)
         if BuffBlessUI.positionCast then
             BuffBlessUI.positionCast()
         end
     else
-        main:SetHeight(540)
+        main:SetHeight(424 + UI.CHROME)
     end
 
     if index == 1 and BuffBlessUI.updatePart then
@@ -111,7 +103,7 @@ UI.SelectTab = function(index, showMain)
 
     for i, tab in ipairs(tabButtons) do
         local selected = (i == index)
-        tab.button:SetButtonState(selected and "PUSHED" or "NORMAL", selected)
+        tab.button:SetSelected(selected)
     end
 end
 
@@ -130,44 +122,33 @@ end)
 
 AddCloseButton(main)
 if main.closeButton then
-    main.closeButton:SetPoint("TOPRIGHT", -8, -8)
+    main.closeButton:SetPoint("TOPRIGHT", -6, -5)
 end
 
 local mainTabs = {
-    { L["Buff"], function() UI.SelectTab(1) end, 96, true },
-    { L["My plan"], function() UI.SelectTab(2) end, 96 },
-    { L["Raid"], function() UI.SelectTab(3) end, 78 },
-    { L["Credits"], function() UI.SelectTab(4) end, 96 },
+    { L["Buff"], function() UI.SelectTab(1) end, 84 },
+    { L["My plan"], function() UI.SelectTab(2) end, 84 },
+    { L["Raid"], function() UI.SelectTab(3) end, 64 },
+    { L["Credits"], function() UI.SelectTab(4) end, 84 },
 }
 
-local tabX = 16
+local tabX = 10
 for index, tab in ipairs(mainTabs) do
     local action = tab[2]
     local width = tab[3]
-    local active = (index == 1)
 
-    local button = CreateFrame("Button", nil, main, "OptionsButtonTemplate")
-    button:SetWidth(width)
-    button:SetHeight(22)
-    button:SetPoint("TOPLEFT", tabX, -46)
+    local button = MakeTab(main, tab[1], width)
+    button:SetPoint("TOPLEFT", tabX, -30)
     button:SetFrameLevel(main:GetFrameLevel() + 2)
-    button:SetText(tab[1])
-    button:SetButtonState("PUSHED", active)
+    button:SetSelected(index == 1)
 
     if action then
         button:SetScript("OnClick", action)
     end
 
     tabButtons[#tabButtons + 1] = { button = button }
-    tabX = tabX + width + 3
+    tabX = tabX + width + 2
 end
-
-tabDescription = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-tabDescription:SetPoint("TOP", 0, -72)
-tabDescription:SetWidth(640)
-tabDescription:SetJustifyH("CENTER")
-tabDescription:SetTextColor(0.95, 0.9, 0.8)
-tabDescription:SetText(tabDescriptions[1])
 
 UI.SelectTab(1)
 

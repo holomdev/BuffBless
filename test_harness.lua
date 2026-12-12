@@ -1157,8 +1157,8 @@ print("\n=== ApplyBox backdrop helper ===")
 local boxFail = false
 local cast = BuffBlessPartCast
 local bd, col, border = rawget(cast, "_backdrop"), rawget(cast, "_bdColor"), rawget(cast, "_bdBorder")
-local okBox = bd and bd.tile == true and bd.tileSize == 8 and bd.edgeSize == 12
-    and bd.insets and bd.insets.left == 3 and bd.insets.right == 3 and bd.insets.top == 3 and bd.insets.bottom == 3
+local okBox = bd and bd.tile == true and bd.tileSize == 8 and bd.edgeSize == 1
+    and bd.insets and bd.insets.left == 1 and bd.insets.right == 1 and bd.insets.top == 1 and bd.insets.bottom == 1
     and col and col[1] == 0.2 and col[4] == 1
     and border and border[1] == 0.85 and border[2] == 0.65 and border[3] == 0.2
     and type(bd.bgFile) == "string" and type(bd.edgeFile) == "string"
@@ -2081,13 +2081,16 @@ check16(BuffBlessPartCast._shown and BuffBlessPartCast.label._text == TL["Nothin
 check16(not flPart.primary.status._shown, "and the pill is hidden", "pill still visible: " .. tostring(pillText()))
 check16(not flPart.idleButton._shown, "the old disabled placeholder button is not shown at the same time", "idle button visible")
 
--- The coverage list leaves out the class shown on the card; with one class it is empty, and then so is its header.
+-- The monitor grid: with a plan it always shows (even one class), with no plan there is no header.
 flReset({ WARRIOR = 3 }, 30)
 fl.update()
-check16(not flPart.coverageHeader._shown, "one class only: no 'Coverage' header over an empty list", "header shown over an empty list")
+check16(flPart.coverageHeader._shown and flPart.gridRows[1]._shown and not flPart.gridRows[2]._shown, "one class only: the grid header and a single class row", "grid with one class: header=" .. tostring(flPart.coverageHeader._shown))
+flReset({}, 30)
+fl.update()
+check16(not flPart.coverageHeader._shown and not flPart.gridRows[1]._shown, "no plan: no grid header and no rows", "grid shown with no plan")
 flReset(plan5, 30)
 fl.update()
-check16(flPart.coverageHeader._shown, "several classes: the coverage header is shown", "header missing with several classes")
+check16(flPart.coverageHeader._shown, "several classes: the grid header is shown", "grid header missing with several classes")
 
 -- Footer resource bar: symbol icon + count, mana bar that is always there while mana is known.
 flMana = 2500
@@ -2126,12 +2129,99 @@ check16(flPart.manaText._text == string.format(TL["Mana: %d / %d"], 316, 6000), 
 UnitPowerMax = nil
 flMana = nil
 
--- Coverage rows: every row has a progress bar and a count, covered or not.
+-- Monitor grid: a row per plan class, a cell per player, a secure button over each cell.
+;(function()
+local function shownCells()
+    local n = 0
+    for _, c in ipairs(flPart.cells) do if c._shown then n = n + 1 end end
+    return n
+end
+local function cellOf(unit) -- the visible cell whose button targets this unit
+    for i, b in ipairs(flPart.cellButtons) do
+        if b._attrs.unit == unit and b.active then return flPart.cells[i], b end
+    end
+end
 flReset(plan5, 30)
 fl.update()
-check16(flPart.coverageRows[1].count._text and flPart.coverageRows[1].count._text:match("^%d+/%d+$") and flPart.coverageRows[1].barFill._w and flPart.coverageRows[1].barFill._w >= 1, "a pending row shows 'n/total' and a bar", "row: count=" .. tostring(flPart.coverageRows[1].count._text) .. " bar=" .. tostring(flPart.coverageRows[1].barFill._w))
-;(function() for _ = 1, 6 do flPress(); flSecond() end end)() -- its own function: the main chunk is out of local slots
-check16(flPart.coverageRows[1].count._text and flPart.coverageRows[1].count._text:match("^(%d+)/%1$") and flPart.coverageRows[1].barFill._w == 190, "a covered row shows 'n/n' and a full bar", "covered row: count=" .. tostring(flPart.coverageRows[1].count._text) .. " bar=" .. tostring(flPart.coverageRows[1].barFill._w))
+local rowsShown = 0
+for _, r in ipairs(flPart.gridRows) do if r._shown then rowsShown = rowsShown + 1 end end
+check16(rowsShown == 5 and shownCells() == 8, "plan5 on a 10-player group: 5 class rows and 8 player cells (classes without a plan are left out)", "rows=" .. rowsShown .. " cells=" .. shownCells())
+check16(flPart.cells[1].status._text == TL["Missing"], "an unbuffed player's cell says 'Missing'", "status: " .. tostring(flPart.cells[1].status._text))
+check16(flPart.cells[1]._w == 104, "a group of 10 or fewer gets the large cells", "cell width " .. tostring(flPart.cells[1]._w))
+
+-- who gets what: left click is the greater blessing on that player, right click the minor one
+local cell1, btn1 = cellOf("raid1")
+check16(btn1 and btn1._attrs.spell1 == "Greater Blessing of Kings" and btn1._attrs.spell2 == "Blessing of Kings" and btn1._attrs.type1 == "spell" and btn1._shown,
+    "raid1's button: left = Greater Kings, right = Kings, on screen", "raid1 button: " .. tostring(btn1 and btn1._attrs.spell1) .. "/" .. tostring(btn1 and btn1._attrs.spell2))
+local _, btn2 = cellOf("raid2")
+check16(btn2 and btn2 ~= btn1 and btn2._attrs.unit == "raid2", "another warrior has its own button, so the player is the user's choice", "no separate button for raid2")
+
+-- a click on a greater blessing is "in progress" for the whole class; once it lands, the cells show the time
+flPress(false) -- the cast did not land yet
+BuffBlessUI.onCellClicked(btn1, "LeftButton")
+check16(flPart.cells[1].status._text == TL["Casting..."], "after a greater click the class cells show 'Casting...'", "status: " .. tostring(flPart.cells[1].status._text))
+MOCK_TIME = MOCK_TIME + 3
+fl.update()
+check16(flPart.cells[1].status._text == TL["Missing"], "if it never lands the cell goes back to 'Missing'", "status: " .. tostring(flPart.cells[1].status._text))
+flBuffs.raid1 = { ["Greater Blessing of Kings"] = MOCK_TIME + 1800 }
+flBuffs.raid2 = { ["Greater Blessing of Kings"] = MOCK_TIME + 1800 }
+BuffBlessScanCache = nil
+flAura._scripts.OnEvent(flAura, "UNIT_AURA", "raid1")
+fl.update()
+check16(flPart.cells[1].status._text:match("^%d+:%d%d$") ~= nil, "a player with the greater blessing shows the time left", "status: " .. tostring(flPart.cells[1].status._text))
+local _, btn1b = cellOf("raid1")
+check16(btn1b ~= nil, "and can still be clicked (to rebuff early)", "covered player has no button")
+
+-- a dead or offline player gets no button; out of range keeps one but is marked
+flReset(plan5, 30)
+flOffline.raid3 = true
+BuffBlessScanCache = nil
+flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
+fl.update()
+local offCell, offBtn = cellOf("raid3")
+check16(not offBtn, "an offline player's cell has no cast button", "offline player has a button")
+local sawOffline = false
+for _, c in ipairs(flPart.cells) do if c._shown and c.status._text == TL["Offline"] then sawOffline = true end end
+check16(sawOffline, "and says 'Offline'", "no cell says Offline")
+flOffline = {}
+
+-- no symbols: the left click falls back to the minor blessing
+flReset(plan5, 0)
+fl.update()
+local _, noSym = cellOf("raid1")
+check16(noSym and noSym._attrs.spell1 == "Blessing of Kings", "without symbols the left click is the minor blessing", "spell1: " .. tostring(noSym and noSym._attrs.spell1))
+
+-- exceptions get their own row, with both clicks on the minor blessing
+flReset(plan5, 30)
+BuffBlessCharDB.normal = { Raider5 = 2 }
+BuffBlessScanCache = nil
+fl.update()
+local excRow
+for _, r in ipairs(flPart.gridRows) do if r._shown and r.className._text == TL["Exceptions"] then excRow = r end end
+check16(excRow ~= nil and shownCells() == 9, "an exception adds a row and a cell", "exception row: " .. tostring(excRow) .. " cells=" .. shownCells())
+local lastBtn
+for i, b in ipairs(flPart.cellButtons) do if b.active and flPart.cells[i].icon._shown then lastBtn = b end end
+check16(lastBtn and lastBtn._attrs.unit == "raid5" and lastBtn._attrs.spell1 == lastBtn._attrs.spell2 and lastBtn._attrs.spell1:find("^Blessing"), "its button casts the minor blessing on that player with either click", "exception button: " .. tostring(lastBtn and lastBtn._attrs.spell1))
+BuffBlessCharDB.normal = {}
+
+-- a raid gets compact cells and every player still has one
+local savedSize = MOCK_RAID_SIZE
+MOCK_RAID_SIZE = 25
+flReset(plan5, 30)
+fl.update()
+check16(flPart.cells[1]._w == 62 and shownCells() > 8, "a raid of 25 switches to compact cells", "cell width " .. tostring(flPart.cells[1]._w) .. " cells=" .. shownCells())
+MOCK_RAID_SIZE = savedSize
+flReset(plan5, 30)
+fl.update()
+
+-- closing the window or leaving the tab hides every cell button
+BuffBless.UI.HideAllCastButtons()
+local anyShown = false
+for _, b in ipairs(flPart.cellButtons) do if b._shown then anyShown = true end end
+check16(not anyShown, "hiding the cast buttons also hides the cell buttons", "a cell button stayed on screen")
+BuffBlessUI.updatePart()
+end)()
+
 end
 
 flMana = nil

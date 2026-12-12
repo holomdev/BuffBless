@@ -10,12 +10,13 @@ local CLASS_ICON_TEXTURE = NS.CLASS_ICON_TEXTURE
 local UI = {}
 NS.UI = UI
 UI.activeTab = 1 -- tab currently shown (1 Buffear, 2 Plan, 3 Raid, 4 Credits)
-
+-- Height the window adds around a page: title and tab strip above, a margin below.
+UI.CHROME = 72
 
 local castHost
 local main = CreateFrame("Frame", "BuffBlessMainFrame", UIParent)
 main:SetWidth(680)
-main:SetHeight(540)
+main:SetHeight(500)
 main:SetPoint("CENTER")
 main:SetFrameStrata("DIALOG")
 main:SetMovable(true)
@@ -23,16 +24,123 @@ main:EnableMouse(true)
 main:SetClampedToScreen(true)
 main:Hide()
 
+-- Flat dark box with a 1px border; shared by the window, panels, cells and buttons.
+local FLAT_TEXTURE = "Interface\\Buttons\\WHITE8X8"
+local function ApplyBox(frame, bg, border)
+    frame:SetBackdrop({
+        bgFile = FLAT_TEXTURE,
+        edgeFile = FLAT_TEXTURE,
+        tile = true,
+        tileSize = 8,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    frame:SetBackdropColor(unpack(bg))
+    frame:SetBackdropBorderColor(unpack(border))
+end
+
+local COLOR_GOLD = { 0.85, 0.65, 0.2, 1 }      -- selected / active border
+local COLOR_IDLE = { 0.3, 0.3, 0.35, 1 }       -- unselected / inactive border
+local COLOR_NAME_DEFAULT = { 0.95, 0.86, 0.6 } -- player name when its class has no color
+local COLOR_WINDOW = { 0.063, 0.063, 0.082, 0.97 }
+local COLOR_BUTTON = { 0.09, 0.09, 0.118, 1 }
+local COLOR_BUTTON_BORDER = { 0.23, 0.23, 0.28, 1 }
+local COLOR_PRIMARY = { 0.14, 0.115, 0.05, 1 }
+local COLOR_ACCENT = { 0.9, 0.76, 0.35 }       -- gold text: active tab, titles, primary buttons
+local COLOR_MUTED = { 0.5, 0.5, 0.56 }
+local COLOR_LINE = { 0.17, 0.17, 0.21, 1 }
+
+ApplyBox(main, COLOR_WINDOW, { 0.29, 0.29, 0.34, 1 })
+
+-- Flat close button: a plain "x" that lights up on hover.
 local function AddCloseButton(frame)
-    local button = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    button:SetPoint("TOPRIGHT", -2, -2)
-    button:SetScale(0.8)
+    local button = CreateFrame("Button", nil, frame)
+    button:SetWidth(22)
+    button:SetHeight(20)
+    button:SetPoint("TOPRIGHT", -6, -5)
     button:SetFrameLevel(frame:GetFrameLevel() + 3)
+    local font = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    font:SetPoint("CENTER")
+    font:SetTextColor(unpack(COLOR_MUTED))
+    button:SetFontString(font)
+    button:SetText("x")
+    button:SetScript("OnEnter", function()
+        font:SetTextColor(1, 0.45, 0.35)
+    end)
+    button:SetScript("OnLeave", function()
+        font:SetTextColor(unpack(COLOR_MUTED))
+    end)
     button:SetScript("OnClick", function()
         frame:Hide()
     end)
     frame.closeButton = button
     return button
+end
+
+-- Flat button: dark fill and a thin border that turns gold on hover. `primary` gives the
+-- gold-tinted look used for the one main action of a page.
+local function MakeButton(parent, text, width, height, primary)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetWidth(width)
+    button:SetHeight(height)
+    local border = primary and COLOR_GOLD or COLOR_BUTTON_BORDER
+    ApplyBox(button, primary and COLOR_PRIMARY or COLOR_BUTTON, border)
+    local font = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    font:SetPoint("CENTER")
+    button:SetFontString(font)
+    button:SetText(text or "")
+    if primary then
+        font:SetTextColor(unpack(COLOR_ACCENT))
+    end
+    button:SetScript("OnEnter", function(self)
+        if self:IsEnabled() then
+            self:SetBackdropBorderColor(unpack(COLOR_GOLD))
+        end
+    end)
+    button.borderColor = border
+    button:SetScript("OnLeave", function(self)
+        self:SetBackdropBorderColor(unpack(self.borderColor))
+    end)
+    return button
+end
+
+-- Flat tab: grey text, with a gold underline when it is the active one.
+local function MakeTab(parent, text, width)
+    local tab = CreateFrame("Button", nil, parent)
+    tab:SetWidth(width)
+    tab:SetHeight(26)
+    local font = tab:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    font:SetPoint("CENTER", 0, 1)
+    tab:SetFontString(font)
+    tab:SetText(text)
+    tab.underline = tab:CreateTexture(nil, "OVERLAY")
+    tab.underline:SetHeight(2)
+    tab.underline:SetPoint("BOTTOMLEFT", 4, 0)
+    tab.underline:SetPoint("BOTTOMRIGHT", -4, 0)
+    tab.underline:SetTexture(COLOR_ACCENT[1], COLOR_ACCENT[2], COLOR_ACCENT[3], 1)
+    tab.selected = false
+    local function Paint(hover)
+        if tab.selected then
+            font:SetTextColor(unpack(COLOR_ACCENT))
+        elseif hover then
+            font:SetTextColor(0.9, 0.88, 0.8)
+        else
+            font:SetTextColor(unpack(COLOR_MUTED))
+        end
+    end
+    tab.SetSelected = function(self, selected)
+        self.selected = selected and true or false
+        if self.selected then
+            self.underline:Show()
+        else
+            self.underline:Hide()
+        end
+        Paint(false)
+    end
+    tab:SetScript("OnEnter", function() Paint(true) end)
+    tab:SetScript("OnLeave", function() Paint(false) end)
+    tab:SetSelected(false)
+    return tab
 end
 
 local function ShowFrame(frame, shown)
@@ -53,45 +161,6 @@ local function AddRowHover(row)
 end
 
 local AfterFrame
-
-main:SetBackdrop({
-    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-    tile = true,
-    tileSize = 32,
-    edgeSize = 32,
-    insets = { left = 11, right = 12, top = 12, bottom = 11 },
-})
-main:SetBackdropColor(1, 1, 1, 1)
-
-main.solidBg = main:CreateTexture(nil, "BACKGROUND")
-main.solidBg:SetPoint("TOPLEFT", 12, -12)
-main.solidBg:SetPoint("BOTTOMRIGHT", -12, 12)
-main.solidBg:SetTexture(0.012, 0.012, 0.018, 1)
-
-local mainHeader = main:CreateTexture(nil, "ARTWORK")
-mainHeader:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
-mainHeader:SetWidth(425)
-mainHeader:SetHeight(64)
-mainHeader:SetPoint("TOP", 0, 12)
-
--- Flat dark box with the tooltip border; shared by panels, cells and buttons.
-local function ApplyBox(frame, tileSize, edgeSize, inset, bg, border)
-    frame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = tileSize,
-        edgeSize = edgeSize,
-        insets = { left = inset, right = inset, top = inset, bottom = inset },
-    })
-    frame:SetBackdropColor(unpack(bg))
-    frame:SetBackdropBorderColor(unpack(border))
-end
-
-local COLOR_GOLD = { 0.85, 0.65, 0.2, 1 }      -- selected / active border
-local COLOR_IDLE = { 0.3, 0.3, 0.35, 1 }       -- unselected / inactive border
-local COLOR_NAME_DEFAULT = { 0.95, 0.86, 0.6 } -- player name when its class has no color
 
 -- Class icon (or a question mark when the class is unknown) on a texture.
 local function SetClassIcon(texture, fileName)
@@ -122,7 +191,7 @@ local function MakeCell(row, buffId, width, height, iconSize, x, onClick, toolti
     cell:SetWidth(width)
     cell:SetHeight(height)
     cell:SetPoint("LEFT", x, 0)
-    ApplyBox(cell, 8, 12, 2, { 0.05, 0.05, 0.07, 1 }, COLOR_IDLE)
+    ApplyBox(cell, { 0.05, 0.05, 0.07, 1 }, COLOR_IDLE)
 
     cell.icon = cell:CreateTexture(nil, "ARTWORK")
     cell.icon:SetWidth(iconSize)
@@ -150,17 +219,11 @@ local function SetCellSelected(cell, selected)
     cell:SetBackdropBorderColor(unpack(selected and COLOR_GOLD or COLOR_IDLE))
 end
 
-local contentPanel = CreateFrame("Frame", nil, main)
-contentPanel:SetPoint("TOPLEFT", 16, -88)
-contentPanel:SetPoint("BOTTOMRIGHT", -16, 16)
-contentPanel:SetFrameLevel(main:GetFrameLevel())
-ApplyBox(contentPanel, 16, 12, 4, { 0, 0, 0, 0.5 }, { 0.15, 0.15, 0.18, 1 })
-
 -- Solo se arrastra desde la barra de título, no desde las celdas.
 local dragBar = CreateFrame("Frame", nil, main)
 dragBar:SetPoint("TOPLEFT", 0, 0)
 dragBar:SetPoint("TOPRIGHT", 0, 0)
-dragBar:SetHeight(34)
+dragBar:SetHeight(28)
 dragBar:SetFrameLevel(main:GetFrameLevel() + 1)
 dragBar:EnableMouse(true)
 dragBar:RegisterForDrag("LeftButton")
@@ -208,13 +271,26 @@ end)
 
 tinsert(UISpecialFrames, "BuffBlessMainFrame")
 
-local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-title:SetPoint("TOP", 0, -2)
+local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+title:SetPoint("TOPLEFT", 12, -8)
+title:SetTextColor(0.9, 0.88, 0.8)
 title:SetText("BuffBless " .. ADDON_VERSION)
 
+local titleLine = main:CreateTexture(nil, "ARTWORK")
+titleLine:SetPoint("TOPLEFT", 1, -28)
+titleLine:SetPoint("TOPRIGHT", -1, -28)
+titleLine:SetHeight(1)
+titleLine:SetTexture(unpack(COLOR_LINE))
+
+local tabLine = main:CreateTexture(nil, "ARTWORK")
+tabLine:SetPoint("TOPLEFT", 1, -56)
+tabLine:SetPoint("TOPRIGHT", -1, -56)
+tabLine:SetHeight(1)
+tabLine:SetTexture(unpack(COLOR_LINE))
+
 local pageHost = CreateFrame("Frame", nil, main)
-pageHost:SetPoint("TOPLEFT", 12, -96)
-pageHost:SetPoint("BOTTOMRIGHT", -12, 16)
+pageHost:SetPoint("TOPLEFT", 12, -62)
+pageHost:SetPoint("BOTTOMRIGHT", -12, 10)
 pageHost:SetFrameLevel(main:GetFrameLevel() + 1)
 pageHost:Hide()
 
@@ -261,9 +337,15 @@ NS.AddCloseButton = AddCloseButton
 NS.AddRowHover = AddRowHover
 NS.AfterFrame = AfterFrame
 NS.ApplyBox = ApplyBox
+NS.COLOR_ACCENT = COLOR_ACCENT
+NS.COLOR_BUTTON_BORDER = COLOR_BUTTON_BORDER
 NS.COLOR_GOLD = COLOR_GOLD
 NS.COLOR_IDLE = COLOR_IDLE
+NS.COLOR_LINE = COLOR_LINE
+NS.COLOR_MUTED = COLOR_MUTED
+NS.MakeButton = MakeButton
 NS.MakeCell = MakeCell
+NS.MakeTab = MakeTab
 NS.NewPage = NewPage
 NS.SetCellSelected = SetCellSelected
 NS.SetClassColor = SetClassColor

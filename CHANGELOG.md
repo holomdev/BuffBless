@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.38.0 - 2026-12-11
+
+Rediseño de la ventana: más sencilla, y con el control de a quién bendecir en tus manos.
+
+- **Buffear es ahora un panel de monitores.** Hay una fila por clase y una celda por jugador, con su estado: falta, cubierto (con el tiempo que le queda), muerto, desconectado o fuera de rango. **Click izquierdo** en una celda lanza la bendición mayor a ese jugador (cubre a toda su clase); **click derecho**, la menor de 10 minutos solo para él. Así elegís vos a quién y en qué orden, y podés saltarte al que está muerto o lejos. Sin Símbolos, el click izquierdo lanza la menor.
+- **Las excepciones tienen su propia fila** en el panel, con una celda por jugador.
+- **La tarjeta de arriba y la tecla asignada siguen igual:** el botón Castear sugiere la próxima acción y elige solo, para cuando no querés decidir.
+- **Cada celda explica su estado** al pasar el mouse: bendición, tiempo, y qué lanza cada click. En una banda las celdas se achican para que entren todos.
+- **Ventana sencilla en todas las pestañas:** marco gris fino, título chico, pestañas planas con subrayado dorado y botones planos, en lugar del marco de piedra y los botones rojos. Mi plan, Raid y Créditos usan el mismo estilo.
+- **Limitación del juego:** las celdas lanzan hechizos y un addon no puede hacerlo en combate, así que durante el combate se apagan (la tecla de Castear sigue funcionando). Se reactivan al salir.
+
 ## 0.37.1 - 2026-12-10
 
 Detalles de diseño a partir de capturas de la 0.37.0:

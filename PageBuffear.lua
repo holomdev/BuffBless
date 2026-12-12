@@ -1,4 +1,4 @@
--- Buffear tab: next blessing to cast, coverage per class, cast button.
+-- Buffear tab: the "next" card, a monitor grid (one cell per player, click to cast) and the footer.
 local NS = BuffBless
 local L = NS.L
 
@@ -11,21 +11,33 @@ local AfterFrame = NS.AfterFrame
 local ApplyBox = NS.ApplyBox
 local BLESSINGS = NS.BLESSINGS
 local CLASS_ORDER = NS.CLASS_ORDER
+local COLOR_ACCENT = NS.COLOR_ACCENT
 local COLOR_GOLD = NS.COLOR_GOLD
 local COLOR_IDLE = NS.COLOR_IDLE
+local COLOR_LINE = NS.COLOR_LINE
+local COLOR_MUTED = NS.COLOR_MUTED
 local FormatTime = NS.FormatTime
 local GetScan = NS.GetScan
 local IsOutOfRange = NS.IsOutOfRange
 local IsPlayerPaladin = NS.IsPlayerPaladin
+local MakeButton = NS.MakeButton
 local NewPage = NS.NewPage
 local PLAN_LABELS = NS.PLAN_LABELS
+local SetClassColor = NS.SetClassColor
 local castHost = NS.castHost
 local main = NS.main
 -- wired-imports-end
 local UI = NS.UI
 
-local COVERAGE_BAR_WIDTH = 190
 local MANA_BAR_WIDTH = 240
+local CARD_HEIGHT = 84 -- the "next" card at the top of the page
+local PAGE_WIDTH = 628 -- usable width of a row inside the page
+local MAX_CELLS = 80 -- one per roster member (40) plus one per exception (up to 40)
+local LARGE_CELL = { width = 104, height = 34 } -- groups of up to 10
+local COMPACT_CELL = { width = 62, height = 28 } -- raids
+local CELL_GAP = 4
+local ROW_LABEL_WIDTH = 96 -- class name column
+local ROW_BLESS_WIDTH = 96 -- blessing column on the right
 local SYMBOL_ICON_FALLBACK = "Interface\\Icons\\INV_Misc_QuestionMark"
 local SYMBOL_ITEM = 21177 -- Symbol of Kings
 
@@ -37,30 +49,30 @@ local function BuildPartPage()
     part.primary = CreateFrame("Frame", nil, part)
     part.primary:SetPoint("TOPLEFT", 6, -4)
     part.primary:SetPoint("TOPRIGHT", -6, -4)
-    part.primary:SetHeight(96)
-    ApplyBox(part.primary, 16, 14, 4, { 0.08, 0.07, 0.05, 1 }, COLOR_GOLD)
+    part.primary:SetHeight(CARD_HEIGHT)
+    ApplyBox(part.primary, { 0.09, 0.09, 0.118, 1 }, COLOR_GOLD)
 
     part.primary.icon = part.primary:CreateTexture(nil, "ARTWORK")
-    part.primary.icon:SetWidth(44)
-    part.primary.icon:SetHeight(44)
-    part.primary.icon:SetPoint("LEFT", 14, 0)
+    part.primary.icon:SetWidth(40)
+    part.primary.icon:SetHeight(40)
+    part.primary.icon:SetPoint("LEFT", 12, 0)
 
     part.primary.title = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    part.primary.title:SetPoint("TOPLEFT", 72, -14)
-    part.primary.title:SetWidth(360)
+    part.primary.title:SetPoint("TOPLEFT", 64, -10)
+    part.primary.title:SetWidth(380)
     part.primary.title:SetText("")
 
     part.primary.detail = part.primary:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    part.primary.detail:SetPoint("TOPLEFT", 72, -38)
-    part.primary.detail:SetWidth(360)
+    part.primary.detail:SetPoint("TOPLEFT", 64, -32)
+    part.primary.detail:SetWidth(380)
     part.primary.detail:SetText("")
 
     part.primary.time = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    part.primary.time:SetPoint("TOPRIGHT", -14, -14)
+    part.primary.time:SetPoint("TOPRIGHT", -12, -10)
     part.primary.time:SetText("")
 
     part.primary.warning = part.primary:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    part.primary.warning:SetPoint("BOTTOMRIGHT", -14, 44)
+    part.primary.warning:SetPoint("BOTTOMRIGHT", -12, 44)
     part.primary.warning:SetText(L["NO SYMBOL"])
     part.primary.warning:SetTextColor(1, 0.4, 0.3)
     part.primary.warning:Hide()
@@ -70,8 +82,8 @@ local function BuildPartPage()
     -- left for the target and the numbers.
     part.primary.status = CreateFrame("Frame", nil, part.primary)
     part.primary.status:SetHeight(20)
-    part.primary.status:SetPoint("TOP", part.primary.detail, "BOTTOM", 0, -8) -- centered under the detail line
-    ApplyBox(part.primary.status, 6, 10, 2, { 0.1, 0.1, 0.1, 1 }, COLOR_IDLE)
+    part.primary.status:SetPoint("TOP", part.primary.detail, "BOTTOM", 0, -6) -- centered under the detail line
+    ApplyBox(part.primary.status, { 0.1, 0.1, 0.1, 1 }, COLOR_IDLE)
     part.primary.status.text = part.primary.status:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     part.primary.status.text:SetPoint("CENTER")
     part.primary.status.icon = part.primary.status:CreateTexture(nil, "OVERLAY")
@@ -82,12 +94,12 @@ local function BuildPartPage()
     part.primary.status:Hide()
 
     part.cast = CreateFrame("Button", "BuffBlessPartCast", castHost, "SecureActionButtonTemplate")
-    part.cast:SetWidth(170)
-    part.cast:SetHeight(34)
+    part.cast:SetWidth(150)
+    part.cast:SetHeight(30)
     part.cast:SetPoint("CENTER", castHost, "CENTER")
     part.cast:SetFrameStrata("DIALOG")
     part.cast:SetFrameLevel(100)
-    ApplyBox(part.cast, 8, 12, 3, { 0.2, 0.16, 0.06, 1 }, COLOR_GOLD)
+    ApplyBox(part.cast, { 0.2, 0.16, 0.06, 1 }, COLOR_GOLD)
     part.cast:RegisterForClicks("LeftButtonUp")
     part.cast:SetAttribute("type", "spell")
     part.cast.label = part.cast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -118,138 +130,120 @@ local function BuildPartPage()
         if not left or not right or not top or not bottom then
             return
         end
-        local width = part.cast:GetWidth() or 170
+        local width = part.cast:GetWidth() or 150
         castHost:ClearAllPoints()
         castHost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", right - 12 - width / 2, (top + bottom) / 2)
     end
     BuffBlessUI.positionCast = PositionPartCast
 
-    part.idleButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
-    part.idleButton:SetWidth(150)
-    part.idleButton:SetHeight(30)
+    part.idleButton = MakeButton(part, L["Nothing to cast"], 150, 30)
     part.idleButton:SetPoint("RIGHT", part.primary, "RIGHT", -12, 0)
     part.idleButton:SetFrameLevel(part:GetFrameLevel() + 3)
-    part.idleButton:SetText(L["Nothing to cast"])
+    part.idleButton:SetAlpha(0.5)
     part.idleButton:Disable()
     part.idleButton:Hide()
 
-    part.rows = {}
-    for index = 1, 4 do
-        local row = CreateFrame("Frame", nil, part)
-        row:SetPoint("TOPLEFT", 6, -108 - (index - 1) * 44)
-        row:SetWidth(628)
-        row:SetHeight(38)
-        row.bg = row:CreateTexture(nil, "BACKGROUND")
-        row.bg:SetAllPoints(row)
-        row.bg:SetTexture(1, 1, 1, 0.04)
-
-        row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetWidth(24)
-        row.icon:SetHeight(24)
-        row.icon:SetPoint("LEFT", 8, 0)
-
-        row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        row.title:SetPoint("LEFT", 40, 0)
-        row.title:SetWidth(250)
-
-        row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.detail:SetPoint("LEFT", 292, 0)
-        row.detail:SetWidth(230)
-
-        row.time = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        row.time:SetPoint("RIGHT", -8, 0)
-        row.time:SetWidth(64)
-        row.time:SetJustifyH("RIGHT")
-
-        part.rows[index] = row
-    end
-
-    part.coverageHeader = part:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    part.coverageHeader:SetText(L["Buff coverage"])
+    -- Monitor grid: one row per class (plus one for exceptions) and one cell per player.
+    -- Each cell is a plain frame that shows the state and, over it, a secure button that
+    -- casts the class blessing on that player (left click) or the minor one (right click).
+    -- The secure buttons live under castHost (hidden in combat) and are placed over the
+    -- cells by absolute screen position, like the Cast button, so the window can move freely.
+    part.coverageHeader = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    part.coverageHeader:SetTextColor(unpack(COLOR_MUTED))
+    part.coverageHeader:SetText(L["Click a player to cast"])
 
     part.coverageCount = part:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     part.coverageCount:SetJustifyH("RIGHT")
+    part.coverageCount:SetTextColor(unpack(COLOR_MUTED))
     part.coverageCount:SetText("")
 
-    part.coverageDivider = part:CreateTexture(nil, "BACKGROUND")
-    part.coverageDivider:SetHeight(1)
-    part.coverageDivider:SetTexture(0.55, 0.48, 0.3, 0.45)
-
-    part.coverageRows = {}
-    for index = 1, 10 do
+    part.gridRows = {}
+    for index = 1, 11 do
         local row = CreateFrame("Frame", nil, part)
-        row:SetWidth(628)
-        row:SetHeight(24)
+        row:SetWidth(PAGE_WIDTH)
+        row:SetHeight(CARD_HEIGHT)
         row:Hide()
 
         row.bg = row:CreateTexture(nil, "BACKGROUND")
         row.bg:SetAllPoints(row)
-        row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.03 or 0.055)
+        row.bg:SetTexture(1, 1, 1, (index % 2 == 0) and 0.02 or 0.04)
 
         row.className = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         row.className:SetPoint("LEFT", 8, 0)
-        row.className:SetWidth(110)
+        row.className:SetWidth(ROW_LABEL_WIDTH - 10)
         row.className:SetJustifyH("LEFT")
 
         row.buffIcon = row:CreateTexture(nil, "ARTWORK")
         row.buffIcon:SetWidth(18)
         row.buffIcon:SetHeight(18)
-        row.buffIcon:SetPoint("LEFT", 122, 0)
+        row.buffIcon:SetPoint("LEFT", row, "LEFT", PAGE_WIDTH - ROW_BLESS_WIDTH + 2, 0)
 
         row.buffName = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.buffName:SetPoint("LEFT", 146, 0)
-        row.buffName:SetWidth(90)
+        row.buffName:SetPoint("LEFT", row.buffIcon, "RIGHT", 5, 0)
+        row.buffName:SetWidth(ROW_BLESS_WIDTH - 30)
         row.buffName:SetJustifyH("LEFT")
 
-        -- Progress bar: how many of the class have the buff. Same layout in every state.
-        row.barBg = row:CreateTexture(nil, "ARTWORK")
-        row.barBg:SetPoint("LEFT", 246, 0)
-        row.barBg:SetWidth(COVERAGE_BAR_WIDTH)
-        row.barBg:SetHeight(8)
-        row.barBg:SetTexture(0.16, 0.16, 0.18, 0.9)
-
-        row.barFill = row:CreateTexture(nil, "OVERLAY")
-        row.barFill:SetPoint("LEFT", 246, 0)
-        row.barFill:SetHeight(8)
-        row.barFill:SetWidth(1)
-        row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
-
-        row.count = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.count:SetPoint("LEFT", 246 + COVERAGE_BAR_WIDTH + 8, 0)
-        row.count:SetWidth(50)
-        row.count:SetJustifyH("LEFT")
-
-        row.status = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        row.status:SetPoint("RIGHT", -8, 0)
-        row.status:SetWidth(120)
-        row.status:SetJustifyH("RIGHT")
-
-        row:EnableMouse(true)
-        row:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            for _, line in ipairs(self.tooltipLines or {}) do
-                GameTooltip:AddLine(line.text, line.r or 1, line.g or 1, line.b or 1, true)
-            end
-            GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        part.coverageRows[index] = row
+        part.gridRows[index] = row
     end
 
+    local function ShowCellTooltip(self)
+        if not self.tipLines then
+            return
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        for _, line in ipairs(self.tipLines) do
+            GameTooltip:AddLine(line.text, line.r or 1, line.g or 1, line.b or 1, true)
+        end
+        GameTooltip:Show()
+    end
+    local function HideCellTooltip()
+        GameTooltip:Hide()
+    end
+
+    part.cells = {}
+    part.cellButtons = {}
+    for index = 1, MAX_CELLS do
+        local cell = CreateFrame("Frame", nil, part)
+        cell:SetWidth(LARGE_CELL.width)
+        cell:SetHeight(LARGE_CELL.height)
+        ApplyBox(cell, { 0.09, 0.09, 0.118, 1 }, COLOR_IDLE)
+        cell:EnableMouse(true)
+        cell:Hide()
+        cell.name = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        cell.name:SetPoint("TOPLEFT", 5, -4)
+        cell.name:SetJustifyH("LEFT")
+        cell.status = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        cell.status:SetPoint("BOTTOMLEFT", 5, 4)
+        cell.status:SetJustifyH("LEFT")
+        cell.icon = cell:CreateTexture(nil, "ARTWORK")
+        cell.icon:SetWidth(14)
+        cell.icon:SetHeight(14)
+        cell.icon:SetPoint("TOPRIGHT", -4, -4)
+        cell.icon:Hide()
+        cell:SetScript("OnEnter", ShowCellTooltip)
+        cell:SetScript("OnLeave", HideCellTooltip)
+        part.cells[index] = cell
+
+        local button = CreateFrame("Button", "BuffBlessCell" .. index, castHost, "SecureActionButtonTemplate")
+        button:SetFrameStrata("DIALOG")
+        button:SetFrameLevel(100)
+        button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        button.highlight = button:CreateTexture(nil, "HIGHLIGHT")
+        button.highlight:SetAllPoints(button)
+        button.highlight:SetTexture(1, 1, 1, 0.1)
+        button:SetScript("OnEnter", ShowCellTooltip)
+        button:SetScript("OnLeave", HideCellTooltip)
+        button:Hide()
+        part.cellButtons[index] = button
+    end
     part.empty = part:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     part.empty:SetPoint("CENTER", 0, 40)
     part.empty:SetWidth(520)
     part.empty:SetJustifyH("CENTER")
     part.empty:SetText(L["You don't have a personal plan yet."])
 
-    part.emptyButton = CreateFrame("Button", nil, part, "OptionsButtonTemplate")
-    part.emptyButton:SetWidth(140)
-    part.emptyButton:SetHeight(24)
+    part.emptyButton = MakeButton(part, L["Load plan"], 140, 24, true)
     part.emptyButton:SetPoint("TOP", part.empty, "BOTTOM", 0, -14)
-    part.emptyButton:SetText(L["Load plan"])
     part.emptyButton:SetScript("OnClick", function()
         UI.SelectTab(2)
     end)
@@ -286,7 +280,7 @@ local function BuildPartPage()
     part.manaBar:SetWidth(MANA_BAR_WIDTH)
     part.manaBar:SetHeight(16)
     part.manaBar:SetPoint("BOTTOM", 0, 6)
-    ApplyBox(part.manaBar, 4, 8, 2, { 0.05, 0.05, 0.08, 1 }, COLOR_IDLE)
+    ApplyBox(part.manaBar, { 0.05, 0.05, 0.08, 1 }, COLOR_IDLE)
     part.manaBar.fill = part.manaBar:CreateTexture(nil, "ARTWORK")
     part.manaBar.fill:SetPoint("LEFT", part.manaBar, "LEFT", 2, 0)
     part.manaBar.fill:SetHeight(10)
@@ -317,7 +311,7 @@ local function BuildPartPage()
         line:SetPoint("BOTTOMLEFT", 12, y)
         line:SetPoint("BOTTOMRIGHT", -12, y)
         line:SetHeight(1)
-        line:SetTexture(0.55, 0.48, 0.3, 0.45)
+        line:SetTexture(unpack(COLOR_LINE))
         return line
     end
 
@@ -605,6 +599,312 @@ local function BuildPartPage()
 
     BuffBlessUI.getTasks = BuildPartTasks
 
+    -- ---------------------------------------------------------------------------
+    -- Monitor grid
+    -- ---------------------------------------------------------------------------
+    local Grid = {}
+
+    -- Colors and short label per cell state. "range" stays clickable (the range test can
+    -- be wrong and the game itself will refuse a cast that is truly out of reach).
+    local CELL_STYLE = {
+        ok = { bg = { 0.063, 0.125, 0.086, 1 }, border = { 0.18, 0.42, 0.21, 1 }, text = { 0.35, 0.78, 0.38 } },
+        need = { bg = { 0.145, 0.11, 0.04, 1 }, border = { 0.54, 0.42, 0.11, 1 }, text = { 0.88, 0.66, 0.23 }, label = L["Missing"] },
+        minor = { bg = { 0.15, 0.1, 0.05, 1 }, border = { 0.6, 0.38, 0.12, 1 }, text = { 0.92, 0.55, 0.25 }, label = L["Minor only"] },
+        pending = { bg = { 0.14, 0.115, 0.05, 1 }, border = COLOR_GOLD, text = { 0.95, 0.8, 0.4 }, label = L["Casting..."] },
+        range = { bg = { 0.09, 0.09, 0.118, 1 }, border = { 0.3, 0.3, 0.35, 1 }, text = { 0.82, 0.5, 0.45 }, label = L["Range"], dim = true },
+        dead = { bg = { 0.07, 0.07, 0.09, 1 }, border = { 0.2, 0.2, 0.24, 1 }, text = { 0.82, 0.42, 0.38 }, label = L["Dead"], dim = true },
+        offline = { bg = { 0.07, 0.07, 0.09, 1 }, border = { 0.2, 0.2, 0.24, 1 }, text = { 0.5, 0.5, 0.55 }, label = L["Offline"], dim = true },
+    }
+
+    -- What one player's cell shows and what its clicks would cast.
+    local function CellInfo(player, id, isException, scan, symbols, paladin, now)
+        local data = (scan.byName[player.name] or {})[id]
+        local state, expiry
+        if data and (isException or data.greater) then
+            state, expiry = "ok", data.expiration or 0
+        elseif player.isOffline then
+            state = "offline"
+        elseif UnitIsDeadOrGhost(player.unit) then
+            state = "dead"
+        elseif IsOutOfRange(player, id) then
+            state = "range"
+        elseif data then
+            state = "minor"
+        else
+            state = "need"
+        end
+
+        local classKey = tostring(player.fileName) .. ":" .. id
+        local playerKey = (isException and "N:" or "P:") .. tostring(player.name) .. ":" .. id
+        if state == "need" or state == "minor" or state == "range" then
+            local classPending = not isException and pendingUntil[classKey]
+            local playerPending = pendingUntil[playerKey]
+            if (classPending and classPending > now) or (playerPending and playerPending > now) then
+                state = "pending"
+            end
+        end
+
+        local info = { player = player, id = id, exception = isException, state = state, expiry = expiry }
+        if paladin and state ~= "dead" and state ~= "offline" then
+            local spells = BLESSINGS[id].spells
+            local greaterKnown = not IsSpellKnown or IsSpellKnown(spells[2])
+            local normalKnown = not IsSpellKnown or IsSpellKnown(spells[1])
+            if isException then
+                if normalKnown then
+                    info.left, info.leftKey = spells[1], playerKey
+                    info.right, info.rightKey = spells[1], playerKey
+                end
+            else
+                if greaterKnown and symbols > 0 then
+                    info.left, info.leftKey = spells[2], classKey
+                elseif normalKnown then
+                    info.left, info.leftKey = spells[1], playerKey
+                end
+                if normalKnown then
+                    info.right, info.rightKey = spells[1], playerKey
+                else
+                    info.right, info.rightKey = info.left, info.leftKey
+                end
+            end
+        end
+        return info
+    end
+
+    -- One entry per plan class that has players, plus one for the exceptions.
+    function Grid.Build(scan, symbols)
+        local paladin = IsPlayerPaladin()
+        local now = GetTime()
+        local roster = scan.roster or {}
+        local rows = {}
+        local count = 0
+        for _, class in ipairs(CLASS_ORDER) do
+            local id = BuffBlessCharDB.assign[class]
+            if id and BLESSINGS[id] then
+                local cells = {}
+                for _, player in ipairs(roster) do
+                    if player.fileName == class and count < MAX_CELLS then
+                        count = count + 1
+                        cells[#cells + 1] = CellInfo(player, id, false, scan, symbols, paladin, now)
+                    end
+                end
+                if #cells > 0 then
+                    rows[#rows + 1] = { class = class, id = id, cells = cells }
+                end
+            end
+        end
+        local exceptions = {}
+        for _, player in ipairs(roster) do
+            local id = BuffBlessCharDB.normal and BuffBlessCharDB.normal[player.name]
+            if id and BLESSINGS[id] and count < MAX_CELLS then
+                count = count + 1
+                exceptions[#exceptions + 1] = CellInfo(player, id, true, scan, symbols, paladin, now)
+            end
+        end
+        if #exceptions > 0 then
+            rows[#rows + 1] = { exceptions = true, cells = exceptions }
+        end
+        return rows, #roster > 10
+    end
+
+    local function CellTooltipLines(info, leftName, rightName)
+        local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[info.player.fileName or ""]
+        local lines = {
+            { text = tostring(info.player.name), r = color and color.r or 1, g = color and color.g or 0.9, b = color and color.b or 0.7 },
+            { text = BLESSINGS[info.id].label, r = 1, g = 0.9, b = 0.7 },
+        }
+        local style = CELL_STYLE[info.state]
+        if info.state == "ok" then
+            lines[#lines + 1] = { text = info.expiry > 0 and FormatTime(info.expiry) or L["Covered"], r = style.text[1], g = style.text[2], b = style.text[3] }
+        elseif info.state == "range" then
+            lines[#lines + 1] = { text = L["Out of range, you can still try"], r = style.text[1], g = style.text[2], b = style.text[3] }
+        else
+            lines[#lines + 1] = { text = style.label, r = style.text[1], g = style.text[2], b = style.text[3] }
+        end
+        if leftName then
+            lines[#lines + 1] = { text = string.format(L["Left click: %s"], leftName), r = 0.75, g = 0.75, b = 0.8 }
+        end
+        if rightName and rightName ~= leftName then
+            lines[#lines + 1] = { text = string.format(L["Right click: %s"], rightName), r = 0.75, g = 0.75, b = 0.8 }
+        end
+        return lines
+    end
+
+    -- Draws the rows starting `startY` pixels below the top of the page; returns their height.
+    function Grid.Render(rows, compact, startY)
+        local size = compact and COMPACT_CELL or LARGE_CELL
+        local cellsLeft = ROW_LABEL_WIDTH + 2
+        local cellsWidth = PAGE_WIDTH - ROW_LABEL_WIDTH - ROW_BLESS_WIDTH - 4
+        local perLine = math.max(1, math.floor((cellsWidth + CELL_GAP) / (size.width + CELL_GAP)))
+        local combat = InCombatLockdown()
+
+        for _, row in ipairs(part.gridRows) do
+            row:Hide()
+        end
+        for _, cell in ipairs(part.cells) do
+            cell:Hide()
+        end
+        if not combat then
+            for _, button in ipairs(part.cellButtons) do
+                button.active = false
+            end
+        end
+
+        local y = startY
+        local n = 0
+        for rowIndex, data in ipairs(rows) do
+            local rowFrame = part.gridRows[rowIndex]
+            if not rowFrame then
+                break
+            end
+            local lines = math.ceil(#data.cells / perLine)
+            local rowHeight = lines * (size.height + CELL_GAP) + CELL_GAP
+            rowFrame:ClearAllPoints()
+            rowFrame:SetPoint("TOPLEFT", part, "TOPLEFT", 6, -y)
+            rowFrame:SetHeight(rowHeight)
+            rowFrame:Show()
+            if data.exceptions then
+                rowFrame.className:SetText(L["Exceptions"])
+                rowFrame.className:SetTextColor(unpack(COLOR_ACCENT))
+                rowFrame.buffIcon:Hide()
+                rowFrame.buffName:SetText("")
+            else
+                rowFrame.className:SetText(PLAN_LABELS[data.class] or data.class)
+                SetClassColor(rowFrame.className, data.class)
+                rowFrame.buffIcon:SetTexture(BLESSINGS[data.id].icon)
+                rowFrame.buffIcon:Show()
+                rowFrame.buffName:SetText(BLESSINGS[data.id].label)
+            end
+
+            for position, info in ipairs(data.cells) do
+                n = n + 1
+                local cell = part.cells[n]
+                if not cell then
+                    break
+                end
+                local style = CELL_STYLE[info.state]
+                local column = (position - 1) % perLine
+                local line = math.floor((position - 1) / perLine)
+                cell:SetWidth(size.width)
+                cell:SetHeight(size.height)
+                cell:ClearAllPoints()
+                cell:SetPoint("TOPLEFT", part, "TOPLEFT",
+                    6 + cellsLeft + column * (size.width + CELL_GAP),
+                    -(y + CELL_GAP + line * (size.height + CELL_GAP)))
+                cell:SetBackdropColor(unpack(style.bg))
+                cell:SetBackdropBorderColor(unpack(style.border))
+
+                cell.name:SetWidth(size.width - (info.exception and 22 or 8))
+                cell.name:SetHeight(12)
+                cell.name:SetText(tostring(info.player.name))
+                SetClassColor(cell.name, info.player.fileName)
+                cell.name:SetAlpha(style.dim and 0.6 or 1)
+
+                local statusText
+                if info.state == "ok" then
+                    statusText = info.expiry > 0 and FormatTime(info.expiry) or L["Covered"]
+                    local remaining = info.expiry > 0 and (info.expiry - GetTime()) or 9999
+                    if remaining <= 60 then
+                        cell.status:SetTextColor(1, 0.45, 0.35)
+                    elseif remaining <= 300 then
+                        cell.status:SetTextColor(0.95, 0.75, 0.35)
+                    else
+                        cell.status:SetTextColor(unpack(style.text))
+                    end
+                else
+                    statusText = style.label
+                    cell.status:SetTextColor(unpack(style.text))
+                end
+                cell.status:SetWidth(size.width - 8)
+                cell.status:SetHeight(12)
+                cell.status:SetText(statusText)
+
+                if info.exception then
+                    cell.icon:SetTexture(BLESSINGS[info.id].icon)
+                    cell.icon:Show()
+                else
+                    cell.icon:Hide()
+                end
+
+                local leftName = info.left and GetSpellInfo(info.left) or nil
+                local rightName = info.right and GetSpellInfo(info.right) or nil
+                cell.tipLines = CellTooltipLines(info, leftName, rightName)
+                cell:Show()
+
+                local button = part.cellButtons[n]
+                button.tipLines = cell.tipLines
+                if not combat then
+                    if leftName then
+                        button:SetAttribute("unit", info.player.unit)
+                        button:SetAttribute("type1", "spell")
+                        button:SetAttribute("spell1", leftName)
+                        button:SetAttribute("type2", "spell")
+                        button:SetAttribute("spell2", rightName or leftName)
+                        button.leftKey, button.rightKey = info.leftKey, info.rightKey
+                        button.active = true
+                    else
+                        button:SetAttribute("unit", nil)
+                        button:SetAttribute("spell1", nil)
+                        button:SetAttribute("spell2", nil)
+                        button.leftKey, button.rightKey = nil, nil
+                    end
+                end
+            end
+            y = y + rowHeight
+        end
+        return y - startY
+    end
+
+    -- Puts each secure button over its cell. Only outside combat: a secure frame can't be
+    -- moved or shown then (and castHost hides them all anyway).
+    local cellsNeedLayout = false
+    function Grid.Position()
+        if InCombatLockdown() then
+            return
+        end
+        local visible = UI.activeTab == 1 and part:IsShown() and main:IsShown()
+        local missing = false
+        for index, button in ipairs(part.cellButtons) do
+            local cell = part.cells[index]
+            if visible and button.active and cell:IsShown() then
+                local left, top = cell:GetLeft(), cell:GetTop()
+                if left and top then
+                    button:ClearAllPoints()
+                    button:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+                    button:SetWidth(cell:GetWidth())
+                    button:SetHeight(cell:GetHeight())
+                    button:Show()
+                else
+                    button:Hide()
+                    missing = true
+                end
+            else
+                button:Hide()
+            end
+        end
+        if missing and not cellsNeedLayout then
+            -- The page was only just shown, so the cells have no screen position yet: retry next frame.
+            cellsNeedLayout = true
+            AfterFrame(function()
+                cellsNeedLayout = false
+                Grid.Position()
+            end)
+        end
+    end
+
+    function Grid.HideButtons()
+        if InCombatLockdown() then
+            return
+        end
+        for _, button in ipairs(part.cellButtons) do
+            button:Hide()
+        end
+    end
+    BuffBlessUI.positionCast = function()
+        PositionPartCast()
+        Grid.Position()
+    end
+    BuffBlessUI.hideCellButtons = Grid.HideButtons
+
     local STATUS_COLORS = {
         ready = { 0.4, 0.75, 0.4 },
         casting = { 0.85, 0.65, 0.2 },
@@ -697,6 +997,7 @@ local function BuildPartPage()
         if not main:IsShown() or UI.activeTab ~= 1 or not part:IsShown() then
             if not InCombatLockdown() then
                 part.cast:Hide()
+                Grid.HideButtons()
             end
             return
         end
@@ -718,9 +1019,6 @@ local function BuildPartPage()
         end
 
         part.primary:Hide()
-        for _, row in ipairs(part.rows) do
-            row:Hide()
-        end
         local castWasShown = part.cast:IsShown()
         part.castWasShown = castWasShown
         if not InCombatLockdown() then
@@ -808,17 +1106,7 @@ local function BuildPartPage()
             return ea < eb
         end)
 
-        local entries = {}
         local allCovered = (#actionable == 0 and #allEntries > 0)
-        if allCovered then
-            entries = allEntries
-        else
-            for _, task in ipairs(allEntries) do
-                if not (primaryTask and not primaryTask.normal and task.class == primaryTask.class) then
-                    entries[#entries + 1] = task
-                end
-            end
-        end
 
         local coveredPlayers = 0
         local totalPlayers = 0
@@ -827,124 +1115,37 @@ local function BuildPartPage()
             totalPlayers = totalPlayers + task.total
         end
 
-        for _, row in ipairs(part.coverageRows) do
-            row:Hide()
-        end
-
-        for index, task in ipairs(entries) do
-            local row = part.coverageRows[index]
-            if row then
-                row:Show()
-                local id = task.id
-                local class = task.class
-                local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-                row.className:SetText(PLAN_LABELS[class] or class)
-                if color then
-                    row.className:SetTextColor(color.r, color.g, color.b)
-                else
-                    row.className:SetTextColor(0.95, 0.86, 0.6)
-                end
-
-                row.buffIcon:SetTexture(BLESSINGS[id].icon)
-                row.buffName:SetText(BLESSINGS[id].label)
-                row.count:SetText(string.format("%d/%d", task.count, task.total))
-                local fraction = task.total > 0 and (task.count / task.total) or 0
-                row.barFill:SetWidth(math.max(1, COVERAGE_BAR_WIDTH * math.min(1, fraction)))
-                if task.covered then
-                    row.barFill:SetTexture(0.3, 0.8, 0.35, 1)
-                elseif task.count == 0 or not task.castable then
-                    row.barFill:SetTexture(0.8, 0.35, 0.3, 1)
-                else
-                    row.barFill:SetTexture(0.9, 0.7, 0.25, 1)
-                end
-
-                local lines = {
-                    { text = (PLAN_LABELS[class] or class) .. " · " .. BLESSINGS[id].label, r = 1, g = 0.9, b = 0.7 },
-                }
-
-                if task.covered then
-                    local timeText = task.minExpiry > 0 and FormatTime(task.minExpiry) or L["Covered"]
-                    row.status:SetText(timeText)
-                    local remaining = task.minExpiry > 0 and (task.minExpiry - GetTime()) or 9999
-                    if remaining <= 60 then
-                        row.status:SetTextColor(1, 0.45, 0.35)
-                    elseif remaining <= 300 then
-                        row.status:SetTextColor(0.95, 0.75, 0.35)
-                    else
-                        row.status:SetTextColor(0.65, 0.9, 0.65)
-                    end
-                    lines[#lines + 1] = { text = string.format(L["Covered %d/%d"], task.count, task.total), r = 0.65, g = 0.9, b = 0.65 }
-                    if (task.coveredNames or {})[1] then
-                        lines[#lines + 1] = { text = string.format(L["With buff: %s"], ListNames(task.coveredNames)), r = 0.65, g = 0.85, b = 0.65 }
-                    end
-                elseif task.castable then
-                    row.status:SetText(string.format(L["Missing %d"], task.missing))
-                    row.status:SetTextColor(1, 0.75, 0.35)
-                    lines[#lines + 1] = { text = string.format(L["%d missing"], task.missing), r = 1, g = 0.75, b = 0.35 }
-                else
-                    row.status:SetText(L["Blocked"])
-                    row.status:SetTextColor(0.85, 0.55, 0.5)
-                    lines[#lines + 1] = { text = task.reason or L["No target"], r = 0.85, g = 0.55, b = 0.5 }
-                end
-
-                if (task.outNames or {})[1] then
-                    lines[#lines + 1] = { text = string.format(L["Out of range: %s"], ListNames(task.outNames)), r = 0.85, g = 0.7, b = 0.55 }
-                end
-                if (task.deadNames or {})[1] then
-                    lines[#lines + 1] = { text = string.format(L["Dead: %s"], ListNames(task.deadNames)), r = 0.85, g = 0.55, b = 0.5 }
-                end
-                if (task.offlineNames or {})[1] then
-                    lines[#lines + 1] = { text = string.format(L["Offline: %s"], ListNames(task.offlineNames)), r = 0.7, g = 0.7, b = 0.7 }
-                end
-                if (task.minorNames or {})[1] then
-                    lines[#lines + 1] = { text = string.format(L["With minor: %s"], ListNames(task.minorNames)), r = 0.85, g = 0.7, b = 0.45 }
-                end
-
-                row.tooltipLines = lines
-            end
-        end
-
-        if totalPlayers > 0 then
+        -- The monitor grid sits under the "next" card (when there is one) and above the footer.
+        local showCard = (allCovered or primaryTask) and true or false
+        local gridRows, compact = Grid.Build(scan, symbols)
+        local headerY = showCard and (CARD_HEIGHT + 14) or 8
+        local rowsTop = headerY + 20
+        local gridHeight = 0
+        if #gridRows > 0 then
+            gridHeight = Grid.Render(gridRows, compact, rowsTop)
+            part.coverageHeader:ClearAllPoints()
+            part.coverageHeader:SetPoint("TOPLEFT", 10, -headerY)
+            part.coverageCount:ClearAllPoints()
+            part.coverageCount:SetPoint("TOPRIGHT", -10, -headerY)
+            part.coverageHeader:Show()
+            part.coverageCount:Show()
             part.coverageCount:SetText(string.format(L["%d of %d players"], coveredPlayers, totalPlayers))
         else
-            part.coverageCount:SetText("")
+            Grid.Render(gridRows, compact, rowsTop) -- hides whatever was drawn before
+            part.coverageHeader:Hide()
+            part.coverageCount:Hide()
         end
 
-        local contentBottom = (allCovered or primaryTask) and 100 or 40
-        local headerY = contentBottom + 16
-        local rowsTop = (not allCovered and #allEntries > 0) and (headerY + 22) or (contentBottom + 16)
-        local pageHeight = rowsTop + #entries * 24 + 58
+        local pageHeight = rowsTop + gridHeight + 40
         if pageHeight < 260 then
             pageHeight = 260
         end
-
         part:SetHeight(pageHeight)
         part.pageHeight = pageHeight
-        part.coverageHeader:ClearAllPoints()
-        part.coverageHeader:SetPoint("TOPLEFT", 10, -headerY)
-        part.coverageCount:ClearAllPoints()
-        part.coverageCount:SetPoint("TOPRIGHT", -10, -headerY)
-        part.coverageDivider:ClearAllPoints()
-        part.coverageDivider:SetPoint("TOPLEFT", 12, -(headerY - 10))
-        part.coverageDivider:SetPoint("TOPRIGHT", -12, -(headerY - 10))
-        if not allCovered and #entries > 0 then
-            part.coverageHeader:Show()
-            part.coverageCount:Show()
-            part.coverageDivider:Show()
-        else
-            part.coverageHeader:Hide()
-            part.coverageCount:Hide()
-            part.coverageDivider:Hide()
+        if pageHeight ~= part.shownHeight then
+            part.shownHeight = pageHeight
+            main:SetHeight(pageHeight + UI.CHROME)
         end
-
-        for index, row in ipairs(part.coverageRows) do
-            if index <= #entries then
-                row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", 6, -(rowsTop + (index - 1) * 24))
-            end
-        end
-
-
 
         if #actionable == 0 then
             if allCovered then
@@ -1152,6 +1353,8 @@ local function BuildPartPage()
             part.covered:SetText("")
         end
 
+        Grid.Position()
+
         if not IsPlayerPaladin() then
             part.combat:SetText(L["View only"])
             part.combat:SetTextColor(0.7, 0.7, 0.65)
@@ -1247,6 +1450,22 @@ local function BuildPartPage()
     end
     part.cast:HookScript("PostClick", OnCastClicked)
     BuffBlessUI.onCastClicked = OnCastClicked
+
+    -- A click on a player's cell marks what it cast as "in progress" (the whole class for a
+    -- greater blessing, just that player for a minor one) so the grid and the card move on.
+    local function OnCellClicked(button, mouse)
+        local key = (mouse == "RightButton") and button.rightKey or button.leftKey
+        if key then
+            pendingUntil[key] = GetTime() + PENDING_SECONDS
+        end
+        BuffBlessScanCache = nil
+        UpdatePart()
+        RefreshCastAttributes()
+    end
+    for _, button in ipairs(part.cellButtons) do
+        button:HookScript("PostClick", OnCellClicked)
+    end
+    BuffBlessUI.onCellClicked = OnCellClicked
 
     local castAttrTicker = CreateFrame("Frame")
     local castAttrElapsed = 0

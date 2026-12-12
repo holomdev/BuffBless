@@ -10,7 +10,7 @@ BuffBless es un addon para **WoW 3.3.5a** que te dice qué bendición dar, a qui
 
 ## Instalación
 
-[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.37.1/BuffBless-0.37.1.zip)
+[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.38.0/BuffBless-0.38.0.zip)
 
 1. Descargá el addon.
 2. Copiá la carpeta **BuffBless** a:
@@ -72,16 +72,19 @@ Podés usar **A todas** para asignar la misma a todas las clases, o **Excepcione
 
 En **Buffear** ves:
 
-- la próxima bendición que tenés que dar;
-- cuántos jugadores les falta;
-- quiénes están fuera de rango, muertos o desconectados;
-- el estado de las demás clases.
+- la próxima bendición sugerida, arriba;
+- un **panel de monitores**: una fila por clase y una celda por jugador, con su estado (falta, cubierto con el tiempo que le queda, muerto, desconectado o fuera de rango);
+- las **excepciones** en una fila aparte.
 
 ![Buffear mostrando la próxima bendición y la cobertura](docs/buffear.png)
 
-*La tarjeta de arriba es la próxima acción; abajo, lo que falta por clase.*
+*La tarjeta de arriba es la próxima acción sugerida; abajo, un monitor con cada jugador.*
 
-El botón **Castear** usa la bendición mayor. Si te queda poca o ninguna **Símbolo de Reyes**, el addon te avisa.
+**Vos elegís a quién bendecir y en qué orden:** hacé **click izquierdo** en la celda de un jugador para darle la bendición mayor (cubre a toda su clase) y **click derecho** para la menor de 10 minutos, solo a esa persona. Las celdas de muertos y desconectados se ven apagadas y no hacen nada; la de un jugador fuera de rango te deja intentarlo. Pasá el mouse por una celda para ver el detalle.
+
+El botón **Castear** de la tarjeta sigue ahí para cuando preferís que el addon elija solo. Si te queda poca o ninguna **Símbolo de Reyes**, el addon te avisa.
+
+Las celdas lanzan hechizos y el juego no deja que un addon lo haga en combate: durante el combate se apagan, y podés seguir usando la tecla asignada a **Castear**.
 
 También podés asignarle una tecla desde **Key Bindings → BuffBless**.
 

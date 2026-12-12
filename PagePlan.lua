@@ -8,8 +8,10 @@ local BLESSINGS = NS.BLESSINGS
 local BUFF_ORDER = NS.BUFF_ORDER
 local BroadcastPlan = NS.BroadcastPlan
 local CLASS_ORDER = NS.CLASS_ORDER
+local COLOR_BUTTON_BORDER = NS.COLOR_BUTTON_BORDER
 local COLOR_GOLD = NS.COLOR_GOLD
 local GetScan = NS.GetScan
+local MakeButton = NS.MakeButton
 local MakeCell = NS.MakeCell
 local NewPage = NS.NewPage
 local PLAN_LABELS = NS.PLAN_LABELS
@@ -35,11 +37,8 @@ local function BuildPlanPage()
     local UpdatePlan
     for index, id in ipairs(BUFF_ORDER) do
         local buffId = id
-        local button = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
-        button:SetWidth(82)
-        button:SetHeight(22)
-        button:SetPoint("TOPLEFT", 70 + (index - 1) * 86, -24)
-        button:SetText(BLESSINGS[buffId].label)
+        local button = MakeButton(plan, BLESSINGS[buffId].label, 82, 22)
+        button:SetPoint("TOPLEFT", 78 + (index - 1) * 86, -24)
         button:SetScript("OnClick", function()
             for _, class in ipairs(CLASS_ORDER) do
                 BuffBlessCharDB.assign[class] = buffId
@@ -117,11 +116,8 @@ local function BuildPlanPage()
         plan.rows[class] = row
     end
 
-    plan.lastButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
-    plan.lastButton:SetWidth(150)
-    plan.lastButton:SetHeight(24)
+    plan.lastButton = MakeButton(plan, L["Use last plan"], 150, 24)
     plan.lastButton:SetPoint("BOTTOMLEFT", 10, 8)
-    plan.lastButton:SetText(L["Use last plan"])
     plan.lastButton:SetScript("OnClick", function()
         BuffBlessCharDB.assign = {}
         for class, value in pairs(BuffBlessCharDB.prevMine or {}) do
@@ -131,16 +127,8 @@ local function BuildPlanPage()
         UpdatePlan()
     end)
 
-    plan.doneButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
-    plan.doneButton:SetWidth(120)
-    plan.doneButton:SetHeight(28)
-    plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 6)
-    plan.doneButton:SetText(L["Done"])
-    plan.doneButton:SetBackdropColor(0.2, 0.16, 0.06, 1)
-    plan.doneButton:SetBackdropBorderColor(unpack(COLOR_GOLD))
-    if plan.doneButton:GetFontString() then
-        plan.doneButton:GetFontString():SetTextColor(0.95, 0.82, 0.45)
-    end
+    plan.doneButton = MakeButton(plan, L["Done"], 120, 26, true)
+    plan.doneButton:SetPoint("BOTTOMRIGHT", -10, 7)
     plan.doneButton:SetScript("OnClick", function()
         UI.SelectTab(1)
     end)
@@ -148,7 +136,7 @@ local function BuildPlanPage()
     local normalPanel = CreateFrame("Frame", nil, plan)
     normalPanel:SetAllPoints(plan)
     normalPanel:SetFrameLevel(plan:GetFrameLevel() + 5)
-    ApplyBox(normalPanel, 16, 12, 4, { 0.05, 0.05, 0.06, 0.97 }, { 0.4, 0.35, 0.2, 1 })
+    ApplyBox(normalPanel, { 0.063, 0.063, 0.082, 0.98 }, { 0.23, 0.23, 0.28, 1 })
     normalPanel:Hide()
     plan.normalPanel = normalPanel
 
@@ -237,31 +225,22 @@ local function BuildPlanPage()
     end
     normalPanel.Update = UpdateNormalPanel
 
-    normalPanel.backButton = CreateFrame("Button", nil, normalPanel, "OptionsButtonTemplate")
-    normalPanel.backButton:SetWidth(100)
-    normalPanel.backButton:SetHeight(24)
+    normalPanel.backButton = MakeButton(normalPanel, L["Back"], 100, 24)
     normalPanel.backButton:SetPoint("BOTTOMRIGHT", -10, 8)
-    normalPanel.backButton:SetText(L["Back"])
     normalPanel.backButton:SetScript("OnClick", function()
         normalPanel:Hide()
     end)
 
-    normalPanel.clearButton = CreateFrame("Button", nil, normalPanel, "OptionsButtonTemplate")
-    normalPanel.clearButton:SetWidth(100)
-    normalPanel.clearButton:SetHeight(24)
+    normalPanel.clearButton = MakeButton(normalPanel, L["Clear"], 100, 24)
     normalPanel.clearButton:SetPoint("BOTTOMLEFT", 10, 8)
-    normalPanel.clearButton:SetText(L["Clear"])
     normalPanel.clearButton:SetScript("OnClick", function()
         BuffBlessCharDB.normal = {}
         BroadcastPlan(true)
         UpdateNormalPanel()
     end)
 
-    plan.normalButton = CreateFrame("Button", nil, plan, "OptionsButtonTemplate")
-    plan.normalButton:SetWidth(120)
-    plan.normalButton:SetHeight(24)
+    plan.normalButton = MakeButton(plan, L["Exceptions"], 120, 24)
     plan.normalButton:SetPoint("BOTTOM", 0, 8)
-    plan.normalButton:SetText(L["Exceptions"])
     plan.normalButton:SetScript("OnClick", function()
         normalPanel:Show()
         UpdateNormalPanel()
@@ -298,13 +277,14 @@ local function BuildPlanPage()
         for _, id in ipairs(BUFF_ORDER) do
             local button = plan.allButtons[id]
             local isLast = (plan.lastAllId == id)
-            button:SetBackdropBorderColor(isLast and 0.85 or 0.3, isLast and 0.65 or 0.3, isLast and 0.2 or 0.35, 1)
+            button.borderColor = isLast and COLOR_GOLD or COLOR_BUTTON_BORDER
+            button:SetBackdropBorderColor(unpack(button.borderColor))
             local font = button:GetFontString()
             if font then
                 if isLast then
                     font:SetTextColor(0.95, 0.82, 0.45)
                 else
-                    font:SetTextColor(0.95, 0.85, 0.6)
+                    font:SetTextColor(1, 1, 1)
                 end
             end
         end
