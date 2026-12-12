@@ -1,21 +1,20 @@
 # Changelog
 
+## 0.41.2 - 2026-12-11
+
+**Se retira el cambio de la 0.41.0 (celdas en combate): impedía cerrar la ventana en combate.**
+
+- La 0.41.0 hacía que cada celda fuera un botón seguro colgado de la propia ventana. El juego protege toda ventana que contiene (o a la que está anclado) un botón seguro, y entonces **no deja cerrarla ni abrirla en combate**. A un tanque con la ventana abierta le empezó el combate y no pudo cerrarla.
+- Vuelve el funcionamiento de la 0.41.1: los botones de las celdas viven en su host seguro aparte, no dependen de la ventana, y **las celdas se apagan en combate** (la tecla asignada a Siguiente sigue funcionando). Poder cerrar y abrir la ventana en combate pesa más que bendecir desde las celdas durante el encuentro.
+- Queda pendiente una forma de bendecir en combate sin tocar la ventana.
+
+
 ## 0.41.1 - 2026-12-11
 
 Para quien no es paladín (a partir de una captura en una banda de 25, jugando de druida):
 
 - **El aviso "Solo consulta" ya no tapa el texto de la tarjeta.** Salía encima de "N jugadores sin bendición" y lo cortaba.
 - **La tarjeta ya no pide "elegir a quién bendecir"** si no puedes bendecir: dice **"Cobertura del grupo"** y cuántos jugadores no tienen bendición. Tampoco aparece "Click en un jugador para castear" sobre la lista. "Solo consulta" queda una sola vez, abajo.
-
-## 0.41.0 - 2026-12-11
-
-**Las celdas ahora funcionan en combate.** Antes se apagaban al entrar en combate y la ventana no dejaba bendecir a nadie, aunque el estado se viera bien (pasaba, por ejemplo, al llegar a una mazmorra donde el grupo ya estaba peleando).
-
-- **Cada celda es ahora el propio botón.** Antes había un botón invisible encima de cada celda, colgado de un marco que el juego esconde al empezar el combate. Ahora la celda cuelga de la página: se esconde sola al cerrar la ventana, pero no desaparece por entrar en combate.
-- **En combate solo se repintan estados.** El juego no permite en combate mostrar, mover ni cambiar a quién apunta un botón, así que la lista queda como estaba y se actualizan los colores, el "Muerto", el rango y los tiempos. Si el grupo cambia a media pelea, abajo dice **"En combate · la lista se actualiza al salir"** y se rehace al terminar.
-- **Muertos y desconectados conservan su botón.** Al no poder cambiarlo en combate, si alguien revive o vuelve a media pelea ya se le puede bendecir. Un click sobre alguien muerto simplemente lo rechaza el juego.
-- **La lista queda lista con la ventana cerrada.** Mientras no estás en combate, se mantiene preparada aunque la ventana esté cerrada o en otra pestaña, para poder abrirla en pleno encuentro y usarla.
-- **Siguiente (arriba) sigue apagado en combate;** la tecla asignada funciona como antes.
 
 ## 0.40.0 - 2026-12-11
 

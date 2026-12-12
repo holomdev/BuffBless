@@ -10,7 +10,7 @@ BuffBless es un addon para **WoW 3.3.5a** que te dice qué bendición dar, a qui
 
 ## Instalación
 
-[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.41.1/BuffBless-0.41.1.zip)
+[Descargar ZIP listo para instalar](https://github.com/holomdev/BuffBless/releases/download/v0.41.2/BuffBless-0.41.2.zip)
 
 1. Descargá el addon.
 2. Copiá la carpeta **BuffBless** a:
@@ -84,7 +84,7 @@ En **Buffear** ves:
 
 El botón **Siguiente** de la tarjeta sigue ahí para cuando preferís que el addon elija solo. Si te queda poca o ninguna **Símbolo de Reyes**, el addon te avisa.
 
-Las celdas **funcionan en combate**: podés abrir la ventana en medio de un encuentro y bendecir a quien quieras. Lo único que el juego no deja hacer en combate es cambiar a quién apunta cada celda, así que la lista queda como estaba al empezar y solo se repintan los estados (muerto, rango, tiempo). Si el grupo cambia durante el combate, abajo dice que la lista se actualiza al salir. El botón **Siguiente** sí se apaga en combate; la tecla asignada sigue sirviendo.
+Las celdas lanzan hechizos y el juego no deja que un addon lo haga en combate: durante el combate se apagan, y podés seguir usando la tecla asignada a **Siguiente**.
 
 También podés asignarle una tecla desde **Key Bindings → BuffBless**.
 
