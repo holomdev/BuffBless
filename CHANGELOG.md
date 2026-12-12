@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.1 - 2026-12-11
+
+Ajuste de la tarjeta de arriba de Buffear, a partir de una captura de la 0.38.0:
+
+- **La tarjeta ahora dice "Elige a quién bendecir"** y cuántos jugadores siguen sin bendición, en lugar del texto de "próxima bendición" de antes. Es la parte sencilla del diseño: la tarjeta te invita a elegir y las celdas de abajo son donde lo hacés.
+- **El botón Castear pasa a llamarse "Siguiente"**, porque eso es lo que hace: sugerir y lanzar el próximo paso cuando no querés decidir. Su tooltip dice qué hechizo lanza y a quién. La tecla asignada funciona igual.
+- **Se quitó la etiqueta verde "Listo".** Las etiquetas de estado solo aparecen cuando hay algo que avisar (sin Símbolo, sin maná, lanzando, no se puede).
+
 ## 0.38.0 - 2026-12-11
 
 Rediseño de la ventana: más sencilla, y con el control de a quién bendecir en tus manos.

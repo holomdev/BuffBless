@@ -1629,16 +1629,16 @@ local function readFile(path)
 end
 
 local origLocale = MOCK_LOCALE
-for _, case in ipairs({ { "enUS", "Kings", "Warrior", "Cast" }, { "deDE", "Kings", "Warrior", "Cast" },
-                        { "esES", "Reyes", "Guerrero", "Castear" }, { "esMX", "Reyes", "Guerrero", "Castear" } }) do
+for _, case in ipairs({ { "enUS", "Kings", "Warrior", "Next" }, { "deDE", "Kings", "Warrior", "Next" },
+                        { "esES", "Reyes", "Guerrero", "Siguiente" }, { "esMX", "Reyes", "Guerrero", "Siguiente" } }) do
     MOCK_LOCALE = case[1]
     BuffBlessUIError = nil
     local okL = loadAddon()
     local Lk = BuffBless.L
     check13(BuffBlessUIError == nil, case[1] .. ": the window builds without errors", case[1] .. ": window build failed: " .. tostring(BuffBlessUIError))
-    check13(okL and Lk["Kings"] == case[2] and Lk["Warrior"] == case[3] and Lk["Cast"] == case[4],
+    check13(okL and Lk["Kings"] == case[2] and Lk["Warrior"] == case[3] and Lk["Next"] == case[4],
             case[1] .. ": strings resolve to " .. case[2] .. "/" .. case[3] .. "/" .. case[4],
-            case[1] .. ": wrong strings: " .. tostring(Lk["Kings"]) .. "/" .. tostring(Lk["Warrior"]) .. "/" .. tostring(Lk["Cast"]))
+            case[1] .. ": wrong strings: " .. tostring(Lk["Kings"]) .. "/" .. tostring(Lk["Warrior"]) .. "/" .. tostring(Lk["Next"]))
     check13(BuffBless.BLESSINGS[3].label == case[2] and BuffBless.PLAN_LABELS.WARRIOR == case[3],
             case[1] .. ": blessing and class labels follow the language", case[1] .. ": labels not localized")
     check13(Lk["a key nobody translated"] == "a key nobody translated", case[1] .. ": a missing key falls back to its English text", "missing key did not fall back")
@@ -2049,13 +2049,13 @@ local function dim() return BuffBlessPartCast._shown and BuffBlessPartCast._attr
 flMana = nil
 flReset(plan5, 30)
 fl.update()
-check16(pillText() == TL["Ready"] and BuffBlessPartCast._shown and BuffBlessPartCast._alpha == 1, "a castable task shows a 'Ready' pill and an armed button", "ready state: pill=" .. tostring(pillText()) .. " shown=" .. tostring(BuffBlessPartCast._shown))
-check16(string.find(flPart.primary.detail._text or "", "Raider", 1, true), "the detail line keeps the target", "detail: " .. tostring(flPart.primary.detail._text))
+check16(not flPart.primary.status._shown and BuffBlessPartCast._shown and BuffBlessPartCast._alpha == 1, "a castable task needs no pill: just an armed 'Next' button", "ready state: pill shown=" .. tostring(flPart.primary.status._shown) .. " button shown=" .. tostring(BuffBlessPartCast._shown))
+check16(flPart.primary.title._text == TL["Choose who to bless"] and string.find(flPart.primary.detail._text or "", "pick one", 1, true), "the card asks you to choose and counts who is missing", "card: " .. tostring(flPart.primary.title._text) .. " / " .. tostring(flPart.primary.detail._text))
 
 flReset({ WARRIOR = 3 }, 30)
 flPress(false); fl.update()
 check16(pillText() == TL["Casting..."] and dim(), "while casting: gold pill, button still on screen but dimmed", "casting state: pill=" .. tostring(pillText()) .. " dim=" .. tostring(dim()))
-check16(BuffBlessPartCast.label._text == TL["Cast"], "the dimmed button keeps its 'Cast' label", "label: " .. tostring(BuffBlessPartCast.label._text))
+check16(BuffBlessPartCast.label._text == TL["Next"], "the dimmed button keeps its 'Cast' label", "label: " .. tostring(BuffBlessPartCast.label._text))
 
 flReset({ WARRIOR = 3, MAGE = 2, PRIEST = 3 }, 0)
 fl.update()
@@ -2114,7 +2114,7 @@ check16(string.find(flPart.symbolText._text or "", "30", 1, true) or string.find
 flMana = nil
 flReset(plan5, 30)
 fl.update()
-check16(flPart.primary.status.icon._shown and string.find(flPart.primary.status.icon._texture or "", "ReadyCheck-Ready", 1, true), "the 'Ready' pill carries a check mark", "ready icon: " .. tostring(flPart.primary.status.icon._texture))
+check16(not flPart.primary.status._shown, "a ready task shows no pill, so no check mark either", "ready pill shown")
 flMana = 100
 fl.update()
 check16(flPart.primary.status.icon._shown and string.find(flPart.primary.status.icon._texture or "", "ReadyCheck-NotReady", 1, true), "a blocked pill (no mana) carries a cross", "blocked icon: " .. tostring(flPart.primary.status.icon._texture))

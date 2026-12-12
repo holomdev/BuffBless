@@ -104,7 +104,7 @@ local function BuildPartPage()
     part.cast:SetAttribute("type", "spell")
     part.cast.label = part.cast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     part.cast.label:SetPoint("CENTER")
-    part.cast.label:SetText(L["Cast"])
+    part.cast.label:SetText(L["Next"])
     part.cast:SetScript("OnEnter", function(self)
         if self.spellName then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1261,11 +1261,11 @@ local function BuildPartPage()
                         part.cast.unitName = primary.candidate.name
                         local bindingKey = GetBindingKey and GetBindingKey("CLICK BuffBlessPartCast:LeftButton") or nil
                         if castMenor then
-                            part.cast.label:SetText(L["Cast minor"])
+                            part.cast.label:SetText(L["Next (minor)"])
                         elseif bindingKey then
-                            part.cast.label:SetText(string.format(L["Cast · %s"], bindingKey))
+                            part.cast.label:SetText(string.format(L["Next · %s"], bindingKey))
                         else
-                            part.cast.label:SetText(L["Cast"])
+                            part.cast.label:SetText(L["Next"])
                         end
                         part.cast.label:SetTextColor(1, 0.82, 0)
                         part.cast:SetAlpha(1)
@@ -1274,7 +1274,7 @@ local function BuildPartPage()
                             SetStatus("warn", L["No Symbol · minor blessing"])
                         else
                             part.cast:SetBackdropBorderColor(unpack(COLOR_GOLD))
-                            SetStatus("ready", L["Ready"])
+                            SetStatus(nil) -- ready needs no pill: the card already asks you to pick
                         end
                         part.castWanted = true
                         if castWasShown then
@@ -1303,14 +1303,14 @@ local function BuildPartPage()
                         end
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                         part.primary.icon:SetAlpha(0.55)
-                        ShowIdleCast(L["Cast"])
+                        ShowIdleCast(L["Next"])
                     else
                         SetStatus("bad", string.format(L["You don't know %s greater or minor."], BLESSINGS[primary.id].label))
                         part.primary.detail:SetText(TaskSummary(primary))
                         part.primary.detail:SetTextColor(0.85, 0.7, 0.65)
                         part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                         part.primary.icon:SetAlpha(0.55)
-                        ShowIdleCast(L["Cast"])
+                        ShowIdleCast(L["Next"])
                     end
                 end
             elseif primary.pending then
@@ -1319,14 +1319,14 @@ local function BuildPartPage()
                 part.primary.detail:SetTextColor(0.95, 0.8, 0.55)
                 part.primary:SetBackdropBorderColor(unpack(COLOR_GOLD))
                 part.primary.icon:SetAlpha(1)
-                ShowIdleCast(L["Cast"])
+                ShowIdleCast(L["Next"])
             elseif primary.noMana then
                 SetStatus("bad", primary.reason)
                 part.primary.detail:SetText(TaskSummary(primary))
                 part.primary.detail:SetTextColor(0.9, 0.75, 0.65)
                 part.primary:SetBackdropBorderColor(0.55, 0.3, 0.2, 1)
                 part.primary.icon:SetAlpha(0.55)
-                ShowIdleCast(L["Cast"])
+                ShowIdleCast(L["Next"])
             else
                 local blocked = primary.reason or L["no target"]
                 if (primary.out or 0) >= (primary.missing or 0) and (primary.outNames or {})[1] then
@@ -1343,8 +1343,18 @@ local function BuildPartPage()
                 part.primary.detail:SetTextColor(0.8, 0.68, 0.62)
                 part.primary:SetBackdropBorderColor(0.5, 0.25, 0.22, 1)
                 part.primary.icon:SetAlpha(0.45)
-                ShowIdleCast(L["Cast"])
+                ShowIdleCast(L["Next"])
             end
+
+            -- The card asks you to choose; the grid below is where you do it. The button
+            -- only suggests the next step (its tooltip names the spell and the target).
+            local missingPlayers = 0
+            for _, task in ipairs(actionable) do
+                missingPlayers = missingPlayers + (task.missing or 0)
+            end
+            part.primary.title:SetText(L["Choose who to bless"])
+            part.primary.detail:SetText(string.format(Plural(missingPlayers, "%d player without a blessing · pick one", "%d players without a blessing · pick one"), missingPlayers))
+            part.primary.time:SetText("")
 
             if not IsPlayerPaladin() then
                 SetStatus("idle", L["View only"])
