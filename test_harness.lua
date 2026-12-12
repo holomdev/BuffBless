@@ -2330,11 +2330,22 @@ flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
 fl.update()
 check16(shownCells() == 8 and flPart.combat._text == TL["Out of combat"], "out of combat the grid is rebuilt for the current group", "cells=" .. shownCells() .. " footer=" .. tostring(flPart.combat._text))
 
--- closing the window or leaving the tab hides every cell button
+-- closing the window on Buffear leaves the cell buttons shown (castHost hides them in bulk), so a
+-- window opened during combat through the secure toggle comes up with buttons to click
+local shownBefore = 0
+for _, b in ipairs(flPart.cellButtons) do if b._shown then shownBefore = shownBefore + 1 end end
+BuffBless.UI.HideAllCastButtons()
+local shownAfter = 0
+for _, b in ipairs(flPart.cellButtons) do if b._shown then shownAfter = shownAfter + 1 end end
+check16(shownBefore > 0 and shownAfter == shownBefore, "closing on Buffear keeps the cell buttons for a combat reopen", "before=" .. shownBefore .. " after=" .. shownAfter)
+-- leaving the tab does hide them: they would sit over another page
+local savedTab = BuffBless.UI.activeTab
+BuffBless.UI.activeTab = 2
 BuffBless.UI.HideAllCastButtons()
 local anyShown = false
 for _, b in ipairs(flPart.cellButtons) do if b._shown then anyShown = true end end
-check16(not anyShown, "hiding the cast buttons also hides the cell buttons", "a cell button stayed on screen")
+check16(not anyShown, "leaving the tab hides the cell buttons", "a cell button stayed on screen")
+BuffBless.UI.activeTab = savedTab
 BuffBlessUI.updatePart()
 end)()
 

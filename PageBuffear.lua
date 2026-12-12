@@ -918,7 +918,10 @@ local function BuildPartPage()
         if UI.PositionClose then
             UI.PositionClose()
         end
-        local visible = UI.activeTab == 1 and part:IsShown() and main:IsShown()
+        if not main:IsShown() then
+            return -- closed: leave the buttons as they are (castHost hides them) so they can come back in combat
+        end
+        local visible = UI.activeTab == 1 and part:IsShown()
         local missing = false
         for index, button in ipairs(part.cellButtons) do
             local cell = part.cells[index]
@@ -950,6 +953,12 @@ local function BuildPartPage()
 
     function Grid.HideButtons()
         if InCombatLockdown() then
+            return
+        end
+        if UI.activeTab == 1 then
+            -- Closing the window must NOT hide the buttons one by one: castHost already hides them,
+            -- and only secure code can show them again, so a window opened during combat (through
+            -- the secure key or "x" snippet) would come up with no buttons to click.
             return
         end
         for _, button in ipairs(part.cellButtons) do

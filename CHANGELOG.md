@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.42.1 - 2026-12-12 (versión de prueba)
+
+**Las celdas ahora también lanzan si abres la ventana en pleno combate.** En la 0.42.0 solo funcionaban si la ventana ya estaba abierta cuando empezaba el combate: al cerrarla, los botones de las celdas se ocultaban uno por uno, y en combate solo código seguro puede volver a mostrarlos, así que al reabrir quedaban sin botones.
+
+- Al cerrar la ventana en Buffear, los botones de las celdas **ya no se ocultan por separado**: los oculta el host seguro en bloque y los vuelve a mostrar al abrir, también en combate (con la tecla asignada).
+- Al cambiar de pestaña sí se ocultan (si no quedarían sobre otra página).
+- Sigue igual: en combate la ventana no se puede arrastrar.
+
 ## 0.42.0 - 2026-12-11 (versión de prueba)
 
 **Celdas que funcionan en combate, sin perder poder abrir y cerrar la ventana.** Es el segundo intento (el primero, la 0.41.0, se retiró en la 0.41.2). Esta vez las celdas siguen fuera de la ventana, en su host seguro, y es el host el que no se apaga solo en combate. **Es una versión de prueba: depende de reglas del cliente que las pruebas automáticas no pueden comprobar.**
