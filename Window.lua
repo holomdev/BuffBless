@@ -237,6 +237,9 @@ local function FinishWindowMove()
     if not InCombatLockdown() and castHost then
         castHost:Show()
     end
+    if UI.PositionClose then
+        UI.PositionClose()
+    end
     if BuffBlessUI then
         if BuffBlessUI.positionCast then
             AfterFrame(function()
@@ -247,10 +250,18 @@ local function FinishWindowMove()
 end
 
 dragBar:SetScript("OnDragStart", function()
+    if InCombatLockdown() then
+        return -- the secure buttons over the window can't follow it in combat
+    end
     main:StartMoving()
     dragBar:SetScript("OnUpdate", function()
-        if not InCombatLockdown() and BuffBlessUI and BuffBlessUI.positionCast then
-            BuffBlessUI.positionCast()
+        if not InCombatLockdown() then
+            if UI.PositionClose then
+                UI.PositionClose()
+            end
+            if BuffBlessUI and BuffBlessUI.positionCast then
+                BuffBlessUI.positionCast()
+            end
         end
     end)
 end)
@@ -259,6 +270,19 @@ dragBar:SetScript("OnMouseUp", FinishWindowMove)
 
 main:SetScript("OnHide", function()
     main:StopMovingOrSizing()
+    if InCombatLockdown() and castHost and castHost:IsShown() and not UI.closingSecure then
+        -- Only secure code can take the cast buttons away in combat, so an ordinary close (Esc, the
+        -- slash command, the HUD) would leave them floating: put the window back and say how.
+        if NS.Print then
+            NS.Print(L["In combat, close the window with its x or with the BuffBless key"])
+        end
+        AfterFrame(function()
+            if InCombatLockdown() and castHost:IsShown() and not UI.closingSecure and not main:IsShown() then
+                main:Show()
+            end
+        end)
+        return
+    end
     if not InCombatLockdown() then
         if UI.HideAllCastButtons then
             UI.HideAllCastButtons()
@@ -300,8 +324,80 @@ castHost:SetWidth(1)
 castHost:SetHeight(1)
 castHost:SetFrameStrata("DIALOG")
 castHost:EnableMouse(false)
-if RegisterStateDriver then
-    RegisterStateDriver(castHost, "visibility", "[combat] hide; [nocombat] show")
+castHost:Hide()
+
+-- The window itself is an ordinary frame (opens and closes in combat like any other), but the
+-- spell-casting buttons are secure and only secure code can show or hide them in combat. So the
+-- close "x" and a key binding are secure buttons whose snippet toggles castHost; their PostClick
+-- (ordinary code) then opens or closes the window to match.
+local function MakeSecureToggle(name, parent, snippet)
+    local ok, button = pcall(CreateFrame, "Button", name, parent, "SecureHandlerClickTemplate")
+    if not ok or not button then
+        return nil
+    end
+    button:RegisterForClicks("LeftButtonUp")
+    if SecureHandlerSetFrameRef then
+        pcall(SecureHandlerSetFrameRef, button, "host", castHost)
+    end
+    button:SetAttribute("_onclick", snippet)
+    return button
+end
+
+local CLOSE_SNIPPET = [[ local host = self:GetFrameRef("host") or self:GetParent() host:Hide() ]]
+local TOGGLE_SNIPPET = [[ local host = self:GetFrameRef("host") if host:IsShown() then host:Hide() else host:Show() end ]]
+
+UI.secureClose = MakeSecureToggle("BuffBlessSecureClose", castHost, CLOSE_SNIPPET)
+if UI.secureClose then
+    local close = UI.secureClose
+    close:SetWidth(22)
+    close:SetHeight(20)
+    close:SetFrameStrata("DIALOG")
+    close:SetFrameLevel(120)
+    close.font = close:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    close.font:SetPoint("CENTER")
+    close.font:SetTextColor(unpack(COLOR_MUTED))
+    close.font:SetText("x")
+    close:SetScript("OnEnter", function()
+        close.font:SetTextColor(1, 0.45, 0.35)
+    end)
+    close:SetScript("OnLeave", function()
+        close.font:SetTextColor(unpack(COLOR_MUTED))
+    end)
+    close:HookScript("PostClick", function()
+        UI.closingSecure = true
+        main:Hide()
+        UI.closingSecure = false
+    end)
+end
+
+UI.secureToggle = MakeSecureToggle("BuffBlessToggleSecure", UIParent, TOGGLE_SNIPPET)
+if UI.secureToggle then
+    UI.secureToggle:HookScript("PostClick", function()
+        if castHost:IsShown() then
+            if UI.SelectTab then
+                UI.SelectTab(UI.activeTab or 1, true)
+            else
+                main:Show()
+            end
+        else
+            UI.closingSecure = true
+            main:Hide()
+            UI.closingSecure = false
+        end
+    end)
+end
+
+-- The secure "x" sits over the window's own: absolute coordinates, only outside combat.
+function UI.PositionClose()
+    if InCombatLockdown() or not UI.secureClose then
+        return
+    end
+    local right, top = main:GetRight(), main:GetTop()
+    if not right or not top then
+        return
+    end
+    UI.secureClose:ClearAllPoints()
+    UI.secureClose:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right - 6, top - 5)
 end
 
 local afterFrame

@@ -84,7 +84,7 @@ En **Buffear** ves:
 
 El botón **Siguiente** de la tarjeta sigue ahí para cuando preferís que el addon elija solo. Si te queda poca o ninguna **Símbolo de Reyes**, el addon te avisa.
 
-Las celdas lanzan hechizos y el juego no deja que un addon lo haga en combate: durante el combate se apagan, y podés seguir usando la tecla asignada a **Siguiente**.
+**En combate:** si la ventana está abierta cuando empieza, las celdas siguen funcionando y podés bendecir a quien quieras en medio del encuentro. La lista queda fija (el juego no deja moverla ni cambiar a quién apunta cada celda en combate) y solo se repintan los estados; si el grupo cambia, abajo dice que se actualiza al salir. La ventana se cierra con su **x** o con la tecla *Abrir o cerrar la ventana* (Teclas > BuffBless), también en combate; Esc y `/bbl` no pueden cerrarla en combate mientras las celdas están activas. Si la abrís en pleno combate con `/bbl`, las celdas quedan apagadas hasta salir. La tecla asignada a **Siguiente** sigue funcionando.
 
 También podés asignarle una tecla desde **Key Bindings → BuffBless**.
 

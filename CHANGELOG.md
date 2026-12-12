@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.42.0 - 2026-12-11 (versión de prueba)
+
+**Celdas que funcionan en combate, sin perder poder abrir y cerrar la ventana.** Es el segundo intento (el primero, la 0.41.0, se retiró en la 0.41.2). Esta vez las celdas siguen fuera de la ventana, en su host seguro, y es el host el que no se apaga solo en combate. **Es una versión de prueba: depende de reglas del cliente que las pruebas automáticas no pueden comprobar.**
+
+- **Las celdas lanzan en combate** si la ventana ya estaba abierta cuando empezó. La lista queda fija y solo se repintan estados (muerto, rango, tiempos); si el grupo cambia a media pelea, abajo dice **"En combate · la lista se actualiza al salir"** y se rehace al terminar.
+- **La x es ahora un botón seguro:** cierra la ventana también en combate.
+- **Tecla nueva, *Abrir o cerrar la ventana*** (Teclas > BuffBless): abre y cierra la ventana en combate. Hay que asignarla.
+- **Esc, `/bbl` y el HUD no pueden cerrar la ventana en combate** mientras las celdas están activas (dejarían botones flotando): la ventana vuelve a aparecer y avisa que uses la x o la tecla.
+- **En combate la ventana se queda en Buffear** y no se puede arrastrar: los botones seguros no pueden seguirla.
+- Si abrís la ventana con `/bbl` *durante* el combate, las celdas quedan apagadas hasta que termine (solo código seguro puede encenderlas); con la tecla nueva sí se encienden.
+- Muertos y desconectados conservan su botón (en combate no se puede cambiar): un click sobre alguien muerto simplemente lo rechaza el juego.
+
 ## 0.41.2 - 2026-12-11
 
 **Se retira el cambio de la 0.41.0 (celdas en combate): impedía cerrar la ventana en combate.**

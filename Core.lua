@@ -9,6 +9,7 @@ local ADDON_VERSION = GetAddOnMetadata(ADDON_NAME, "Version") or "?"
 
 BINDING_HEADER_BUFFBLESS = "BuffBless"
 _G["BINDING_NAME_CLICK BuffBlessPartCast:LeftButton"] = L["Cast Buff"]
+_G["BINDING_NAME_CLICK BuffBlessToggleSecure:LeftButton"] = L["Open or close the window"]
 
 local BUFF_ORDER = { 3, 2, 1, 4 } -- Reyes, Poder, Sabiduría, Salvaguardia
 

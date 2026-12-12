@@ -27,7 +27,7 @@ read_globals = {
     "UnitIsVisible", "UnitInRange", "UnitBuff", "GetPlayerInfoByGUID",
     "GetLocale", "UnitPower", "UnitPowerMax", "GetItemIcon", "GetRealmName", "GetNumRaidMembers", "GetNumPartyMembers", "GetRaidRosterInfo",
     "GetSpellInfo", "IsSpellKnown", "IsSpellInRange", "GetItemCount", "GetBindingKey",
-    "SendAddonMessage", "RegisterAddonMessagePrefix", "RegisterStateDriver",
+    "SendAddonMessage", "RegisterAddonMessagePrefix", "RegisterStateDriver", "SecureHandlerSetFrameRef",
     "SetCVar", "GetCVar", "UnitInBattleground", "geterrorhandler",
 }
 

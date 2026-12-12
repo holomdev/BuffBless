@@ -110,6 +110,13 @@ frameOverrides = {
         self._scripts[event] = fn
         return self
     end,
+    HookScript = function(self, event, fn)
+        local hooks = rawget(self, "_hooks")
+        if not hooks then hooks = {}; rawset(self, "_hooks", hooks) end
+        hooks[event] = hooks[event] or {}
+        table.insert(hooks[event], fn)
+        return self
+    end,
     GetScript = function(self, event)
         return self._scripts and self._scripts[event]
     end,
@@ -2238,6 +2245,90 @@ local function planY(class) return rawget(planRows[class], "_point")[3] end
 check16(planY("DRUID") > planY("PALADIN"), "Mi plan: a class in the group (Druid) is listed above one that is not (Paladin)", "druid y=" .. tostring(planY("DRUID")) .. " paladin y=" .. tostring(planY("PALADIN")))
 check16(planRows.WARRIOR.name._text:find("2", 1, true) and planRows.WARRIOR.name._text:find("·", 1, true), "and shows how many there are ('Warrior · 2')", "name: " .. tostring(planRows.WARRIOR.name._text))
 check16(planRows.PALADIN.name._text == BuffBless.PLAN_LABELS.PALADIN, "a class with nobody in the group keeps just its name", "name: " .. tostring(planRows.PALADIN.name._text))
+
+-- OPENING AND CLOSING IN COMBAT. The window is an ordinary frame; only the cast buttons are secure, and
+-- only secure code can show or hide them in combat. So the "x" and a key binding are secure toggles.
+local function runPostClick(button) for _, fn in ipairs((rawget(button, "_hooks") or {}).PostClick or {}) do fn(button) end end
+local secureClose, secureToggle = BuffBlessSecureClose, BuffBlessToggleSecure
+check16(secureClose and tostring(secureClose._attrs._onclick):find(":Hide()", 1, true), "the window has a secure 'x' whose snippet hides the cast host", "secure close: " .. tostring(secureClose and secureClose._attrs._onclick))
+check16(secureToggle and tostring(secureToggle._attrs._onclick):find("IsShown", 1, true), "and a secure toggle for the key binding", "secure toggle: " .. tostring(secureToggle and secureToggle._attrs._onclick))
+BuffBlessMainFrame:Show(); BuffBlessCastHost:Hide() -- the snippet has just hidden the host
+runPostClick(secureClose)
+check16(not BuffBlessMainFrame._shown, "clicking the secure 'x' closes the window to match", "window still open")
+BuffBlessCastHost:Hide(); BuffBlessMainFrame:Show()
+runPostClick(secureToggle) -- the snippet left the host hidden: the toggle means "close"
+check16(not BuffBlessMainFrame._shown, "the key binding closes the window when the host went down", "window still open")
+BuffBlessCastHost:Show() -- the snippet has just shown the host: the toggle means "open"
+runPostClick(secureToggle)
+check16(BuffBlessMainFrame._shown, "and opens it when the host came up", "window still closed")
+BuffBlessCastHost:Show(); BuffBlessMainFrame:Show()
+
+-- an ordinary close (Esc, slash, HUD) in combat with the cast buttons up is refused and explained
+local realCombat = InCombatLockdown
+InCombatLockdown = function() return true end
+local printedBefore = #printed
+BuffBlessMainFrame._scripts.OnHide()
+check16(printed[#printed] and #printed > printedBefore and printed[#printed]:find(TL["In combat, close the window with its x or with the BuffBless key"], 1, true), "in combat an ordinary close with the cast buttons up is refused with a hint", "last chat line: " .. tostring(printed[#printed]))
+BuffBless.UI.closingSecure = true
+printedBefore = #printed
+BuffBlessMainFrame._scripts.OnHide()
+check16(#printed == printedBefore, "but the secure 'x' path closes without complaint", "complained: " .. tostring(printed[#printed]))
+BuffBless.UI.closingSecure = false
+BuffBlessCastHost:Hide()
+printedBefore = #printed
+BuffBlessMainFrame._scripts.OnHide()
+check16(#printed == printedBefore, "and with the host already down any close is fine", "complained: " .. tostring(printed[#printed]))
+BuffBlessCastHost:Show()
+-- tabs: the cast buttons stay over Buffear in combat, so the window doesn't switch away
+BuffBless.UI.activeTab = 1
+BuffBless.UI.SelectTab(2)
+check16(BuffBless.UI.activeTab == 1, "in combat the window stays on Buffear", "tab switched to " .. tostring(BuffBless.UI.activeTab))
+InCombatLockdown = realCombat
+BuffBless.UI.SelectTab(1)
+
+-- IN COMBAT THE GRID KEEPS ITS LAYOUT: nothing is shown, hidden, moved, resized or re-aimed (the secure
+-- buttons over the cells couldn't follow), only colors and texts are repainted.
+flReset(plan5, 30)
+fl.update()
+local snap = {}
+for i, c in ipairs(flPart.cells) do snap[i] = { shown = c._shown, unit = flPart.cellButtons[i]._attrs.unit, spell1 = flPart.cellButtons[i]._attrs.spell1 } end
+local touched = 0
+local function trap(frame)
+    for _, name in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetWidth", "SetHeight", "SetAttribute" }) do
+        local original = frame[name]
+        rawset(frame, name, function(self, ...) touched = touched + 1; return original(self, ...) end)
+    end
+end
+for _, c in ipairs(flPart.cells) do trap(c) end
+for _, b in ipairs(flPart.cellButtons) do trap(b) end
+InCombatLockdown = function() return true end
+local realDead = UnitIsDeadOrGhost
+UnitIsDeadOrGhost = function(u) return u == "raid1" end
+BuffBlessScanCache = nil
+fl.update(); fl.update()
+check16(touched == 0, "in combat the update never shows, hides, moves, resizes or re-aims a cell or its button", "protected-style calls in combat: " .. tostring(touched))
+local deadCell = cellOf("raid1")
+check16(deadCell and deadCell.status._text == TL["Dead"], "but the cell still repaints: raid1 is now 'Dead'", "status: " .. tostring(deadCell and deadCell.status._text))
+local same = true
+for i, c in ipairs(flPart.cells) do
+    if c._shown ~= snap[i].shown or flPart.cellButtons[i]._attrs.unit ~= snap[i].unit or flPart.cellButtons[i]._attrs.spell1 ~= snap[i].spell1 then same = false end
+end
+check16(same, "and every cell keeps its player and spell, so a click still casts on the right unit", "a cell or button changed in combat")
+check16(flPart.combat._text == TL["In combat"], "the footer says 'In combat' while the group is the same", "footer: " .. tostring(flPart.combat._text))
+MOCK_RAID_SIZE = MOCK_RAID_SIZE - 5
+BuffBlessScanCache = nil
+flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
+fl.update()
+check16(touched == 0 and flPart.combat._text == TL["In combat · list updates after"], "if the group changes mid-fight nothing moves and the footer says the list updates after", "touched=" .. touched .. " footer=" .. tostring(flPart.combat._text))
+InCombatLockdown = realCombat
+UnitIsDeadOrGhost = realDead
+MOCK_RAID_SIZE = MOCK_RAID_SIZE + 5
+for _, c in ipairs(flPart.cells) do for _, n in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetWidth", "SetHeight", "SetAttribute" }) do rawset(c, n, nil) end end
+for _, b in ipairs(flPart.cellButtons) do for _, n in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetWidth", "SetHeight", "SetAttribute" }) do rawset(b, n, nil) end end
+BuffBlessScanCache = nil
+flAura._scripts.OnEvent(flAura, "RAID_ROSTER_UPDATE")
+fl.update()
+check16(shownCells() == 8 and flPart.combat._text == TL["Out of combat"], "out of combat the grid is rebuilt for the current group", "cells=" .. shownCells() .. " footer=" .. tostring(flPart.combat._text))
 
 -- closing the window or leaving the tab hides every cell button
 BuffBless.UI.HideAllCastButtons()

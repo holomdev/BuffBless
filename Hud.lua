@@ -223,10 +223,14 @@ hudEvents:SetScript("OnEvent", function(_, event, arg1)
             main:ClearAllPoints()
             main:SetPoint(win.point, UIParent, win.point, win.x or 0, win.y or 0)
         end
-    elseif event == "PLAYER_REGEN_ENABLED" and not main:IsShown() then
-        UI.HideAllCastButtons()
-        if castHost then
-            castHost:Hide()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if not main:IsShown() then
+            UI.HideAllCastButtons()
+            if castHost then
+                castHost:Hide()
+            end
+        elseif castHost and not castHost:IsShown() then
+            castHost:Show() -- the window was opened during the fight: bring its cast buttons up now
         end
     end
 end)

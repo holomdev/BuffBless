@@ -69,6 +69,11 @@ UI.SelectTab = function(index, showMain)
         Print("The window is not available" .. (BuffBlessUIError and (": " .. BuffBlessUIError) or "."))
         return
     end
+    if InCombatLockdown() and index ~= 1 and UI.activeTab == 1 and castHost:IsShown() then
+        -- The cast buttons stay over the Buffear page in combat, so the other tabs would sit under them.
+        Print(L["In combat the window stays on Buffear"])
+        return
+    end
     UI.activeTab = index
     if showMain then
         main:Show()
@@ -76,6 +81,9 @@ UI.SelectTab = function(index, showMain)
     UI.HideAllCastButtons()
     if not InCombatLockdown() then
         castHost:Show()
+    end
+    if UI.PositionClose then
+        UI.PositionClose()
     end
     pageHost:Show()
     ShowFrame(BuffBlessUI.part, index == 1)
@@ -104,6 +112,14 @@ UI.SelectTab = function(index, showMain)
 end
 
 main:SetScript("OnShow", function()
+    if not InCombatLockdown() and castHost then
+        castHost:Show()
+        NS.AfterFrame(function()
+            if UI.PositionClose then
+                UI.PositionClose()
+            end
+        end)
+    end
     if not BuffBlessUI then
         return
     end

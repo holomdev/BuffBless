@@ -1,3 +1,4 @@
 <Bindings>
     <Binding name="CLICK BuffBlessPartCast:LeftButton" header="BUFFBLESS" description="Castear la próxima acción de Mi parte"/>
+    <Binding name="CLICK BuffBlessToggleSecure:LeftButton" header="BUFFBLESS" description="Abrir o cerrar la ventana de BuffBless (también en combate)"/>
 </Bindings>

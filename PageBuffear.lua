@@ -124,6 +124,9 @@ local function BuildPartPage()
     part.cast:Hide()
 
     local function PositionPartCast()
+        if InCombatLockdown() then
+            return -- castHost is a protected frame: it can't be moved in combat
+        end
         if UI.activeTab ~= 1 or not part:IsShown() or not part.primary:IsShown() then
             return
         end
@@ -226,6 +229,7 @@ local function BuildPartPage()
         cell.icon:Hide()
         cell:SetScript("OnEnter", ShowCellTooltip)
         cell:SetScript("OnLeave", HideCellTooltip)
+        cell.index = index
         part.cells[index] = cell
 
         local button = CreateFrame("Button", "BuffBlessCell" .. index, castHost, "SecureActionButtonTemplate")
@@ -741,24 +745,98 @@ local function BuildPartPage()
         return lines
     end
 
+    -- Colors, texts and tooltip of one cell: nothing here moves or shows anything, so it is also
+    -- what keeps the grid current in combat. Returns the spell names of its two clicks.
+    local function PaintCell(cell, info, width)
+        local style = CELL_STYLE[info.state]
+        cell:SetBackdropColor(unpack(style.bg))
+        cell:SetBackdropBorderColor(unpack(style.border))
+
+        cell.name:SetWidth(width - (info.exception and 22 or 8))
+        cell.name:SetHeight(12)
+        cell.name:SetText(tostring(info.player.name))
+        SetClassColor(cell.name, info.player.fileName)
+        cell.name:SetAlpha(style.dim and 0.6 or 1)
+
+        local statusText
+        if info.state == "ok" then
+            statusText = info.expiry > 0 and FormatTime(info.expiry) or L["Covered"]
+            local remaining = info.expiry > 0 and (info.expiry - GetTime()) or 9999
+            if remaining <= 60 then
+                cell.status:SetTextColor(1, 0.45, 0.35)
+            elseif remaining <= 300 then
+                cell.status:SetTextColor(0.95, 0.75, 0.35)
+            else
+                cell.status:SetTextColor(unpack(style.text))
+            end
+        else
+            statusText = style.label
+            cell.status:SetTextColor(unpack(style.text))
+        end
+        cell.status:SetWidth(width - 8)
+        cell.status:SetHeight(12)
+        cell.status:SetText(statusText)
+
+        if info.exception then
+            cell.icon:SetTexture(BLESSINGS[info.id].icon)
+            cell.icon:Show()
+        else
+            cell.icon:Hide()
+        end
+
+        local leftName = info.left and GetSpellInfo(info.left) or nil
+        local rightName = info.right and GetSpellInfo(info.right) or nil
+        cell.tipLines = CellTooltipLines(info, leftName, rightName)
+        local button = part.cellButtons[cell.index]
+        if button then
+            button.tipLines = cell.tipLines
+        end
+        return leftName, rightName
+    end
+
+    -- In combat the secure buttons over the cells can't be moved, shown, hidden or re-aimed, so the
+    -- grid keeps the layout it had when combat began and only repaints the cells that still match
+    -- their player. If the group changed meanwhile it is marked stale and rebuilt when combat ends.
+    function Grid.Refresh(rows)
+        part.gridStale = false
+        local n = 0
+        for _, data in ipairs(rows) do
+            for _, info in ipairs(data.cells) do
+                n = n + 1
+                local cell = part.cells[n]
+                if cell and cell:IsShown() and cell.unit == info.player.unit
+                    and cell.playerName == info.player.name and cell.blessId == info.id then
+                    PaintCell(cell, info, cell:GetWidth() or LARGE_CELL.width)
+                else
+                    part.gridStale = true
+                end
+            end
+        end
+        if n ~= (part.cellCount or 0) then
+            part.gridStale = true
+        end
+        return part.gridHeight or 0
+    end
+
     -- Draws the rows starting `startY` pixels below the top of the page; returns their height.
     function Grid.Render(rows, compact, startY)
+        if InCombatLockdown() then
+            return Grid.Refresh(rows)
+        end
         local size = compact and COMPACT_CELL or LARGE_CELL
         local cellsLeft = ROW_LABEL_WIDTH + 2
         local cellsWidth = PAGE_WIDTH - ROW_LABEL_WIDTH - ROW_BLESS_WIDTH - 4
         local perLine = math.max(1, math.floor((cellsWidth + CELL_GAP) / (size.width + CELL_GAP)))
-        local combat = InCombatLockdown()
 
         for _, row in ipairs(part.gridRows) do
             row:Hide()
         end
         for _, cell in ipairs(part.cells) do
             cell:Hide()
+            cell.unit, cell.playerName, cell.blessId = nil, nil, nil
         end
-        if not combat then
-            for _, button in ipairs(part.cellButtons) do
-                button.active = false
-            end
+        for _, button in ipairs(part.cellButtons) do
+            button.active = false
         end
 
         local y = startY
@@ -793,7 +871,6 @@ local function BuildPartPage()
                 if not cell then
                     break
                 end
-                local style = CELL_STYLE[info.state]
                 local column = (position - 1) % perLine
                 local line = math.floor((position - 1) / perLine)
                 cell:SetWidth(size.width)
@@ -802,68 +879,33 @@ local function BuildPartPage()
                 cell:SetPoint("TOPLEFT", part, "TOPLEFT",
                     6 + cellsLeft + column * (size.width + CELL_GAP),
                     -(y + CELL_GAP + line * (size.height + CELL_GAP)))
-                cell:SetBackdropColor(unpack(style.bg))
-                cell:SetBackdropBorderColor(unpack(style.border))
+                cell.unit, cell.playerName, cell.blessId = info.player.unit, info.player.name, info.id
 
-                cell.name:SetWidth(size.width - (info.exception and 22 or 8))
-                cell.name:SetHeight(12)
-                cell.name:SetText(tostring(info.player.name))
-                SetClassColor(cell.name, info.player.fileName)
-                cell.name:SetAlpha(style.dim and 0.6 or 1)
-
-                local statusText
-                if info.state == "ok" then
-                    statusText = info.expiry > 0 and FormatTime(info.expiry) or L["Covered"]
-                    local remaining = info.expiry > 0 and (info.expiry - GetTime()) or 9999
-                    if remaining <= 60 then
-                        cell.status:SetTextColor(1, 0.45, 0.35)
-                    elseif remaining <= 300 then
-                        cell.status:SetTextColor(0.95, 0.75, 0.35)
-                    else
-                        cell.status:SetTextColor(unpack(style.text))
-                    end
-                else
-                    statusText = style.label
-                    cell.status:SetTextColor(unpack(style.text))
-                end
-                cell.status:SetWidth(size.width - 8)
-                cell.status:SetHeight(12)
-                cell.status:SetText(statusText)
-
-                if info.exception then
-                    cell.icon:SetTexture(BLESSINGS[info.id].icon)
-                    cell.icon:Show()
-                else
-                    cell.icon:Hide()
-                end
-
-                local leftName = info.left and GetSpellInfo(info.left) or nil
-                local rightName = info.right and GetSpellInfo(info.right) or nil
-                cell.tipLines = CellTooltipLines(info, leftName, rightName)
+                local leftName, rightName = PaintCell(cell, info, size.width)
                 cell:Show()
 
                 local button = part.cellButtons[n]
-                button.tipLines = cell.tipLines
-                if not combat then
-                    if leftName then
-                        button:SetAttribute("unit", info.player.unit)
-                        button:SetAttribute("type1", "spell")
-                        button:SetAttribute("spell1", leftName)
-                        button:SetAttribute("type2", "spell")
-                        button:SetAttribute("spell2", rightName or leftName)
-                        button.leftKey, button.rightKey = info.leftKey, info.rightKey
-                        button.active = true
-                    else
-                        button:SetAttribute("unit", nil)
-                        button:SetAttribute("spell1", nil)
-                        button:SetAttribute("spell2", nil)
-                        button.leftKey, button.rightKey = nil, nil
-                    end
+                if leftName then
+                    button:SetAttribute("unit", info.player.unit)
+                    button:SetAttribute("type1", "spell")
+                    button:SetAttribute("spell1", leftName)
+                    button:SetAttribute("type2", "spell")
+                    button:SetAttribute("spell2", rightName or leftName)
+                    button.leftKey, button.rightKey = info.leftKey, info.rightKey
+                    button.active = true
+                else
+                    button:SetAttribute("unit", nil)
+                    button:SetAttribute("spell1", nil)
+                    button:SetAttribute("spell2", nil)
+                    button.leftKey, button.rightKey = nil, nil
                 end
             end
             y = y + rowHeight
         end
-        return y - startY
+        part.cellCount = n
+        part.gridHeight = y - startY
+        part.gridStale = false
+        return part.gridHeight
     end
 
     -- Puts each secure button over its cell. Only outside combat: a secure frame can't be
@@ -872,6 +914,9 @@ local function BuildPartPage()
     function Grid.Position()
         if InCombatLockdown() then
             return
+        end
+        if UI.PositionClose then
+            UI.PositionClose()
         end
         local visible = UI.activeTab == 1 and part:IsShown() and main:IsShown()
         local missing = false
@@ -1133,6 +1178,13 @@ local function BuildPartPage()
         local gridRows, compact = Grid.Build(scan, symbols)
         local headerY = showCard and (CARD_HEIGHT + 12) or 8
         local rowsTop = headerY + 18
+        local inCombat = InCombatLockdown()
+        if inCombat and part.rowsTop then
+            rowsTop = part.rowsTop -- the cells' buttons can't move in combat, so neither does what frames them
+            headerY = rowsTop - 18
+        elseif not inCombat then
+            part.rowsTop = rowsTop
+        end
         local gridHeight = 0
         if #gridRows > 0 then
             gridHeight = Grid.Render(gridRows, compact, rowsTop)
@@ -1153,6 +1205,9 @@ local function BuildPartPage()
         local pageHeight = rowsTop + gridHeight + 40
         if #gridRows == 0 and pageHeight < 260 then
             pageHeight = 260 -- the "no plan yet" message and its button need the room
+        end
+        if inCombat and part.pageHeight then
+            pageHeight = part.pageHeight
         end
         part:SetHeight(pageHeight)
         part.pageHeight = pageHeight
@@ -1391,7 +1446,7 @@ local function BuildPartPage()
             part.combat:SetText(L["View only"])
             part.combat:SetTextColor(0.7, 0.7, 0.65)
         elseif InCombatLockdown() then
-            part.combat:SetText(L["In combat"])
+            part.combat:SetText(part.gridStale and L["In combat · list updates after"] or L["In combat"])
             part.combat:SetTextColor(1, 0.6, 0.5)
         else
             part.combat:SetText(L["Out of combat"])
